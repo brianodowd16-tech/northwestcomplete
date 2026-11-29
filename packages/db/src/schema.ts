@@ -522,6 +522,8 @@ export const delivery = pgTable("delivery", {
   purchaseOrderId: uuid("purchase_order_id"),
   reference: text("reference").notNull().default(""),
   totalCents: integer("total_cents").notNull(),
+  /** VAT on the supplier's invoice, reclaimable (optional: 0 if not entered) */
+  vatCents: integer("vat_cents").notNull().default(0),
   staffId: uuid("staff_id"),
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -1280,4 +1282,43 @@ export const sponsorLead = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("sponsor_lead_venue").on(t.venueId, t.createdAt)],
+);
+
+// ---------------------------------------------------------------- Complete Books
+
+/** A bill that never passes through the app (rent, power, repairs, licences). Everything else is booked automatically. */
+export const booksBill = pgTable(
+  "books_bill",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    date: date("date").notNull(),
+    supplier: text("supplier").notNull(),
+    /** an account code from the fixed chart (e.g. 6400 light, heat and power) */
+    account: text("account").notNull(),
+    netCents: integer("net_cents").notNull(),
+    vatRate: text("vat_rate").notNull().default("23"),
+    vatCents: integer("vat_cents").notNull().default(0),
+    paidAt: date("paid_at"),
+    note: text("note").notNull().default(""),
+    staffId: uuid("staff_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("books_bill_venue_date").on(t.venueId, t.date)],
+);
+
+/** A VAT period marked as filed on ROS, with the figures as filed (later changes show as a difference). */
+export const booksPeriod = pgTable(
+  "books_period",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    periodKey: text("period_key").notNull(),
+    filed: jsonb("filed").notNull().$type<{ T1: number; T2: number; T3: number; T4: number }>(),
+    filedAt: timestamp("filed_at", { withTimezone: true }).notNull().defaultNow(),
+    staffId: uuid("staff_id"),
+  },
+  (t) => [uniqueIndex("books_period_unique").on(t.venueId, t.periodKey)],
 );

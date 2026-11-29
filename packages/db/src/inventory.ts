@@ -234,7 +234,7 @@ async function itemsFor(tx: Tx, venue: Venue, ids: string[]) {
 export async function recordDelivery(
   venue: Venue,
   staff: Staff,
-  input: { supplierId?: string | null; reference?: string; purchaseOrderId?: string | null; lines: { stockItemId: string; packs: number; packCostCents: number }[] },
+  input: { supplierId?: string | null; reference?: string; purchaseOrderId?: string | null; vatCents?: number; lines: { stockItemId: string; packs: number; packCostCents: number }[] },
 ) {
   const lines = input.lines.filter((l) => Number(l.packs) > 0).map((l) => ({ stockItemId: l.stockItemId, packs: posInt(l.packs, "Packs", 100_000), packCostCents: posInt(l.packCostCents, "Pack price") }));
   if (!lines.length) throw new InventoryError("Add at least one item to the delivery");
@@ -243,7 +243,7 @@ export async function recordDelivery(
     const total = lines.reduce((s, l) => s + l.packs * l.packCostCents, 0);
     const [d] = await tx
       .insert(t.delivery)
-      .values({ tenantId: venue.tenantId, venueId: venue.id, supplierId: input.supplierId || null, reference: String(input.reference ?? "").slice(0, 80), totalCents: total, staffId: staff.id, purchaseOrderId: input.purchaseOrderId ?? null })
+      .values({ tenantId: venue.tenantId, venueId: venue.id, supplierId: input.supplierId || null, reference: String(input.reference ?? "").slice(0, 80), totalCents: total, vatCents: Math.max(0, Math.round(Number(input.vatCents ?? 0)) || 0), staffId: staff.id, purchaseOrderId: input.purchaseOrderId ?? null })
       .returning();
     for (const l of lines) await tx.update(t.stockItem).set({ packCostCents: l.packCostCents }).where(eq(t.stockItem.id, l.stockItemId));
     await insertMovements(

@@ -176,6 +176,13 @@
       "when": 1795816376059,
       "tag": "0024_mysterious_rattler",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795953655447,
+      "tag": "0025_smiling_nekra",
+      "breakpoints": true
     }
   ]
 }

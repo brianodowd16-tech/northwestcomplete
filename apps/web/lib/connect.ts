@@ -94,7 +94,7 @@ export async function reconcileRevolutBusiness(venue: Venue): Promise<PayoutMatc
     }
     const matches = matchPayouts(days, credits, localDate(new Date(), venue.timezone), { maxFee: (c.config.maxFeePct ?? 3) / 100 });
     for (const m of matches) {
-      if (m.status === "matched") await recordSync(venue, "revolut_business", m.date, "done", m.credit!.id, null);
+      if (m.status === "matched") await recordSync(venue, "revolut_business", m.date, "done", `${m.credit!.id}|${m.credit!.cents}|${m.expectedCents}`, null); // the books read received and takings from here
       if (m.status === "missing") await recordSync(venue, "revolut_business", m.date, "error", null, `No payout found for €${(m.expectedCents / 100).toFixed(2)} of card takings`);
     }
     return matches;

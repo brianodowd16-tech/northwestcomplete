@@ -29,3 +29,4 @@ export * from "./totp";
 export * from "./briefing";
 export * from "./connect";
 export * from "./membership";
+export * from "./books";

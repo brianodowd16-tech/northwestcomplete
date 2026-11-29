@@ -11,7 +11,7 @@ const FEATURES: [string, string][] = [
   ["Paid straight to you", "Payments go into your own myPOS account. We never hold your money."],
   ["Loyalty that brings them back", "Points, levels and leaderboards for your pub, the county and Ireland."],
   ["Bar and kitchen screens", "Drinks to the bar, food to the kitchen, with ID checks built in."],
-  ["Xero every night", "One tidy invoice a day, split by VAT rate."],
+  ["Accounts that keep themselves", "Profit and loss, VAT3 figures and what you own and owe, built from every sale, delivery and wage. You only add bills like rent and power."],
   ["Google reviews", "Every paying guest is asked to review you, the way Google allows."],
   ["Gold and Platinum guests", "Guests top up Complete Points and spend them at any venue on Complete. You're paid for every point spent with you."],
 ];

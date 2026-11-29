@@ -221,6 +221,7 @@ export default async function StockPage({ params, searchParams }: { params: Prom
               </select>
             </label>
             <label className="field">Invoice or docket number<input name="reference" /></label>
+            <label className="field">VAT on the invoice (€, for your VAT return)<input name="vat" inputMode="decimal" placeholder="0.00" /></label>
           </div>
           {items.length === 0 ? <div className="empty">Add stock items first.</div> : (
             <table>

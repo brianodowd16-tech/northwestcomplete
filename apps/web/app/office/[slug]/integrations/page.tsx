@@ -59,6 +59,7 @@ export default async function Integrations({ params, searchParams }: { params: P
         <StaffNav setup={venue.status === "setup"} slug={slug} current="integrations" admin={staff.role === "admin"} />
         <h1 style={{ fontSize: 28 }}>Integrations</h1>
       </div>
+      <div className="notice">Your accounts and VAT return are kept for you in <a href={`/office/${slug}/books`}>Books</a>. Connect Xero or Sage below only if your accountant wants them as well.</div>
 
       {sageNotice && <div className={sageNotice[0]}>{sageNotice[1]}</div>}
 
