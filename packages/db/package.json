@@ -28,7 +28,8 @@
     "./parties": "./src/parties.ts",
     "./membership": "./src/membership.ts",
     "./sponsors": "./src/sponsors.ts",
-    "./books": "./src/books.ts"
+    "./books": "./src/books.ts",
+    "./ledger": "./src/ledger.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

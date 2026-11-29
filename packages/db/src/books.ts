@@ -1,6 +1,7 @@
-import { BILL_CATEGORIES, BooksError, CHART, billJournals, completeInvoiceJournal, localDate, payoutJournal, payrollPeriod, saleJournal, stockJournal, vat3, vatOnNet, vatPeriod, wagesJournal, type Account, type Journal } from "@round/core";
+import { BANKS, BILL_CATEGORIES, BooksError, CHART, bankLineJournal, billJournals, completeInvoiceJournal, invoiceJournal, localDate, manualJournal, payrollPeriod, payrollRunJournal, saleJournal, stockJournal, vat3, vatOnNet, vatPeriod, wagesJournal, type Account, type BankKind, type Journal } from "@round/core";
 import { and, asc, eq, gte, inArray, isNotNull, lt, lte, ne, or } from "drizzle-orm";
 import { withTenant } from "./index";
+import { assertUnlocked } from "./ledger";
 import { payrollData } from "./rota";
 import * as t from "./schema";
 import type { Staff, Venue } from "./services";
@@ -16,6 +17,7 @@ export async function venueJournals(venue: Venue, fromDate: string, toDate: stri
   const day = (d: Date) => localDate(d, venue.timezone);
   const inRange = (d: string) => d >= fromDate && d <= toDate;
   const js: Journal[] = [];
+  let usesPayroll = false;
   await withTenant(venue.tenantId, async (tx) => {
     // Sales and refunds (local trading day).
     const os = await tx
@@ -39,21 +41,32 @@ export async function venueJournals(venue: Venue, fromDate: string, toDate: stri
     }
     // Bills typed in, and their payments.
     const bills = await tx.select().from(t.booksBill).where(and(eq(t.booksBill.venueId, venue.id), or(and(gte(t.booksBill.date, fromDate), lte(t.booksBill.date, toDate)), and(isNotNull(t.booksBill.paidAt), gte(t.booksBill.paidAt, fromDate)))));
-    for (const b of bills) for (const j of billJournals({ id: b.id, supplier: b.supplier, account: b.account as Account, netCents: b.netCents, vatCents: b.vatCents, paidAt: b.paidAt }, b.date)) if (inRange(j.date)) js.push(j);
+    for (const b of bills) for (const j of billJournals({ id: b.id, supplier: b.supplier, account: b.account as Account, netCents: b.netCents, vatCents: b.vatCents, paidAt: b.paidAt, paidFrom: b.paidLineId ? null : undefined }, b.date)) if (inRange(j.date)) js.push(j);
     // Complete's own invoices.
     const invs = await tx.select().from(t.billingInvoice).where(and(eq(t.billingInvoice.venueId, venue.id), gte(t.billingInvoice.createdAt, lo), lt(t.billingInvoice.createdAt, hi)));
     for (const i of invs) {
       const s = i.statement as { feesExVatCents?: number; vatCents?: number };
       if (inRange(day(i.createdAt)) && (s.feesExVatCents || s.vatCents)) js.push(completeInvoiceJournal(i.id, day(i.createdAt), s.feesExVatCents ?? 0, s.vatCents ?? 0));
     }
-    // Card payouts matched in Revolut Business (ref "credit|received|takings").
-    const payouts = await tx.select().from(t.xeroSync).where(and(eq(t.xeroSync.venueId, venue.id), eq(t.xeroSync.target, "revolut_business"), eq(t.xeroSync.status, "done"), gte(t.xeroSync.businessDate, fromDate), lte(t.xeroSync.businessDate, toDate)));
-    for (const p of payouts) {
-      const [id, got, exp] = String(p.invoiceId ?? "").split("|");
-      if (id && Number(got) > 0 && Number(exp) > 0) js.push(payoutJournal(id, p.businessDate, Number(exp), Number(got)));
+    // Bank lines as reconciled (payouts, bills, invoices, wages, Revenue, transfers, categorised spend).
+    const accts = await tx.select().from(t.bankAccount).where(eq(t.bankAccount.venueId, venue.id));
+    const bank = await tx.select().from(t.bankLine).where(and(eq(t.bankLine.venueId, venue.id), eq(t.bankLine.status, "reconciled"), gte(t.bankLine.date, fromDate), lte(t.bankLine.date, toDate)));
+    for (const l of bank) {
+      const acct = accts.find((a) => a.id === l.bankAccountId);
+      if (acct && l.how) js.push(bankLineJournal(BANKS[acct.kind as BankKind].account, { id: l.id, date: l.date, amountCents: l.amountCents, description: l.description }, l.how as Parameters<typeof bankLineJournal>[2]));
     }
+    // Sales invoices, journals and opening balances, pay runs.
+    for (const i of await tx.select().from(t.booksInvoice).where(and(eq(t.booksInvoice.venueId, venue.id), ne(t.booksInvoice.status, "void"), gte(t.booksInvoice.date, fromDate), lte(t.booksInvoice.date, toDate))))
+      js.push(invoiceJournal(i.id, i.number, i.date, i.customer, i.lines));
+    for (const j of await tx.select().from(t.booksJournal).where(and(eq(t.booksJournal.venueId, venue.id), gte(t.booksJournal.date, fromDate), lte(t.booksJournal.date, toDate))))
+      js.push(manualJournal(j.id, j.date, j.memo, j.lines as { account: Account; amount: number }[], { opening: j.opening }));
+    const runs = await tx.select().from(t.payrollRun).where(eq(t.payrollRun.venueId, venue.id));
+    usesPayroll = runs.length > 0;
+    for (const r of runs) if (inRange(r.periodEnd)) js.push(payrollRunJournal({ ...r }));
   });
-  // Wages from clock-ins, and tips shared out with them, dated the period's last day.
+  // Wages from clock-ins, and tips shared out with them, dated the period's last day: an estimate
+  // used only until the venue enters pay runs from its payroll software.
+  if (usesPayroll) return js.sort((a, b) => a.date.localeCompare(b.date));
   const pay = await payrollData(venue, from, to);
   const rows = payrollPeriod(pay.shifts, { until: to, tz: venue.timezone, sundayPremiumPct: venue.sundayPremiumPct, tipsCents: pay.tipsCents });
   const w = wagesJournal(`wages:${fromDate}:${toDate}`, toDate, rows.reduce((s, r) => s + r.grossCents, 0), pay.tipsCents);
@@ -74,6 +87,7 @@ export async function addBill(staff: Staff, venue: Venue, b: BillInput) {
   const rate = Number(b.vatRate);
   if (![0, 9, 13.5, 23].includes(rate)) throw new BooksError("Pick a VAT rate");
   await assertOpen(venue, b.date);
+  await assertUnlocked(venue, b.date);
   return withTenant(venue.tenantId, async (tx) => {
     const [row] = await tx.insert(t.booksBill).values({ tenantId: venue.tenantId, venueId: venue.id, date: b.date, supplier, account: b.account, netCents: net, vatRate: String(rate), vatCents: vatOnNet(net, rate), paidAt: b.paid ? b.date : null, note: String(b.note ?? "").slice(0, 200), staffId: staff.id }).returning();
     return row;

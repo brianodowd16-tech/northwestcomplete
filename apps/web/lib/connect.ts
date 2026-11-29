@@ -2,6 +2,7 @@ import "server-only";
 import { bankCredits, compareTakings, localDate, matchPayouts, mewsItems, MewsClient, myposDayTotals, MyposReportsClient, RevolutBusinessClient, TRYBE_BASE, TrybeClient, trybeBooking, WooClient, type MewsConfig, type PayoutMatch } from "@round/core";
 import { connection, dayCardTakings, importWooOrder, orderWithLines, savePartnerBooking } from "@round/db/connect";
 import { recordSync } from "@round/db/integrations";
+import { importLines } from "@round/db/ledger";
 import type { Venue } from "@round/db/services";
 import { secretsKey } from "./server";
 
@@ -121,4 +122,17 @@ export async function reconcileMypos(venue: Venue, date = dayBefore(venue, 1)) {
     await recordSync(venue, "mypos", date, "error", null, String(e instanceof Error ? e.message : e).slice(0, 500));
     return { result: "error" as const, error: String(e instanceof Error ? e.message : e) };
   }
+}
+
+/** Daily: the Revolut Business account's own transactions into Books, then automatic reconciliation. */
+export async function feedRevolutBusiness(venue: Venue) {
+  const c = await connection<{ env: "production" | "sandbox"; clientId: string; issuer: string }>(venue, "revolut_business", secretsKey());
+  if (!c?.secrets.privateKey || !c.secrets.refreshToken) return { result: "not_set_up" as const };
+  const api = new RevolutBusinessClient({ env: c.config.env, clientId: c.config.clientId, issuer: c.config.issuer, privateKey: c.secrets.privateKey, refreshToken: c.secrets.refreshToken });
+  const txns = await api.transactions(new Date(Date.now() - 10 * 86_400_000), new Date());
+  const lines = txns
+    .filter((t) => t.state === "completed")
+    .flatMap((t) => (t.legs ?? []).filter((l) => l.currency === "EUR" && l.amount).map((l) => ({ externalId: `rb:${t.id}:${l.account_id}`, date: localDate(new Date(t.completed_at ?? t.created_at), venue.timezone), amountCents: Math.round(l.amount * 100), description: String(l.description ?? t.reference ?? "").slice(0, 200) })));
+  const r = await importLines(venue, "revolut_business", lines);
+  return { result: "done" as const, ...r };
 }

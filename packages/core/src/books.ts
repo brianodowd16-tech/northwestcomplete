@@ -11,22 +11,32 @@
 export const CHART = {
   "1000": { name: "Card payments in transit", type: "asset" },
   "1010": { name: "Cash in the till", type: "asset" },
-  "1020": { name: "Bank", type: "asset" },
+  "1020": { name: "Bank: Revolut Business", type: "asset" },
+  "1021": { name: "Bank: myPOS account", type: "asset" },
+  "1022": { name: "Bank: Alunafi", type: "asset" },
+  "1023": { name: "Bank: other", type: "asset" },
   "1100": { name: "Due from Complete (points)", type: "asset" },
   "1110": { name: "Due from delivery and shop", type: "asset" },
   "1120": { name: "Room charges to collect", type: "asset" },
+  "1130": { name: "Customers to collect (invoices)", type: "asset" },
   "1200": { name: "Stock", type: "asset" },
   "1300": { name: "VAT on purchases", type: "asset" },
   "2000": { name: "VAT on sales", type: "liability" },
   "2100": { name: "Tips owed to staff", type: "liability" },
   "2200": { name: "Suppliers to pay", type: "liability" },
   "2300": { name: "Wages to pay", type: "liability" },
+  "2310": { name: "PAYE, USC and PRSI to pay", type: "liability" },
+  "2320": { name: "Other payroll deductions", type: "liability" },
+  "3000": { name: "Owner's capital and opening balances", type: "equity" },
   "4000": { name: "Food sales (9%)", type: "income" },
   "4010": { name: "Drink sales (23%)", type: "income" },
+  "4020": { name: "Functions and other sales", type: "income" },
+  "4800": { name: "Other income", type: "income" },
   "4900": { name: "Loyalty credit given", type: "income" },
   "5000": { name: "Cost of sales", type: "expense" },
   "5100": { name: "Waste", type: "expense" },
   "6000": { name: "Wages", type: "expense" },
+  "6010": { name: "Employer PRSI", type: "expense" },
   "6100": { name: "Card fees", type: "expense" },
   "6200": { name: "Complete subscription and fees", type: "expense" },
   "6300": { name: "Rent and rates", type: "expense" },
@@ -125,9 +135,10 @@ export function stockJournal(m: BookStockMove, date: string): Journal | null {
 export interface BookBill { id: string; supplier: string; account: Account; netCents: number; vatCents: number; paidAt: string | null }
 
 /** A bill from outside the app (rent, power, repairs). Owed to the supplier until paid from the bank. */
-export function billJournals(b: BookBill, date: string): Journal[] {
+export function billJournals(b: BookBill & { paidFrom?: Account | null }, date: string): Journal[] {
   const out: Journal[] = [assertBalanced(tidy({ date, source: "bill", ref: b.id, memo: b.supplier, lines: [{ account: b.account, amount: b.netCents }, { account: "1300", amount: b.vatCents }, { account: "2200", amount: -(b.netCents + b.vatCents) }] }))];
-  if (b.paidAt) out.push(assertBalanced({ date: b.paidAt, source: "bill_paid", ref: b.id, memo: `Paid ${b.supplier}`, lines: [{ account: "2200", amount: b.netCents + b.vatCents }, { account: "1020", amount: -(b.netCents + b.vatCents) }] }));
+  // A bill matched to a bank line is paid by that line's journal; one only marked paid comes from the main bank.
+  if (b.paidAt && b.paidFrom !== null) out.push(assertBalanced({ date: b.paidAt, source: "bill_paid", ref: b.id, memo: `Paid ${b.supplier}`, lines: [{ account: "2200", amount: b.netCents + b.vatCents }, { account: b.paidFrom ?? "1020", amount: -(b.netCents + b.vatCents) }] }));
   return out;
 }
 
@@ -174,9 +185,11 @@ export function profitAndLoss(js: Journal[]) {
 export function balanceSheet(js: Journal[]) {
   const tb = trialBalance(js);
   const pick = (type: AccountType) => (Object.keys(CHART) as Account[]).filter((a) => CHART[a].type === type).map((a) => ({ account: a, name: CHART[a].name, cents: (type === "asset" ? 1 : -1) * (tb.get(a) ?? 0) })).filter((r) => r.cents !== 0);
-  const assets = pick("asset"), liabilities = pick("liability");
+  const assets = pick("asset"), liabilities = pick("liability"), capital = pick("equity");
   const totalAssets = assets.reduce((s, r) => s + r.cents, 0), totalLiabilities = liabilities.reduce((s, r) => s + r.cents, 0);
-  return { assets, liabilities, totalAssets, totalLiabilities, equity: totalAssets - totalLiabilities };
+  const capitalCents = capital.reduce((s, r) => s + r.cents, 0);
+  // net assets = capital and opening balances + profit to date
+  return { assets, liabilities, totalAssets, totalLiabilities, equity: totalAssets - totalLiabilities, capitalCents, profitToDate: totalAssets - totalLiabilities - capitalCents };
 }
 
 /** Irish VAT returns are two-monthly: Jan–Feb, Mar–Apr, … Nov–Dec. */

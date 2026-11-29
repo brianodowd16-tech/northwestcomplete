@@ -95,6 +95,8 @@ export const venue = pgTable("venue", {
   songRequests: boolean("song_requests").notNull().default(true),
   /** price of a paid song request any guest can send to the bar (null = paid requests off) */
   songRequestCents: integer("song_request_cents"),
+  /** Complete Books: nothing on or before this date can change (year end, or after the accountant signs off) */
+  booksLockedTo: date("books_locked_to"),
   liveAt: timestamp("live_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
@@ -1301,6 +1303,9 @@ export const booksBill = pgTable(
     vatRate: text("vat_rate").notNull().default("23"),
     vatCents: integer("vat_cents").notNull().default(0),
     paidAt: date("paid_at"),
+    /** the bank line that paid it (its journal books the payment) */
+    paidLineId: uuid("paid_line_id"),
+    dueDate: date("due_date"),
     note: text("note").notNull().default(""),
     staffId: uuid("staff_id"),
     createdAt: createdAt(),
@@ -1321,4 +1326,110 @@ export const booksPeriod = pgTable(
     staffId: uuid("staff_id"),
   },
   (t) => [uniqueIndex("books_period_unique").on(t.venueId, t.periodKey)],
+);
+
+/** A bank account the venue's money moves through: Revolut Business (API feed), myPOS account, Alunafi or another bank (statements). */
+export const bankAccount = pgTable(
+  "bank_account",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    kind: text("kind", { enum: ["revolut_business", "mypos", "alunafi", "other"] }).notNull(),
+    name: text("name").notNull(),
+    lastImportAt: timestamp("last_import_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("bank_account_kind").on(t.venueId, t.kind)],
+);
+
+/** A line on a bank statement, and how it was reconciled (the journal is built from `how`). */
+export const bankLine = pgTable(
+  "bank_line",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    bankAccountId: uuid("bank_account_id").notNull().references(() => bankAccount.id),
+    externalId: text("external_id").notNull(),
+    date: date("date").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    description: text("description").notNull().default(""),
+    status: text("status", { enum: ["open", "reconciled", "pair"] }).notNull().default("open"),
+    how: jsonb("how").$type<Record<string, unknown> | null>(),
+    /** what it settled: payout:mypos:2026-11-27, bill:{id}, invoice:{id}, wages:{run}, revenue:{run}, transfer:{line} */
+    matchRef: text("match_ref"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("bank_line_ext").on(t.bankAccountId, t.externalId), index("bank_line_venue").on(t.venueId, t.status, t.date), index("bank_line_match").on(t.venueId, t.matchRef)],
+);
+
+/** "Lines that mention ESB go to light, heat and power at 13.5%." */
+export const bankRule = pgTable("bank_rule", {
+  id: id(),
+  tenantId: tenantId(),
+  venueId: uuid("venue_id").notNull().references(() => venue.id),
+  contains: text("contains").notNull(),
+  account: text("account").notNull(),
+  vatRate: text("vat_rate").notNull().default("23"),
+  createdAt: createdAt(),
+});
+
+/** A sales invoice for a function, a wedding balance or a corporate account. */
+export const booksInvoice = pgTable(
+  "books_invoice",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    number: text("number").notNull(),
+    customer: text("customer").notNull(),
+    email: text("email").notNull().default(""),
+    date: date("date").notNull(),
+    dueDate: date("due_date").notNull(),
+    lines: jsonb("lines").notNull().$type<{ description: string; netCents: number; vatRate: number }[]>(),
+    totalCents: integer("total_cents").notNull(),
+    status: text("status", { enum: ["sent", "paid", "void"] }).notNull().default("sent"),
+    paidAt: date("paid_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("books_invoice_number").on(t.venueId, t.number)],
+);
+
+/** An accountant's journal, or the opening balances when a venue moves to Complete Books. */
+export const booksJournal = pgTable("books_journal", {
+  id: id(),
+  tenantId: tenantId(),
+  venueId: uuid("venue_id").notNull().references(() => venue.id),
+  date: date("date").notNull(),
+  memo: text("memo").notNull().default(""),
+  lines: jsonb("lines").notNull().$type<{ account: string; amount: number }[]>(),
+  opening: boolean("opening").notNull().default(false),
+  staffId: uuid("staff_id"),
+  createdAt: createdAt(),
+});
+
+/** A pay run's totals from the venue's payroll software (BrightPay, Thesaurus, Sage…). */
+export const payrollRun = pgTable(
+  "payroll_run",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    provider: text("provider").notNull(),
+    periodStart: date("period_start").notNull(),
+    periodEnd: date("period_end").notNull(),
+    payDate: date("pay_date").notNull(),
+    grossCents: integer("gross_cents").notNull(),
+    tipsCents: integer("tips_cents").notNull().default(0),
+    employerPrsiCents: integer("employer_prsi_cents").notNull(),
+    payeCents: integer("paye_cents").notNull(),
+    uscCents: integer("usc_cents").notNull(),
+    employeePrsiCents: integer("employee_prsi_cents").notNull(),
+    otherDeductionsCents: integer("other_deductions_cents").notNull().default(0),
+    netCents: integer("net_cents").notNull(),
+    staffId: uuid("staff_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("payroll_run_period").on(t.venueId, t.periodEnd)],
 );

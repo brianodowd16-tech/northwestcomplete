@@ -6,7 +6,7 @@ import { reconcilePending, venueById } from "@round/db/services";
 import PgBoss from "pg-boss";
 import { refreshTopGames } from "./lib/sportsfeed";
 import { uploadBizimply } from "./lib/bizimply";
-import { backfillWoo, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "./lib/connect";
+import { backfillWoo, feedRevolutBusiness, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "./lib/connect";
 import { grantMonthlyBonuses } from "@round/db/membership";
 import { sendDeel } from "./lib/deelsync";
 import { healthCheck, monthlyBilling, onboardingNudges, retention } from "./lib/autopilot";
@@ -103,7 +103,10 @@ async function partnersHourly() {
 /** Card money against myPOS's own report and the payouts in Revolut Business. Mismatches alert managers. */
 async function moneyDaily() {
   for (const venue of await venuesWith("mypos_reports")) await reconcileMypos(venue);
-  for (const venue of await venuesWith("revolut_business")) await reconcileRevolutBusiness(venue);
+  for (const venue of await venuesWith("revolut_business")) {
+    await reconcileRevolutBusiness(venue);
+    await feedRevolutBusiness(venue).catch((e) => console.warn(`bank feed ${venue.slug}`, e));
+  }
 }
 
 /** Everything that must run every minute, each tracked on its own so one failure never blocks the others. */
