@@ -11,7 +11,27 @@ import type { Staff, Venue } from "./services";
  * There's no posting step, no sync and no mapping to go wrong; the only thing typed in is a bill
  * that never passed through the app.
  */
+// Months on or before the lock date can't change, so their journals are worked out once and kept (per process).
+const lockedCache = new Map<string, { at: number; js: Journal[] }>();
+
 export async function venueJournals(venue: Venue, fromDate: string, toDate: string): Promise<Journal[]> {
+  const [v] = await withTenant(venue.tenantId, (tx) => tx.select({ lock: t.venue.booksLockedTo }).from(t.venue).where(eq(t.venue.id, venue.id)));
+  const lock = v?.lock ?? null;
+  if (!lock || fromDate > lock) return buildJournals(venue, fromDate, toDate);
+  const lockedTo = toDate < lock ? toDate : lock;
+  const key = `${venue.id}:${fromDate}:${lockedTo}:${lock}`;
+  let hit = lockedCache.get(key);
+  if (!hit) {
+    hit = { at: Date.now(), js: await buildJournals(venue, fromDate, lockedTo) };
+    lockedCache.set(key, hit);
+    if (lockedCache.size > 500) lockedCache.delete(lockedCache.keys().next().value!);
+  }
+  if (toDate <= lock) return hit.js;
+  const next = new Date(Date.parse(`${lock}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return [...hit.js, ...(await buildJournals(venue, next, toDate))];
+}
+
+async function buildJournals(venue: Venue, fromDate: string, toDate: string): Promise<Journal[]> {
   const from = new Date(`${fromDate}T00:00:00Z`), to = new Date(new Date(`${toDate}T00:00:00Z`).getTime() + 86_400_000);
   const lo = new Date(from.getTime() - 86_400_000), hi = new Date(to.getTime() + 86_400_000);
   const day = (d: Date) => localDate(d, venue.timezone);

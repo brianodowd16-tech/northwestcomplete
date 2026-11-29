@@ -295,3 +295,10 @@ export async function importMenu(venue: Venue, csv: string) {
   }
   return { added, updated };
 }
+
+/** The optional features this venue uses (see FEATURES in core). */
+export async function setFeatures(venue: Venue, features: string[]) {
+  const { ALL_FEATURES } = await import("@round/core");
+  const clean = features.filter((f) => (ALL_FEATURES as string[]).includes(f));
+  await withTenant(venue.tenantId, (tx) => tx.update(t.venue).set({ features: clean }).where(eq(t.venue.id, venue.id)));
+}

@@ -97,6 +97,10 @@ export const venue = pgTable("venue", {
   songRequestCents: integer("song_request_cents"),
   /** Complete Books: nothing on or before this date can change (year end, or after the accountant signs off) */
   booksLockedTo: date("books_locked_to"),
+  /** when a Complete pay run was checked against the venue's existing payroll software and matched */
+  payrollVerifiedAt: timestamp("payroll_verified_at", { withTimezone: true }),
+  /** optional features this venue uses (null = all, for venues that never chose) */
+  features: jsonb("features").$type<string[]>(),
   /** business units costs are tracked to */
   businessUnits: jsonb("business_units").$type<string[]>(),
   liveAt: timestamp("live_at", { withTimezone: true }),

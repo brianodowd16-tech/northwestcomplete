@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { eur } from "./format";
 import { toast } from "./Toasts";
 
@@ -47,6 +47,14 @@ async function terminalPay(amountCents: number, reference: string): Promise<{ ap
   return { approved: r.approved, ref: r.authCode };
 }
 
+const QUEUE = "complete-till-offline";
+function readQueue(): string[] {
+  try { return JSON.parse(localStorage.getItem(QUEUE) ?? "[]"); } catch { return []; }
+}
+function writeQueue(q: string[]) {
+  try { localStorage.setItem(QUEUE, JSON.stringify(q)); } catch { /* storage full or blocked */ }
+}
+
 export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [] }: { cats: Cat[]; recent: Sale[]; canRefundAll: boolean; hotel?: boolean; tabs?: TabView[] }) {
   const router = useRouter();
   const [cat, setCat] = useState(cats[0]?.id);
@@ -60,6 +68,39 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [] }: {
   const [closing, setClosing] = useState<TabView | null>(null);
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => crypto.randomUUID());
+  const [pending, setPending] = useState(0);
+  // Sales saved while offline go up as soon as the connection is back.
+  useEffect(() => {
+    let running = false;
+    const flush = async () => {
+      if (running || !navigator.onLine) return;
+      running = true;
+      const q = readQueue();
+      for (const body of [...q]) {
+        try {
+          const r = await fetch("/api/staff/till", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+          if (r.ok || (r.status >= 400 && r.status < 500)) {
+            writeQueue(readQueue().filter((b) => b !== body));
+            if (!r.ok) toast(`An offline sale couldn't be recorded: ${(await r.json().catch(() => ({}))).error ?? r.status}`, { kind: "err" });
+          }
+        } catch {
+          break; // still offline
+        }
+      }
+      setPending(readQueue().length);
+      running = false;
+      if (q.length && !readQueue().length) { toast("Offline sales sent", { kind: "ok" }); router.refresh(); }
+    };
+    setPending(readQueue().length);
+    flush();
+    window.addEventListener("online", flush);
+    const t = setInterval(flush, 20_000);
+    return () => { window.removeEventListener("online", flush); clearInterval(t); };
+  }, [router]);
+  function queueSale(body: string) {
+    writeQueue([...readQueue(), body]);
+    setPending(readQueue().length);
+  }
   const items = useMemo(() => new Map(cats.flatMap((c) => c.items).map((i) => [i.id, i])), [cats]);
   const lines = Object.entries(cart).filter(([, q]) => q > 0).map(([id, qty]) => ({ item: items.get(id)!, qty }));
   const subtotal = lines.reduce((s, l) => s + l.item.priceCents * l.qty, 0);
@@ -80,12 +121,27 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [] }: {
 
   async function complete(method: "cash" | "card" | "room" | "tab", extra: { tenderedCents?: number; cardRef?: string; roomNumber?: string; tabId?: string; tabName?: string }) {
     setBusy(true);
+    const body = JSON.stringify({ key, method, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty })), tableNumber: food ? Number(table) : null, discountCents, discountReason: discount?.reason, ...extra });
+    // No connection: cash and card-terminal sales are kept on this device and sent when it's back (each sale has its own key, so it's only ever recorded once).
+    const offlineOk = method === "cash" || method === "card";
+    if (offlineOk && typeof navigator !== "undefined" && !navigator.onLine) {
+      queueSale(body);
+      toast(`Saved offline: ${eur(total)}. It sends when the connection's back.`, { kind: "ok" });
+      reset();
+      setBusy(false);
+      return;
+    }
     try {
-      const res = await fetch("/api/staff/till", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, method, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty })), tableNumber: food ? Number(table) : null, discountCents, discountReason: discount?.reason, ...extra }),
-      });
+      let res: Response;
+      try {
+        res = await fetch("/api/staff/till", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+      } catch (netErr) {
+        if (!offlineOk) throw new Error("No connection: tabs and room charges need the internet");
+        queueSale(body);
+        toast(`Saved offline: ${eur(total)}. It sends when the connection's back.`, { kind: "ok" });
+        reset();
+        return;
+      }
       const d = await res.json();
       if (!res.ok) throw new Error(d.error);
       toast(method === "tab" ? `Added ${eur(d.totalCents)} to the tab` : `Sale #${d.number}: ${eur(d.totalCents)}${method === "cash" && d.changeCents ? ` · change ${eur(d.changeCents)}` : ""}${food ? ` · food to table ${table}` : ""}`, { kind: "ok" });
@@ -118,6 +174,7 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [] }: {
   return (
     <div className="till">
       <section className="stack" style={{ gap: 10, minWidth: 0 }}>
+        {pending > 0 && <div className="notice" role="status">{pending} sale{pending === 1 ? "" : "s"} saved offline: sending when the connection&apos;s back. Keep this screen open.</div>}
         <nav className="subtabs" aria-label="Menu sections">
           {cats.map((c) => (
             <button key={c.id} className="chipbtn" aria-current={cat === c.id ? "page" : undefined} onClick={() => setCat(c.id)}>

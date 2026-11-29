@@ -117,7 +117,7 @@ export async function createBusiness(input: CleanSignup, code: string, secret: s
     await tx.insert(t.programmeLevel).values(defaultLevels().map((l) => ({ tenantId, programmeId: prog.id, ...l })));
     const [venue] = await tx
       .insert(t.venue)
-      .values({ tenantId, programmeId: prog.id, slug, name: input.venueName, town: input.town, kind: input.kind, status: "setup", paymentProvider: "mock" })
+      .values({ tenantId, programmeId: prog.id, slug, name: input.venueName, town: input.town, kind: input.kind, status: "setup", paymentProvider: "mock", features: ["books"] })
       .returning();
     await tx.insert(t.subscription).values({
       tenantId,

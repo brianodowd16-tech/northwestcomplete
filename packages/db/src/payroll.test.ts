@@ -37,6 +37,9 @@ describe("Complete payroll", () => {
     const run = await P.draftPayRun(boss, mj, { frequency: "weekly", periodStart: from, periodEnd: today, payDate: today });
     expect(run).toMatchObject({ status: "draft", grossCents: 12000, provider: "complete" });
     expect((await books.venueJournals(mj, from, today)).some((j) => j.source === "payroll")).toBe(false); // drafts aren't in the books
+    await expect(P.approvePayRun(boss, mj, run.id)).rejects.toThrow(/check one draft/);
+    expect((await P.checkPayRun(mj, run.id, { payeCents: run.payeCents + 500, uscCents: run.uscCents, employeePrsiCents: run.employeePrsiCents, employerPrsiCents: run.employerPrsiCents, netCents: run.netCents })).ok).toBe(false);
+    expect((await P.checkPayRun(mj, run.id, { payeCents: run.payeCents + 50, uscCents: run.uscCents, employeePrsiCents: run.employeePrsiCents, employerPrsiCents: run.employerPrsiCents, netCents: run.netCents - 50 })).ok).toBe(true);
     await P.approvePayRun(boss, mj, run.id);
     const js = await books.venueJournals(mj, from, today);
     expect(js.some((j) => j.source === "payroll")).toBe(true);

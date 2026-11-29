@@ -33,3 +33,36 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm --filter @round/web build
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: check
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: round
+          POSTGRES_PASSWORD: round
+          POSTGRES_DB: round
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U round" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://round:round@localhost:5432/round
+      SESSION_SECRET: ci-only-session-secret-not-real
+      SECRETS_KEY: Y2ktb25seS1zZWNyZXRzLWtleS0zMi1ieXRlcy0hISE=
+      APP_URL: http://localhost:3000
+      SPORTS_FEED: "off"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:reset
+      - run: npm install -g playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: (pnpm --filter @round/web dev > dev.log 2>&1 &) && NODE_PATH=$(npm root -g) node scripts/e2e-smoke.cjs
+      - if: failure()
+        run: tail -100 dev.log || true

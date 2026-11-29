@@ -103,8 +103,23 @@ export async function draftPayRun(staff: Staff, venue: Venue, input: { frequency
   });
 }
 
+/**
+ * Checks a draft against the same period run in the venue's current payroll software. Each total must agree to
+ * within €1; the first match unlocks approving Complete pay runs. Returns the differences either way.
+ */
+export async function checkPayRun(venue: Venue, runId: string, theirs: { payeCents: number; uscCents: number; employeePrsiCents: number; employerPrsiCents: number; netCents: number }) {
+  const [run] = await withTenant(venue.tenantId, (tx) => tx.select().from(t.payrollRun).where(and(eq(t.payrollRun.id, runId), eq(t.payrollRun.venueId, venue.id))));
+  if (!run) throw new BooksError("Pay run not found");
+  const rows = (["payeCents", "uscCents", "employeePrsiCents", "employerPrsiCents", "netCents"] as const).map((k) => ({ figure: k, ours: run[k], theirs: theirs[k], diff: run[k] - theirs[k] }));
+  const ok = rows.every((r) => Math.abs(r.diff) <= 100);
+  if (ok) await withTenant(venue.tenantId, (tx) => tx.update(t.venue).set({ payrollVerifiedAt: new Date() }).where(eq(t.venue.id, venue.id)));
+  return { ok, rows };
+}
+
 /** Approves a draft: it goes into Books, and everyone gets their payslip by email. */
 export async function approvePayRun(staff: Staff, venue: Venue, runId: string) {
+  const [v] = await withTenant(venue.tenantId, (tx) => tx.select({ ok: t.venue.payrollVerifiedAt }).from(t.venue).where(eq(t.venue.id, venue.id)));
+  if (!v?.ok) throw new BooksError("Before the first approval, check one draft against your current payroll software (below the run): the totals must agree to within €1");
   const { run, slips, emails } = await withTenant(venue.tenantId, async (tx) => {
     const [run] = await tx.update(t.payrollRun).set({ status: "final" }).where(and(eq(t.payrollRun.id, runId), eq(t.payrollRun.venueId, venue.id), eq(t.payrollRun.status, "draft"))).returning();
     if (!run) throw new BooksError("Only a draft can be approved");

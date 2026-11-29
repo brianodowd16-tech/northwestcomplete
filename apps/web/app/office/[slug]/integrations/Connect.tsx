@@ -1,6 +1,7 @@
 import { connectionStatus } from "@round/db/connect";
 import { syncHistory, type SyncTarget } from "@round/db/integrations";
 import type { Venue } from "@round/db/services";
+import { ActionButton } from "@/components/ActionButton";
 import { ActionForm } from "@/components/ActionForm";
 import { SecretForm } from "@/components/SecretForm";
 import { appUrl, secretsKey } from "@/lib/server";
@@ -39,6 +40,7 @@ export async function ConnectSections({ venue, api }: { venue: Venue; api: strin
           <label className="toggle small"><input type="checkbox" name="inAccounts" defaultChecked={wc.inAccounts !== false} /> Include shop orders in the nightly Xero/Sage sales (untick if your shop already sends its sales to your accounts)</label>
         </SecretForm>
         {woo && <ActionForm endpoint={api} action="woo-sync" className="row" okText="Done"><button className="btn sm ghost">Fetch the last two days now</button></ActionForm>}
+        {woo && <ActionButton url={api} body={{ action: "test", kind: "woocommerce" }} label="Test connection" ghost />}
         {await log(venue, "woocommerce")}
       </section>
 
@@ -57,6 +59,7 @@ export async function ConnectSections({ venue, api }: { venue: Venue; api: strin
           </div>
         </SecretForm>
         {trybe && <ActionForm endpoint={api} action="trybe-sync" className="row" okText="Done"><button className="btn sm ghost">Refresh bookings now</button></ActionForm>}
+        {trybe && <ActionButton url={api} body={{ action: "test", kind: "trybe" }} label="Test connection" ghost />}
         {await log(venue, "trybe")}
       </section>
 
@@ -77,7 +80,8 @@ export async function ConnectSections({ venue, api }: { venue: Venue; api: strin
               <label className="field">Accounting category ID (optional)<input name="accountingCategoryId" defaultValue={mc.accountingCategoryId ?? ""} /></label>
             </div>
           </SecretForm>
-          {await log(venue, "mews")}
+          {mews && <ActionButton url={api} body={{ action: "test", kind: "mews" }} label="Test connection" ghost />}
+        {await log(venue, "mews")}
         </section>
       )}
 
@@ -107,6 +111,7 @@ export async function ConnectSections({ venue, api }: { venue: Venue; api: strin
           <span className="muted small">In Revolut Business: Settings, APIs, Business API: upload the matching public certificate, add the redirect domain, and authorise read access to get the refresh token.</span>
         </SecretForm>
         {(mp || rb) && <ActionForm endpoint={api} action="money-check" className="row" okText="Checked"><button className="btn sm ghost">Check now</button></ActionForm>}
+        <div className="row wrap" style={{ justifyContent: "flex-start", gap: 6 }}>{mp && <ActionButton url={api} body={{ action: "test", kind: "mypos_reports" }} label="Test myPOS" ghost />}{rb && <ActionButton url={api} body={{ action: "test", kind: "revolut_business" }} label="Test Revolut Business" ghost />}</div>
         {mp && (await log(venue, "mypos"))}
         {rb && (await log(venue, "revolut_business"))}
       </section>

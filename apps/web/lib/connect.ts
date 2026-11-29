@@ -136,3 +136,33 @@ export async function feedRevolutBusiness(venue: Venue) {
   const r = await importLines(venue, "revolut_business", lines);
   return { result: "done" as const, ...r };
 }
+
+/** Tries a connection with the venue's saved keys, without changing anything. */
+export async function testConnection(venue: Venue, kind: "woocommerce" | "trybe" | "mews" | "revolut_business" | "mypos_reports"): Promise<{ ok: boolean; detail: string }> {
+  const key = secretsKey();
+  const c = await connection<Record<string, unknown>>(venue, kind, key);
+  if (!c) return { ok: false, detail: "Not set up yet" };
+  const s = c.secrets, cfg = c.config;
+  try {
+    if (kind === "woocommerce") {
+      const n = (await new WooClient(String(cfg.store), s.consumerKey, s.consumerSecret).paidOrders(new Date(Date.now() - 86_400_000).toISOString())).length;
+      return { ok: true, detail: `Shop reached: ${n} paid orders in the last day` };
+    }
+    if (kind === "trybe") {
+      await new TrybeClient(s.token, cfg.playground ? TRYBE_BASE.playground : TRYBE_BASE.production).tokenInfo();
+      return { ok: true, detail: "Trybe accepted the token" };
+    }
+    if (kind === "mews") {
+      await new MewsClient({ platform: cfg.platform as "demo" | "production", clientToken: s.clientToken, accessToken: s.accessToken }).inHouse("__complete_test__");
+      return { ok: true, detail: "Mews accepted the tokens" };
+    }
+    if (kind === "revolut_business") {
+      const accts = await new RevolutBusinessClient({ env: cfg.env as "production" | "sandbox", clientId: String(cfg.clientId), issuer: String(cfg.issuer), privateKey: s.privateKey, refreshToken: s.refreshToken }).accounts();
+      return { ok: true, detail: `Revolut Business: ${accts.length} accounts visible` };
+    }
+    await new MyposReportsClient({ env: cfg.env as "production" | "sandbox", clientId: s.clientId, clientSecret: s.clientSecret, apiKey: s.apiKey }).token();
+    return { ok: true, detail: "myPOS issued a token" };
+  } catch (e) {
+    return { ok: false, detail: String(e instanceof Error ? e.message : e).slice(0, 300) };
+  }
+}

@@ -131,6 +131,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         const run = await P.draftPayRun(staff, venue, { frequency: b.frequency === "monthly" ? "monthly" : b.frequency === "fortnightly" ? "fortnightly" : "weekly", periodStart: b.periodStart, periodEnd: b.periodEnd, payDate: b.payDate || b.periodEnd });
         return json({ message: `Draft ready: net pay €${(run.netCents / 100).toFixed(2)}. Check it, then approve.` });
       }
+      case "payroll-check": {
+        const r = await P.checkPayRun(venue, String(b.id ?? ""), { payeCents: euros(b.paye), uscCents: euros(b.usc), employeePrsiCents: euros(b.eePrsi), employerPrsiCents: euros(b.erPrsi), netCents: euros(b.net) });
+        const names: Record<string, string> = { payeCents: "PAYE", uscCents: "USC", employeePrsiCents: "employee PRSI", employerPrsiCents: "employer PRSI", netCents: "net pay" };
+        return r.ok ? json({ message: "✓ Matches your payroll software: Complete payroll can now be approved" }) : json({ error: `Doesn't match yet: ${r.rows.filter((x) => Math.abs(x.diff) > 100).map((x) => `${names[x.figure]} out by €${(x.diff / 100).toFixed(2)}`).join(", ")}. Check each person's RPN figures.` }, 400);
+      }
       case "payroll-approve": {
         const run = await P.approvePayRun(staff, venue, String(b.id ?? ""));
         return json({ message: `Approved: payslips emailed, €${(run.netCents / 100).toFixed(2)} net pay in the books` });

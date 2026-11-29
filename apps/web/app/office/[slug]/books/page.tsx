@@ -236,6 +236,7 @@ export default async function Books({ params, searchParams }: { params: Promise<
   } else if (tab === "payroll") {
     const emps = await P.employees(venue);
     const runs = await P.payRuns(venue);
+    const verified = !!(venue as typeof venue & { payrollVerifiedAt?: Date | null }).payrollVerifiedAt;
     const wk = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
     body = (
       <>
@@ -257,6 +258,21 @@ export default async function Books({ params, searchParams }: { params: Promise<
               {r.slips.map((x) => <tr key={x.id}><td>{x.name}{x.tipsCents ? <span className="muted small"> · tips {eur(x.tipsCents)}</span> : null}</td><td className="r num">{(x.minutes / 60).toFixed(1)}</td><td className="r num">{eur(x.grossCents)}</td><td className="r num">{eur(x.payeCents)}</td><td className="r num">{eur(x.uscCents)}</td><td className="r num">{eur(x.employeePrsiCents)}</td><td className="r num"><b>{eur(x.netCents)}</b></td></tr>)}
               <tr><td><b>Total</b> <span className="muted small">employer PRSI {eur(r.employerPrsiCents)}</span></td><td></td><td className="r num">{eur(r.grossCents)}</td><td className="r num">{eur(r.payeCents)}</td><td className="r num">{eur(r.uscCents)}</td><td className="r num">{eur(r.employeePrsiCents)}</td><td className="r num"><b>{eur(r.netCents)}</b></td></tr>
             </tbody></table>
+            {r.status === "draft" && !verified && (
+              <ActionForm endpoint={api} action="payroll-check" className="card stack" okText="Checked">
+                <input type="hidden" name="id" value={r.id} />
+                <b>First, check it against your current payroll software</b>
+                <span className="muted small">Run the same period in BrightPay (or whatever you use now) and type its totals. Once they agree to within €1, you can approve Complete pay runs. Until then, keep paying from your current software.</span>
+                <div className="row wrap" style={{ gap: 6 }}>
+                  <input name="paye" inputMode="decimal" placeholder="PAYE €" required style={{ width: 110 }} />
+                  <input name="usc" inputMode="decimal" placeholder="USC €" required style={{ width: 110 }} />
+                  <input name="eePrsi" inputMode="decimal" placeholder="Employee PRSI €" required style={{ width: 140 }} />
+                  <input name="erPrsi" inputMode="decimal" placeholder="Employer PRSI €" required style={{ width: 140 }} />
+                  <input name="net" inputMode="decimal" placeholder="Net pay €" required style={{ width: 110 }} />
+                  <button className="btn sm ghost">Check</button>
+                </div>
+              </ActionForm>
+            )}
             {r.status === "draft" ? <ActionButton url={api} body={{ action: "payroll-approve", id: r.id }} label="Approve and send payslips" confirmText="Approve this pay run? Payslips are emailed and it goes into the books." /> : (
               <div className="row wrap" style={{ justifyContent: "flex-start", gap: 6 }}>
                 <form method="get" action={api} className="row" style={{ gap: 6 }}><input type="hidden" name="sepa" value={r.id} /><input name="iban" placeholder="Pay from IBAN" required style={{ width: 230 }} /><button className="btn sm ghost">Bank file (SEPA)</button></form>

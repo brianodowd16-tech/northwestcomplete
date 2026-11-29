@@ -5,7 +5,7 @@ import { IconGlass, IconStar, IconTable } from "@/components/Icons";
 import { ActiveOrderCard } from "@/components/OrderCards";
 import { SongRequest } from "@/components/SongRequest";
 import { SponsorCard } from "@/components/SponsorCard";
-import { EVENT_KINDS } from "@round/core";
+import { EVENT_KINDS, featureOn } from "@round/core";
 import { whatsOn } from "@round/db/events";
 import { currentGuest, loadVenue } from "@/lib/server";
 
@@ -53,7 +53,7 @@ export default async function VenueHome({ params }: { params: Promise<{ slug: st
         </section>
       )}
 
-      {venue.songRequestCents ? <SongRequest slug={venue.slug} priceCents={venue.songRequestCents} signedIn={!!guest} /> : null}
+      {venue.songRequestCents && featureOn(venue.features, "songs") ? <SongRequest slug={venue.slug} priceCents={venue.songRequestCents} signedIn={!!guest} /> : null}
       <section className="tiles2">
         <div className="atile rise">
           <span className="ico">
@@ -70,10 +70,12 @@ export default async function VenueHome({ params }: { params: Promise<{ slug: st
           <span className="muted small">Order drinks now, pick up when they&apos;re ready.</span>
         </Link>
       </section>
+      {featureOn(venue.features, "parties") && (
       <Link href={`/v/${venue.slug}/party`} className="card row rise" style={{ textDecoration: "none", color: "inherit" }}>
         <span><b>🎉 Parties and groups</b><span className="muted small" style={{ display: "block" }}>Birthdays, work dos, match days: food and drink packages</span></span>
         <span className="muted">›</span>
       </Link>
+      )}
 
       {summary ? (
         <Link href={`/v/${venue.slug}/rewards`} className="card rise" style={{ textDecoration: "none" }}>

@@ -3,7 +3,7 @@ import { saveBizimply, saveDeel, saveIntegration, savePayrollSync, saveSageMappi
 import { setBookingCapacity, setBrandSharing } from "@round/db/growth";
 import { randomBytes } from "node:crypto";
 import { checkStoreUrl, saveConnection } from "@round/db/connect";
-import { backfillWoo, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "@/lib/connect";
+import { backfillWoo, pullTrybe, reconcileMypos, reconcileRevolutBusiness, testConnection } from "@/lib/connect";
 import { managerFor } from "@/lib/office";
 import { bizimplyFile, uploadBizimply, yesterday } from "@/lib/bizimply";
 import { sendDeel } from "@/lib/deelsync";
@@ -77,6 +77,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         if (!key) return json({ error: "SECRETS_KEY isn't set on the server" }, 500);
         await saveConnection(m.venue, "mypos_reports", { env: b.env === "production" ? "production" : "sandbox" }, { clientId: b.clientId ?? "", clientSecret: b.clientSecret ?? "", apiKey: b.apiKey ?? "" }, key);
         return json({ message: "myPOS reports connected" });
+      case "test": {
+        const kinds = ["woocommerce", "trybe", "mews", "revolut_business", "mypos_reports"] as const;
+        const kind = kinds.find((k) => k === b.kind);
+        if (!kind) return json({ error: "Unknown connection" }, 400);
+        const r = await testConnection(m.venue, kind);
+        return r.ok ? json({ message: `✓ ${r.detail}` }) : json({ error: `✗ ${r.detail}` }, 502);
+      }
       case "woo-sync": {
         const r = await backfillWoo(m.venue);
         return r.result === "error" ? json({ error: r.error }, 502) : json({ message: r.result === "done" ? `${r.imported} new shop orders` : "Not set up" });

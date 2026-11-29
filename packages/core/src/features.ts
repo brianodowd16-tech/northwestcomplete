@@ -1,0 +1,23 @@
+/**
+ * Features a venue switches on as it needs them. Ordering, the till, bar and kitchen screens, the menu,
+ * team, reports, settings and integrations are always there. A venue that has never chosen (null) has
+ * everything on (the pilots); a new venue starts with the essentials and Books.
+ */
+export const FEATURES = {
+  books: { name: "Books", about: "Accounts, VAT, bank and sales invoices, kept for you" },
+  payroll: { name: "Payroll", about: "Pay runs from clock-ins, payslips, PAYE/USC/PRSI" },
+  stock: { name: "Stock and waste", about: "Stock levels, deliveries, waste, recipes, menu planner" },
+  rota: { name: "Rota", about: "Shifts, availability, working-time checks" },
+  events: { name: "What's on", about: "Music, quizzes, sport, bookings for events" },
+  social: { name: "Social", about: "Posts to Facebook, Instagram, Google; community and enquiries" },
+  songs: { name: "Song requests", about: "Guests request (and pay for) songs; the bar queues them" },
+  parties: { name: "Parties", about: "Party packages with deposits" },
+  spending: { name: "Business spending", about: "Receipts: digital from Complete, photos from elsewhere" },
+  controls: { name: "Venue controls", about: "Lights, heating and music from the staff screens" },
+  groups: { name: "Crews and leaderboards", about: "Group chat, bill splitting, leaderboards for guests" },
+} as const;
+export type Feature = keyof typeof FEATURES;
+export const ALL_FEATURES = Object.keys(FEATURES) as Feature[];
+export const STARTER_FEATURES: Feature[] = ["books"];
+
+export const featureOn = (features: string[] | null | undefined, f: Feature) => features == null || features.includes(f);

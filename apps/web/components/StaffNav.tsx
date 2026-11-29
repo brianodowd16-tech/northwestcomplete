@@ -1,7 +1,15 @@
+import { featureOn, type Feature } from "@round/core";
+import { venueBySlug } from "@round/db/services";
 import Link from "next/link";
 import { ClockButton } from "./ClockButton";
 
-export function StaffNav({ slug, current, admin, other, setup }: { slug: string; current: string; admin: boolean; other?: string; setup?: boolean }) {
+/** Which feature a page belongs to (pages not listed are always there). */
+const PAGE_FEATURE: Record<string, Feature> = {
+  books: "books", payroll: "payroll", stock: "stock", planner: "stock", waste: "stock", rota: "rota", shifts: "rota", events: "events",
+  social: "social", enquiries: "social", music: "songs", receipts: "spending", controls: "controls", devices: "controls",
+};
+
+export async function StaffNav({ slug, current, admin, other, setup }: { slug: string; current: string; admin: boolean; other?: string; setup?: boolean }) {
   // Two short tab bars instead of one long one: the floor screens, and (for managers) the back office.
   const floor: [string, string, string][] = [
     ["till", "Till", `/staff/${slug}/till`],
@@ -26,6 +34,12 @@ export function StaffNav({ slug, current, admin, other, setup }: { slug: string;
   ];
   const office = groups.flatMap(([, , pages]) => pages);
   const group = groups.find(([, , pages]) => pages.some(([k]) => k === current));
+  // Hide what this venue hasn't switched on (the page you're on always stays).
+  const features = (await venueBySlug(slug).catch(() => null))?.features ?? null;
+  const shown = ([k]: [string, string, string]) => k === current || !PAGE_FEATURE[k] || featureOn(features, PAGE_FEATURE[k]);
+  for (const g of groups) g[2] = g[2].filter(shown);
+  for (let i = groups.length - 1; i >= 0; i--) if (!groups[i][2].length) groups.splice(i, 1);
+  floor.splice(0, floor.length, ...floor.filter(shown));
   const inOffice = admin && office.some(([k]) => k === current);
   const tabs: [string, string, string][] = inOffice ? groups.map(([g, l, pages]) => [g, l, pages[0][2]]) : floor;
   const active = inOffice ? group?.[0] : current;
