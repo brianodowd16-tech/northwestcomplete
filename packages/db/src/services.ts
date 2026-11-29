@@ -1,5 +1,6 @@
 import { cached } from "./cache";
 import {
+  localDate,
   ageOn,
   assertCanAdvance,
   assertCanRevert,
@@ -514,6 +515,12 @@ export async function completeOrder(tenantId: string, orderId: string, txnRef?: 
     const [song] = await tx.update(t.songRequest).set({ status: "requested" }).where(and(eq(t.songRequest.orderId, order.id), eq(t.songRequest.status, "pending_payment"))).returning();
     if (song) {
       await publish(tx, topics.venue(order.venueId), { kind: "songs" });
+      await publish(tx, topics.order(order.id), { kind: "order" });
+      return true;
+    }
+    // An invoice paid online: the invoice is settled. Not a sale (it was invoiced), no docket, no loyalty.
+    if (order.invoiceId) {
+      await tx.update(t.booksInvoice).set({ status: "paid", paidAt: localDate(new Date(), "Europe/Dublin") }).where(and(eq(t.booksInvoice.id, order.invoiceId), eq(t.booksInvoice.status, "sent")));
       await publish(tx, topics.order(order.id), { kind: "order" });
       return true;
     }

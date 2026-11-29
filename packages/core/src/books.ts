@@ -21,12 +21,15 @@ export const CHART = {
   "1130": { name: "Customers to collect (invoices)", type: "asset" },
   "1200": { name: "Stock", type: "asset" },
   "1300": { name: "VAT on purchases", type: "asset" },
+  "1400": { name: "Equipment and fit-out", type: "asset" },
+  "1410": { name: "Equipment written off to date", type: "asset" },
   "2000": { name: "VAT on sales", type: "liability" },
   "2100": { name: "Tips owed to staff", type: "liability" },
   "2200": { name: "Suppliers to pay", type: "liability" },
   "2300": { name: "Wages to pay", type: "liability" },
   "2310": { name: "PAYE, USC and PRSI to pay", type: "liability" },
   "2320": { name: "Other payroll deductions", type: "liability" },
+  "2330": { name: "Expenses to repay staff", type: "liability" },
   "3000": { name: "Owner's capital and opening balances", type: "equity" },
   "4000": { name: "Food sales (9%)", type: "income" },
   "4010": { name: "Drink sales (23%)", type: "income" },
@@ -44,13 +47,14 @@ export const CHART = {
   "6500": { name: "Repairs and cleaning", type: "expense" },
   "6600": { name: "Music, TV and licences", type: "expense" },
   "6700": { name: "Marketing", type: "expense" },
+  "6800": { name: "Depreciation", type: "expense" },
   "6900": { name: "Other costs", type: "expense" },
 } as const;
 export type Account = keyof typeof CHART;
 export type AccountType = (typeof CHART)[Account]["type"];
 
 /** Accounts a bill can be filed under, in plain words. */
-export const BILL_CATEGORIES: Account[] = ["6300", "6400", "6500", "6600", "6700", "6900", "5000"];
+export const BILL_CATEGORIES: Account[] = ["6300", "6400", "6500", "6600", "6700", "6900", "5000", "1400"];
 /** Irish VAT rates a bill can carry. */
 export const BILL_VAT_RATES = [0, 9, 13.5, 23] as const;
 
@@ -135,10 +139,12 @@ export function stockJournal(m: BookStockMove, date: string): Journal | null {
 export interface BookBill { id: string; supplier: string; account: Account; netCents: number; vatCents: number; paidAt: string | null }
 
 /** A bill from outside the app (rent, power, repairs). Owed to the supplier until paid from the bank. */
-export function billJournals(b: BookBill & { paidFrom?: Account | null }, date: string): Journal[] {
-  const out: Journal[] = [assertBalanced(tidy({ date, source: "bill", ref: b.id, memo: b.supplier, lines: [{ account: b.account, amount: b.netCents }, { account: "1300", amount: b.vatCents }, { account: "2200", amount: -(b.netCents + b.vatCents) }] }))];
+export function billJournals(b: BookBill & { paidFrom?: Account | null; staffClaim?: boolean }, date: string): Journal[] {
+  // A staff member's expense claim is owed to them; everything else to a supplier.
+  const owed: Account = b.staffClaim ? "2330" : "2200";
+  const out: Journal[] = [assertBalanced(tidy({ date, source: b.staffClaim ? "expense_claim" : "bill", ref: b.id, memo: b.supplier, lines: [{ account: b.account, amount: b.netCents }, { account: "1300", amount: b.vatCents }, { account: owed, amount: -(b.netCents + b.vatCents) }] }))];
   // A bill matched to a bank line is paid by that line's journal; one only marked paid comes from the main bank.
-  if (b.paidAt && b.paidFrom !== null) out.push(assertBalanced({ date: b.paidAt, source: "bill_paid", ref: b.id, memo: `Paid ${b.supplier}`, lines: [{ account: "2200", amount: b.netCents + b.vatCents }, { account: b.paidFrom ?? "1020", amount: -(b.netCents + b.vatCents) }] }));
+  if (b.paidAt && b.paidFrom !== null) out.push(assertBalanced({ date: b.paidAt, source: "bill_paid", ref: b.id, memo: `Paid ${b.supplier}`, lines: [{ account: owed, amount: b.netCents + b.vatCents }, { account: b.paidFrom ?? "1020", amount: -(b.netCents + b.vatCents) }] }));
   return out;
 }
 

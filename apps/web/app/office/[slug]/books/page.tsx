@@ -1,4 +1,6 @@
-import { BANKS, BILL_CATEGORIES, CHART, PAYROLL_DIRECTORY, accountLedger, aged, balanceSheet, localDate, profitAndLoss, trialBalanceRows, vatPeriod, type Account, type BankKind } from "@round/core";
+import { BANKS, BILL_CATEGORIES, CHART, PAYROLL_DIRECTORY, accountLedger, aged, balanceSheet, budgetVsActual, cashForecast, localDate, profitAndLoss, trialBalanceRows, vatPeriod, type Account, type BankKind } from "@round/core";
+import * as P from "@round/db/payroll";
+import { ReceiptReader } from "@/components/ReceiptReader";
 import { accountName, recentBills, vatReturn, venueJournals } from "@round/db/books";
 import * as L from "@round/db/ledger";
 import { integrationStatus } from "@round/db/integrations";
@@ -12,7 +14,7 @@ import { requireStaffFor } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
-const TABS = [["overview", "Overview"], ["bank", "Bank"], ["invoices", "Invoices"], ["bills", "Bills"], ["payroll", "Payroll"], ["reports", "Reports"]] as const;
+const TABS = [["overview", "Overview"], ["bank", "Bank"], ["invoices", "Sales"], ["bills", "Bills"], ["payroll", "Payroll"], ["contacts", "Contacts"], ["reports", "Reports"]] as const;
 const VAT_OPTS = (d = "23") => <><option value="23">23%</option><option value="13.5">13.5%</option><option value="9">9%</option><option value="0">None</option></>;
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -51,6 +53,13 @@ export default async function Books({ params, searchParams }: { params: Promise<
     const vat = await vatReturn(venue, today);
     const review = await L.bankReview(venue);
     const items = await L.openItems(venue);
+    const months = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / (30.4 * 86_400_000)));
+    const bud = budgetVsActual(pl.rows, await L.budgets(venue), months);
+    const bv = (a: string) => bud.find((x) => x.account === a);
+    const depts = await L.departments(venue, from, to);
+    const bsNow = balanceSheet(await venueJournals(venue, start, today));
+    const banks = bsNow.assets.filter((r) => r.account.startsWith("102")).reduce((s2, r) => s2 + r.cents, 0);
+    const cash = cashForecast(banks, items.receivable.map((r) => ({ date: r.date, cents: r.outstandingCents })), items.payable.map((r) => ({ date: r.date, cents: r.outstandingCents })), today);
     body = (
       <>
         <section className="stats3">
@@ -62,17 +71,25 @@ export default async function Books({ params, searchParams }: { params: Promise<
           {review.open.length > 0 && <Link className="chip warn" href={href("bank")}>{review.open.length} bank lines to check</Link>}
           {items.receivable.length > 0 && <Link className="chip plain" href={href("invoices")}>{eur(items.receivable.reduce((s, i) => s + i.outstandingCents, 0))} owed to you</Link>}
           {items.payable.length > 0 && <Link className="chip plain" href={href("bills")}>{eur(items.payable.reduce((s, i) => s + i.outstandingCents, 0))} of bills to pay</Link>}
+          <span className="chip plain">Cash in 30 days: {eur(cash.endCents)} ({eur(cash.todayCents)} now, +{eur(cash.inCents)} in, −{eur(cash.outCents)} out)</span>
           {!vat.filed && <Link className="chip plain" href={href("reports")}>VAT3 due {new Date(vat.period.dueBy).toLocaleDateString("en-IE", { day: "numeric", month: "short" })}: €{(vat.figures.T3 || vat.figures.T4).toLocaleString("en-IE")} {vat.figures.T3 ? "to pay" : "back"}</Link>}
         </section>
         <section className="panel">
           <h3>Profit and loss · {label}</h3>
-          <table><thead><tr><th></th><th className="r">{label}</th><th className="r muted">Before</th></tr></thead><tbody>
-            {pl.rows.filter((r) => r.type === "income").map((r) => <tr key={r.account}><td>{r.name}</td><td className="r num">{eur(r.cents)}</td><td className="r num muted">{eur(pv(r.account))}</td></tr>)}
-            {pl.rows.filter((r) => r.account === "5000" || r.account === "5100").map((r) => <tr key={r.account}><td>{r.name}</td><td className="r num">−{eur(r.cents)}</td><td className="r num muted">−{eur(pv(r.account))}</td></tr>)}
-            <tr><td><b>Gross profit</b></td><td className="r num"><b>{eur(pl.grossProfit)}</b></td><td className="r num muted">{eur(prev.grossProfit)}</td></tr>
-            {pl.rows.filter((r) => r.type === "expense" && r.account !== "5000" && r.account !== "5100").map((r) => <tr key={r.account}><td><Link href={href("reports", `&acct=${r.account}`)}>{r.name}</Link></td><td className="r num">−{eur(r.cents)}</td><td className="r num muted">−{eur(pv(r.account))}</td></tr>)}
-            <tr><td><b>{pl.profit >= 0 ? "Profit" : "Loss"}</b></td><td className="r num"><b>{eur(pl.profit)}</b></td><td className="r num muted">{eur(prev.profit)}</td></tr>
+          <table><thead><tr><th></th><th className="r">{label}</th><th className="r muted">Before</th><th className="r muted">Budget</th></tr></thead><tbody>
+            {pl.rows.filter((r) => r.type === "income").map((r) => <tr key={r.account}><td>{r.name}</td><td className="r num">{eur(r.cents)}</td><td className="r num muted">{eur(pv(r.account))}</td><td className="r num muted">{bv(r.account)?.budget ? eur(bv(r.account)!.budget) : ""}</td></tr>)}
+            {pl.rows.filter((r) => r.account === "5000" || r.account === "5100").map((r) => <tr key={r.account}><td>{r.name}</td><td className="r num">−{eur(r.cents)}</td><td className="r num muted">−{eur(pv(r.account))}</td><td className="r num muted">{bv(r.account)?.budget ? `−${eur(bv(r.account)!.budget)}` : ""}</td></tr>)}
+            <tr><td><b>Gross profit</b></td><td className="r num"><b>{eur(pl.grossProfit)}</b></td><td className="r num muted">{eur(prev.grossProfit)}</td><td></td></tr>
+            {pl.rows.filter((r) => r.type === "expense" && r.account !== "5000" && r.account !== "5100").map((r) => <tr key={r.account}><td><Link href={href("reports", `&acct=${r.account}`)}>{r.name}</Link></td><td className="r num">−{eur(r.cents)}</td><td className="r num muted">−{eur(pv(r.account))}</td><td className="r num muted">{bv(r.account)?.budget ? `−${eur(bv(r.account)!.budget)}` : ""}</td></tr>)}
+            <tr><td><b>{pl.profit >= 0 ? "Profit" : "Loss"}</b></td><td className="r num"><b>{eur(pl.profit)}</b></td><td className="r num muted">{eur(prev.profit)}</td><td></td></tr>
           </tbody></table>
+        </section>
+        <section className="panel">
+          <h3>By department · {label}</h3>
+          <table><thead><tr><th></th><th className="r">Sales (ex VAT)</th><th className="r">Cost of sales</th><th className="r">Margin</th></tr></thead><tbody>
+            {depts.map((d) => <tr key={d.dept}><td>{{ bar: "Bar", kitchen: "Kitchen", other: "Other (songs, deposits, rooms)" }[d.dept]}</td><td className="r num">{eur(d.sales)}</td><td className="r num">{eur(d.cost)}</td><td className="r num">{d.sales ? `${d.margin}%` : "–"}</td></tr>)}
+          </tbody></table>
+          <span className="muted small">Cost of sales comes from recipes; items without a recipe show full margin.</span>
         </section>
       </>
     );
@@ -131,9 +148,11 @@ export default async function Books({ params, searchParams }: { params: Promise<
     body = (
       <>
         <ActionForm endpoint={api} action="invoice" className="panel stack" okText="Invoice created" reset>
-          <h3>New invoice</h3>
-          <span className="muted small">For functions, wedding balances and company accounts. Emailed with your VAT number; marked paid when the money shows up in the bank.</span>
+          <h3>New invoice, quote or credit note</h3>
+          <span className="muted small">For functions, wedding balances and company accounts. Invoices are emailed with a pay-online link and your VAT number, chased politely when overdue, and marked paid when the money arrives (online or in the bank).</span>
           <div className="two">
+            <label className="field">Type<select name="kind" defaultValue="invoice"><option value="invoice">Invoice</option><option value="quote">Quote</option><option value="credit">Credit note</option></select></label>
+            <label className="field">Repeat<select name="repeat" defaultValue=""><option value="">Just once</option><option value="1">Every month</option><option value="3">Every 3 months</option><option value="12">Every year</option></select></label>
             <label className="field">To<input name="customer" required maxLength={100} placeholder="Byrne wedding" /></label>
             <label className="field">Email (optional)<input name="email" type="email" maxLength={200} /></label>
             <label className="field">Date<input name="date" type="date" defaultValue={today} /></label>
@@ -150,7 +169,7 @@ export default async function Books({ params, searchParams }: { params: Promise<
         </ActionForm>
         <section className="panel">
           <h3>Invoices</h3>
-          {invs.length === 0 ? <span className="muted small">None yet.</span> : <table><tbody>{invs.map((i) => <tr key={i.id}><td className="small">{i.number}</td><td><b>{i.customer}</b> <span className="muted small">{i.date} · due {i.dueDate}</span></td><td className="r num">{eur(i.totalCents)}</td><td className="r">{i.status === "sent" ? <span className="row" style={{ gap: 6, justifyContent: "flex-end" }}><span className="chip warn">Unpaid</span><ActionButton url={api} body={{ action: "void-invoice", id: i.id }} label="Void" ghost confirmText={`Void ${i.number}?`} /></span> : <span className={`chip ${i.status === "paid" ? "ok" : "plain"}`}>{i.status === "paid" ? "Paid" : "Void"}</span>}</td></tr>)}</tbody></table>}
+          {invs.length === 0 ? <span className="muted small">None yet.</span> : <table><tbody>{invs.map((i) => <tr key={i.id}><td className="small">{i.number}</td><td><b>{i.customer}</b> <span className="muted small">{i.date} · due {i.dueDate}</span></td><td className="r num">{eur(i.totalCents)}</td><td className="r">{i.kind === "quote" ? (i.status === "sent" ? <ActionButton url={api} body={{ action: "accept-quote", id: i.id }} label="Accepted: invoice it" /> : <span className="chip plain">{i.status === "accepted" ? "Invoiced" : i.status}</span>) : i.kind === "credit" ? <span className="chip plain">Credit</span> : i.status === "sent" ? <span className="row" style={{ gap: 6, justifyContent: "flex-end" }}><span className="chip warn">Unpaid{i.repeatMonths ? " · repeats" : ""}</span>{i.payToken && <a className="small" href={`/pay/${i.payToken}`} target="_blank" rel="noreferrer">Pay link</a>}<ActionButton url={api} body={{ action: "void-invoice", id: i.id }} label="Void" ghost confirmText={`Void ${i.number}?`} /></span> : <span className={`chip ${i.status === "paid" ? "ok" : "plain"}`}>{i.status === "paid" ? "Paid" : "Void"}</span>}</td></tr>)}</tbody></table>}
           {ag.total > 0 && <span className="muted small">Owed to you: {eur(ag.total)} · overdue 31–60 days {eur(ag.buckets.d60)} · 61–90 {eur(ag.buckets.d90)} · over 90 {eur(ag.buckets.older)}</span>}
         </section>
       </>
@@ -158,10 +177,12 @@ export default async function Books({ params, searchParams }: { params: Promise<
   } else if (tab === "bills") {
     const bills = await recentBills(venue);
     const ag = aged((await L.openItems(venue)).payable, today);
+    const team = (await P.employees(venue)).map((e) => ({ id: e.id, name: e.name }));
     body = (
       <>
         <ActionForm endpoint={api} action="bill" className="panel stack" okText="Bill added" reset>
           <h3>Add a bill</h3>
+          <ReceiptReader endpoint={api} staff={team} />
           <span className="muted small">Only bills that don&apos;t come through Complete (stock deliveries, wages and Complete&apos;s own invoice are already in). Paying it from the bank reconciles it.</span>
           <div className="two">
             <label className="field">From<input name="supplier" required maxLength={80} placeholder="ESB, landlord, IMRO…" /></label>
@@ -169,60 +190,118 @@ export default async function Books({ params, searchParams }: { params: Promise<
             <label className="field">Amount before VAT (€)<input name="net" inputMode="decimal" required placeholder="0.00" /></label>
             <label className="field">VAT<select name="vatRate" defaultValue="23">{VAT_OPTS()}</select></label>
             <label className="field">Date<input name="date" type="date" defaultValue={today} /></label>
+            <label className="field">Paid by<select name="claimStaffId" defaultValue=""><option value="">The business</option>{team.map((m) => <option key={m.id} value={m.id}>{m.name} (expense claim)</option>)}</select></label>
+            <label className="field">If equipment: lasts (years)<input name="lifeYears" type="number" min={1} max={50} placeholder="5" /></label>
             <label className="toggle small" style={{ alignSelf: "end" }}><input type="checkbox" name="paid" /> Already paid (not through a bank account here)</label>
           </div>
           <button className="btn sm" style={{ alignSelf: "flex-start" }}>Add bill</button>
         </ActionForm>
         <section className="panel">
           <h3>Bills</h3>
-          {bills.length === 0 ? <span className="muted small">None yet.</span> : <table><tbody>{bills.slice(0, 60).map((b) => <tr key={b.id}><td className="small">{b.date}</td><td><b>{b.supplier}</b> <span className="muted small">{accountName(b.account)}</span></td><td className="r num">{eur(b.netCents + b.vatCents)}</td><td className="r">{b.paidAt ? <span className="chip ok">{b.paidLineId ? "Paid · bank" : "Paid"}</span> : <span className="row" style={{ gap: 6, justifyContent: "flex-end" }}><ActionButton url={api} body={{ action: "paid", id: b.id }} label="Paid" ghost /><ActionButton url={api} body={{ action: "delete", id: b.id }} label="Remove" ghost confirmText="Remove this bill?" /></span>}</td></tr>)}</tbody></table>}
+          {bills.length === 0 ? <span className="muted small">None yet.</span> : <table><tbody>{bills.slice(0, 60).map((b) => <tr key={b.id}><td className="small">{b.date}</td><td><b>{b.supplier}</b> <span className="muted small">{accountName(b.account)}{b.claimStaffId ? " · expense claim" : ""}{b.lifeMonths ? ` · written off over ${b.lifeMonths / 12} years` : ""}</span></td><td className="r num">{eur(b.netCents + b.vatCents)}</td><td className="r">{b.paidAt ? <span className="chip ok">{b.paidLineId ? "Paid · bank" : "Paid"}</span> : <span className="row" style={{ gap: 6, justifyContent: "flex-end" }}><ActionButton url={api} body={{ action: "paid", id: b.id }} label="Paid" ghost /><ActionButton url={api} body={{ action: "delete", id: b.id }} label="Remove" ghost confirmText="Remove this bill?" /></span>}</td></tr>)}</tbody></table>}
           {ag.total > 0 && <span className="muted small">To pay: {eur(ag.total)} · 31–60 days old {eur(ag.buckets.d60)} · 61–90 {eur(ag.buckets.d90)} · over 90 {eur(ag.buckets.older)}</span>}
         </section>
       </>
     );
   } else if (tab === "payroll") {
-    const runs = await L.payrollRuns(venue);
+    const emps = await P.employees(venue);
+    const runs = await P.payRuns(venue);
     const st = await integrationStatus(venue);
     const connected = new Set<string>([(st.payroll?.config as { format?: string } | undefined)?.format ?? "", st.deel ? "deel" : "", st.bizimply ? "bizimply" : ""]);
+    const wk = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
     body = (
       <>
         <section className="panel stack">
-          <h3>Payroll software</h3>
-          <span className="muted small">Payroll stays in Revenue-approved software (it files with Revenue and does PAYE, USC and PRSI). Complete sends it hours and pay from clock-ins, and each pay run&apos;s totals come back here, so wages, Revenue and net pay are in your books and match in the bank.</span>
-          <table><tbody>{PAYROLL_DIRECTORY.map((p) => (
-            <tr key={p.id}>
-              <td><b>{p.name}</b><div className="muted small">Complete sends: {p.sends}</div></td>
-              <td className="small">{p.how}</td>
-              <td className="r">{connected.has(p.id) ? <span className="chip ok">Connected</span> : <Link className="small" href={`/office/${slug}/${p.id === "deel" || p.id === "bizimply" ? "integrations" : "payroll"}`}>Set up ›</Link>}</td>
-            </tr>
-          ))}</tbody></table>
+          <h3>Run payroll</h3>
+          <span className="muted small">Pay comes from clock-ins (with the Sunday premium and tips shared by hours). PAYE and USC are worked out on the cumulative basis from each person&apos;s RPN, PRSI from the 2026 Class A rates. Check the draft, approve it, then pay everyone with one bank file and enter the figures in your ROS payroll submission.</span>
+          <ActionForm endpoint={api} action="payroll-draft" className="row wrap" okText="Drafted">
+            <select name="frequency" defaultValue="weekly"><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly">Monthly</option></select>
+            <label className="small">From <input name="periodStart" type="date" defaultValue={wk} required /></label>
+            <label className="small">To <input name="periodEnd" type="date" defaultValue={today} required /></label>
+            <label className="small">Pay date <input name="payDate" type="date" defaultValue={today} /></label>
+            <button className="btn sm">Draft pay run</button>
+          </ActionForm>
         </section>
-        <ActionForm endpoint={api} action="payrun" className="panel stack" okText="Added" reset>
-          <h3>Add a pay run</h3>
-          <span className="muted small">Copy the totals from your payroll software&apos;s summary for the period. Gross must equal net plus deductions. Once you add pay runs, they replace the clock-in estimate of wages.</span>
-          <div className="two">
-            <label className="field">Software<select name="provider" defaultValue={[...connected].find((c) => PAYROLL_DIRECTORY.some((p) => p.id === c)) || "brightpay"}>{PAYROLL_DIRECTORY.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-            <label className="field">Pay date<input name="payDate" type="date" defaultValue={today} /></label>
-            <label className="field">Period from<input name="periodStart" type="date" required /></label>
-            <label className="field">Period to<input name="periodEnd" type="date" required /></label>
-            <label className="field">Gross pay (€)<input name="gross" inputMode="decimal" required /></label>
-            <label className="field">Of which tips (€)<input name="tips" inputMode="decimal" placeholder="0.00" /></label>
-            <label className="field">PAYE (€)<input name="paye" inputMode="decimal" required /></label>
-            <label className="field">USC (€)<input name="usc" inputMode="decimal" required /></label>
-            <label className="field">Employee PRSI (€)<input name="eePrsi" inputMode="decimal" required /></label>
-            <label className="field">Employer PRSI (€)<input name="erPrsi" inputMode="decimal" required /></label>
-            <label className="field">Other deductions (€)<input name="other" inputMode="decimal" placeholder="0.00" /></label>
-            <label className="field">Net pay (€)<input name="net" inputMode="decimal" required /></label>
-          </div>
-          <button className="btn sm" style={{ alignSelf: "flex-start" }}>Add pay run</button>
-        </ActionForm>
-        {runs.length > 0 && (
-          <section className="panel">
-            <h3>Pay runs</h3>
-            <table><thead><tr><th>Period</th><th className="r">Gross</th><th className="r">Revenue</th><th className="r">Net</th></tr></thead><tbody>{runs.map((r) => <tr key={r.id}><td className="small">{r.periodStart} – {r.periodEnd} <span className="muted">{PAYROLL_DIRECTORY.find((p) => p.id === r.provider)?.name}</span></td><td className="r num">{eur(r.grossCents)}</td><td className="r num">{eur(r.payeCents + r.uscCents + r.employeePrsiCents + r.employerPrsiCents)}</td><td className="r num">{eur(r.netCents)}</td></tr>)}</tbody></table>
+        {runs.filter((r) => r.provider === "complete").map((r) => (
+          <section key={r.id} className="panel stack">
+            <div className="row wrap"><h3>Pay run · {r.periodStart} to {r.periodEnd}</h3><span className={`chip ${r.status === "final" ? "ok" : "warn"}`}>{r.status === "final" ? `Paid ${r.payDate}` : "Draft"}</span></div>
+            <table><thead><tr><th>Employee</th><th className="r">Hours</th><th className="r">Gross</th><th className="r">PAYE</th><th className="r">USC</th><th className="r">PRSI</th><th className="r">Net</th></tr></thead><tbody>
+              {r.slips.map((x) => <tr key={x.id}><td>{x.name}{x.tipsCents ? <span className="muted small"> · tips {eur(x.tipsCents)}</span> : null}</td><td className="r num">{(x.minutes / 60).toFixed(1)}</td><td className="r num">{eur(x.grossCents)}</td><td className="r num">{eur(x.payeCents)}</td><td className="r num">{eur(x.uscCents)}</td><td className="r num">{eur(x.employeePrsiCents)}</td><td className="r num"><b>{eur(x.netCents)}</b></td></tr>)}
+              <tr><td><b>Total</b> <span className="muted small">employer PRSI {eur(r.employerPrsiCents)}</span></td><td></td><td className="r num">{eur(r.grossCents)}</td><td className="r num">{eur(r.payeCents)}</td><td className="r num">{eur(r.uscCents)}</td><td className="r num">{eur(r.employeePrsiCents)}</td><td className="r num"><b>{eur(r.netCents)}</b></td></tr>
+            </tbody></table>
+            {r.status === "draft" ? <ActionButton url={api} body={{ action: "payroll-approve", id: r.id }} label="Approve and send payslips" confirmText="Approve this pay run? Payslips are emailed and it goes into the books." /> : (
+              <div className="row wrap" style={{ justifyContent: "flex-start", gap: 6 }}>
+                <form method="get" action={api} className="row" style={{ gap: 6 }}><input type="hidden" name="sepa" value={r.id} /><input name="iban" placeholder="Pay from IBAN" required style={{ width: 230 }} /><button className="btn sm ghost">Bank file (SEPA)</button></form>
+                <a className="btn sm ghost" href={`${api}?revenue=${r.id}`}>Figures for ROS</a>
+              </div>
+            )}
           </section>
-        )}
+        ))}
+        <section className="panel stack">
+          <h3>Employees</h3>
+          <span className="muted small">Copy each person&apos;s figures from their RPN in ROS (Revenue sends one for every employment). No PPS numbers are stored: ROS already has them. IBANs are stored encrypted.</span>
+          {emps.map((e) => (
+            <details key={e.id} className="card">
+              <summary style={{ cursor: "pointer" }}><b>{e.name}</b> <span className="muted small">{e.pay ? `${e.pay.frequency} · ${e.pay.rpn.basis}${e.pay.ibanLast4 ? ` · IBAN …${e.pay.ibanLast4}` : " · no IBAN"}${e.pay.active ? "" : " · not paid here"}` : "not set up for payroll"}</span></summary>
+              <ActionForm endpoint={api} action="employee" className="stack" okText="Saved" style={{ marginTop: 8 }}>
+                <input type="hidden" name="staffId" value={e.id} />
+                <div className="two">
+                  <label className="field">Paid<select name="frequency" defaultValue={e.pay?.frequency ?? "weekly"}><option value="weekly">Weekly</option><option value="fortnightly">Fortnightly</option><option value="monthly">Monthly</option></select></label>
+                  <label className="field">Tax basis (RPN)<select name="basis" defaultValue={e.pay?.rpn.basis ?? "cumulative"}><option value="cumulative">Cumulative</option><option value="week1">Week 1 / Month 1</option><option value="emergency">Emergency (no RPN yet)</option></select></label>
+                  <label className="field">Yearly tax credits (€)<input name="credits" inputMode="decimal" defaultValue={((e.pay?.rpn.taxCreditsAnnualCents ?? 400000) / 100).toFixed(2)} /></label>
+                  <label className="field">Yearly 20% rate band (€)<input name="srcop" inputMode="decimal" defaultValue={((e.pay?.rpn.srcopAnnualCents ?? 4400000) / 100).toFixed(2)} /></label>
+                  <label className="field">Employment ID (RPN)<input name="employmentId" defaultValue={e.pay?.employmentId ?? ""} /></label>
+                  <label className="field">IBAN for wages{e.pay?.ibanLast4 ? <span className="muted small"> (…{e.pay.ibanLast4} saved; type to replace)</span> : null}<input name="iban" autoComplete="off" /></label>
+                  <label className="field">Pay this year before joining (€)<input name="priorGross" inputMode="decimal" placeholder="0.00" /></label>
+                  <label className="field">Tax / USC on it (€)<span className="row" style={{ gap: 6 }}><input name="priorPaye" inputMode="decimal" placeholder="Tax" /><input name="priorUsc" inputMode="decimal" placeholder="USC" /></span></label>
+                </div>
+                <div className="row wrap" style={{ justifyContent: "flex-start", gap: 12 }}>
+                  <label className="toggle small"><input type="checkbox" name="uscExempt" defaultChecked={e.pay?.rpn.uscExempt} /> USC exempt</label>
+                  <label className="toggle small"><input type="checkbox" name="prsiExempt" defaultChecked={e.pay?.rpn.prsiClass === "exempt"} /> PRSI exempt</label>
+                  <label className="toggle small"><input type="checkbox" name="active" defaultChecked={e.pay?.active ?? true} /> Paid through Complete</label>
+                </div>
+                <button className="btn sm" style={{ alignSelf: "flex-start" }}>Save</button>
+              </ActionForm>
+            </details>
+          ))}
+        </section>
+        <details className="panel">
+          <summary style={{ cursor: "pointer" }}><b>Use other payroll software instead</b> <span className="muted small">(BrightPay, Thesaurus, Sage, Collsoft, Deel, Bizimply)</span></summary>
+          <table style={{ marginTop: 8 }}><tbody>{PAYROLL_DIRECTORY.map((p2) => (
+            <tr key={p2.id}><td><b>{p2.name}</b><div className="muted small">Complete sends: {p2.sends}</div></td><td className="small">{p2.how}</td><td className="r">{connected.has(p2.id) ? <span className="chip ok">Connected</span> : <Link className="small" href={`/office/${slug}/${p2.id === "deel" || p2.id === "bizimply" ? "integrations" : "payroll"}`}>Set up ›</Link>}</td></tr>
+          ))}</tbody></table>
+          <ActionForm endpoint={api} action="payrun" className="stack" okText="Added" reset style={{ marginTop: 8 }}>
+            <b>Add a pay run from that software</b>
+            <div className="two">
+              <label className="field">Software<select name="provider" defaultValue="brightpay">{PAYROLL_DIRECTORY.map((p2) => <option key={p2.id} value={p2.id}>{p2.name}</option>)}</select></label>
+              <label className="field">Pay date<input name="payDate" type="date" defaultValue={today} /></label>
+              <label className="field">Period from<input name="periodStart" type="date" required /></label>
+              <label className="field">Period to<input name="periodEnd" type="date" required /></label>
+              <label className="field">Gross pay (€)<input name="gross" inputMode="decimal" required /></label>
+              <label className="field">Of which tips (€)<input name="tips" inputMode="decimal" /></label>
+              <label className="field">PAYE (€)<input name="paye" inputMode="decimal" required /></label>
+              <label className="field">USC (€)<input name="usc" inputMode="decimal" required /></label>
+              <label className="field">Employee PRSI (€)<input name="eePrsi" inputMode="decimal" required /></label>
+              <label className="field">Employer PRSI (€)<input name="erPrsi" inputMode="decimal" required /></label>
+              <label className="field">Other deductions (€)<input name="other" inputMode="decimal" /></label>
+              <label className="field">Net pay (€)<input name="net" inputMode="decimal" required /></label>
+            </div>
+            <button className="btn sm" style={{ alignSelf: "flex-start" }}>Add pay run</button>
+          </ActionForm>
+        </details>
       </>
+    );
+  } else if (tab === "contacts") {
+    const cs = await L.contacts(venue);
+    body = (
+      <section className="panel">
+        <h3>Customers and suppliers</h3>
+        {cs.length === 0 ? <span className="muted small">They appear here from your invoices and bills.</span> : (
+          <table><thead><tr><th></th><th className="r">Owes you</th><th className="r">You owe</th><th></th></tr></thead><tbody>
+            {cs.map((c) => <tr key={c.name}><td><b>{c.name}</b> <span className="muted small">{[c.invoices && `${c.invoices} sales docs`, c.bills && `${c.bills} bills`, c.email].filter(Boolean).join(" · ")}</span></td><td className="r num">{c.owesYou ? eur(c.owesYou) : ""}</td><td className="r num">{c.youOwe ? eur(c.youOwe) : ""}</td><td className="r">{c.owesYou > 0 && c.email ? <ActionButton url={api} body={{ action: "statement", customer: c.name }} label="Email statement" ghost /> : null}</td></tr>)}
+          </tbody></table>
+        )}
+      </section>
     );
   } else {
     const all = await venueJournals(venue, start, to);
@@ -232,6 +311,8 @@ export default async function Books({ params, searchParams }: { params: Promise<
     const acct = sp.acct && sp.acct in CHART ? (sp.acct as Account) : null;
     const gl = acct ? accountLedger(all, acct, from) : null;
     const js = await L.journals(venue);
+    const budgetsNow = await L.budgets(venue);
+    const history = await L.booksHistory(venue);
     const [v] = [venue as typeof venue & { booksLockedTo?: string | null }];
     body = (
       <>
@@ -282,6 +363,17 @@ export default async function Books({ params, searchParams }: { params: Promise<
           <button className="btn sm" style={{ alignSelf: "flex-start" }}>Save journal</button>
         </ActionForm>
         {js.length > 0 && <section className="panel"><h3>Journals</h3><table><tbody>{js.map((j) => <tr key={j.id}><td className="small">{j.date}</td><td>{j.memo}{j.opening ? " (opening)" : ""}</td><td className="r"><ActionButton url={api} body={{ action: "delete-journal", id: j.id }} label="Remove" ghost confirmText="Remove this journal?" /></td></tr>)}</tbody></table></section>}
+        <ActionForm endpoint={api} action="budget" className="panel stack" okText="Saved" reset>
+          <h3>Budgets</h3>
+          <span className="muted small">A monthly figure per line; profit and loss shows it beside the actuals.</span>
+          <div className="row wrap" style={{ justifyContent: "flex-start", gap: 6 }}>
+            <select name="account">{(Object.keys(CHART) as Account[]).filter((a) => CHART[a].type === "income" || CHART[a].type === "expense").map((a) => <option key={a} value={a}>{CHART[a].name}</option>)}</select>
+            <input name="monthly" inputMode="decimal" placeholder="€ a month (0 removes)" />
+            <button className="btn sm ghost">Save budget</button>
+          </div>
+          {budgetsNow.length > 0 && <span className="muted small">{budgetsNow.map((b) => `${CHART[b.account as Account]?.name ?? b.account}: ${eur(b.monthlyCents)}`).join(" · ")}</span>}
+        </ActionForm>
+        {history.length > 0 && <section className="panel"><h3>History</h3><table><tbody>{history.map((h) => <tr key={h.id}><td className="small">{h.createdAt.toLocaleString("en-IE", { timeZone: venue.timezone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>{h.who}</td><td className="small">{h.action.replace(/_/g, " ")}</td></tr>)}</tbody></table></section>}
         <ActionForm endpoint={api} action="lock" className="panel stack" okText="Saved">
           <h3>Lock the books</h3>
           <span className="muted small">After the year end or once your accountant signs off, lock everything up to a date: nothing on or before it can change.</span>

@@ -62,3 +62,16 @@ describe("invoices, journals, payroll and reports", () => {
     expect(aged([{ name: "Byrne wedding", date: "2026-09-01", outstandingCents: 668000 }, { name: "Paid", date: "2026-11-01", outstandingCents: 0 }], "2026-11-29")).toMatchObject({ total: 668000, buckets: { d90: 668000 } });
   });
 });
+
+import { cashForecast, creditNoteJournal, depreciationJournals } from "./ledger";
+describe("credit notes, assets, cash", () => {
+  it("reverses an invoice, writes off equipment monthly, forecasts cash", () => {
+    const c = creditNoteJournal("c1", "CN-0001", "2026-11-20", "Byrne", [{ description: "Room not used", netCents: 10000, vatRate: 9 }]);
+    expect(c.lines).toEqual([{ account: "1130", amount: -10900 }, { account: "4020", amount: 10000 }, { account: "2000", amount: 900 }]);
+    const d = depreciationJournals("a1", "Coffee machine", 1000000, "2026-01-15", 36, "2026-01-01", "2026-12-31");
+    expect(d).toHaveLength(11); // Jan purchase: Feb–Dec month ends
+    expect(d[0]).toMatchObject({ date: "2026-02-28" });
+    expect(depreciationJournals("a1", "x", 1000, "2026-01-15", 3, "2026-01-01", "2026-12-31").map((j) => j.lines[0].amount)).toEqual([333, 333, 334]);
+    expect(cashForecast(500000, [{ date: "2026-12-05", cents: 100000 }], [{ date: "2026-12-01", cents: 300000 }, { date: "2027-02-01", cents: 999 }], "2026-11-29")).toMatchObject({ endCents: 300000 });
+  });
+});

@@ -265,6 +265,8 @@ export const orders = pgTable(
     discountCents: integer("discount_cents").notNull().default(0),
     discountReason: text("discount_reason"),
     tabId: uuid("tab_id"),
+    /** an online payment of a Books invoice (not a sale: settles what the customer owes) */
+    invoiceId: uuid("invoice_id"),
     /** placed during a group session, so the group sees its orders together */
     sessionId: uuid("session_id"),
     grossCents: integer("gross_cents").notNull(),
@@ -1305,6 +1307,12 @@ export const booksBill = pgTable(
     paidAt: date("paid_at"),
     /** the bank line that paid it (its journal books the payment) */
     paidLineId: uuid("paid_line_id"),
+    /** equipment and fit-out: written off over this many months (a fixed asset) */
+    lifeMonths: integer("life_months"),
+    /** a staff member's expense claim: owed to them, not a supplier */
+    claimStaffId: uuid("claim_staff_id"),
+    /** the receipt photo (asset path), if one was read */
+    receipt: text("receipt"),
     dueDate: date("due_date"),
     note: text("note").notNull().default(""),
     staffId: uuid("staff_id"),
@@ -1337,6 +1345,8 @@ export const bankAccount = pgTable(
     venueId: uuid("venue_id").notNull().references(() => venue.id),
     kind: text("kind", { enum: ["revolut_business", "mypos", "alunafi", "other"] }).notNull(),
     name: text("name").notNull(),
+    /** the account's own IBAN (for paying wages from it by SEPA file) */
+    iban: text("iban"),
     lastImportAt: timestamp("last_import_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -1389,7 +1399,15 @@ export const booksInvoice = pgTable(
     dueDate: date("due_date").notNull(),
     lines: jsonb("lines").notNull().$type<{ description: string; netCents: number; vatRate: number }[]>(),
     totalCents: integer("total_cents").notNull(),
-    status: text("status", { enum: ["sent", "paid", "void"] }).notNull().default("sent"),
+    /** invoice, a quote (no accounting until accepted) or a credit note (reduces what's owed) */
+    kind: text("kind", { enum: ["invoice", "quote", "credit"] }).notNull().default("invoice"),
+    status: text("status", { enum: ["sent", "paid", "void", "accepted"] }).notNull().default("sent"),
+    /** repeat every N months (rent recharges, a company's monthly account) */
+    repeatMonths: integer("repeat_months"),
+    nextDate: date("next_date"),
+    /** secret for the customer's "pay online" link */
+    payToken: text("pay_token"),
+    remindersSent: integer("reminders_sent").notNull().default(0),
     paidAt: date("paid_at"),
     createdAt: createdAt(),
   },
@@ -1417,6 +1435,8 @@ export const payrollRun = pgTable(
     tenantId: tenantId(),
     venueId: uuid("venue_id").notNull().references(() => venue.id),
     provider: text("provider").notNull(),
+    /** draft until a manager approves it (Complete payroll); entered runs are final */
+    status: text("status", { enum: ["draft", "final"] }).notNull().default("final"),
     periodStart: date("period_start").notNull(),
     periodEnd: date("period_end").notNull(),
     payDate: date("pay_date").notNull(),
@@ -1432,4 +1452,65 @@ export const payrollRun = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("payroll_run_period").on(t.venueId, t.periodEnd)],
+);
+
+/** An employee's pay set-up for Complete payroll: frequency, their RPN figures, and where net pay goes. */
+export const employeePay = pgTable(
+  "employee_pay",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    frequency: text("frequency", { enum: ["weekly", "fortnightly", "monthly"] }).notNull().default("weekly"),
+    rpn: jsonb("rpn").notNull(),
+    /** IBAN for net pay, encrypted; never shown again in full */
+    ibanEnc: text("iban_enc"),
+    ibanLast4: text("iban_last4"),
+    /** the employment ID Revenue knows them by (on the RPN); no PPS numbers are stored */
+    employmentId: text("employment_id").notNull().default(""),
+    /** pay before joining (from their previous employer's figures), for the cumulative basis */
+    priorYtd: jsonb("prior_ytd"),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("employee_pay_staff").on(t.venueId, t.staffId)],
+);
+
+/** One employee's payslip in a pay run. */
+export const payslip = pgTable(
+  "payslip",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    runId: uuid("run_id").notNull().references(() => payrollRun.id),
+    staffId: uuid("staff_id").notNull(),
+    name: text("name").notNull(),
+    period: integer("period").notNull(),
+    minutes: integer("minutes").notNull().default(0),
+    grossCents: integer("gross_cents").notNull(),
+    tipsCents: integer("tips_cents").notNull().default(0),
+    payeCents: integer("paye_cents").notNull(),
+    uscCents: integer("usc_cents").notNull(),
+    employeePrsiCents: integer("employee_prsi_cents").notNull(),
+    employerPrsiCents: integer("employer_prsi_cents").notNull(),
+    netCents: integer("net_cents").notNull(),
+    ytd: jsonb("ytd").notNull(),
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("payslip_run_staff").on(t.runId, t.staffId)],
+);
+
+/** A monthly budget per profit-and-loss account. */
+export const booksBudget = pgTable(
+  "books_budget",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    account: text("account").notNull(),
+    monthlyCents: integer("monthly_cents").notNull(),
+  },
+  (t) => [uniqueIndex("books_budget_account").on(t.venueId, t.account)],
 );

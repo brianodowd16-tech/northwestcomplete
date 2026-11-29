@@ -249,3 +249,50 @@ export function aged(items: { name: string; date: string; outstandingCents: numb
   });
   return { rows: rows.sort((a, b) => b.age - a.age), buckets, total: rows.reduce((s, r) => s + r.outstandingCents, 0) };
 }
+
+// ---------------------------------------------------------------- credit notes, online payments, assets, claims
+
+/** A credit note: the reverse of an invoice (sales and VAT down, the customer owes less). */
+export function creditNoteJournal(id: string, number: string, date: string, customer: string, lines: InvoiceLine[]): Journal {
+  const j = invoiceJournal(id, number, date, customer, lines);
+  return assertBalanced({ ...j, source: "credit_note", memo: `Credit note ${number} · ${customer}`, lines: j.lines.map((l) => ({ ...l, amount: -l.amount })) });
+}
+
+/** A customer paying an invoice online by card: money in transit, owed amount cleared. */
+export function invoicePaidOnlineJournal(orderId: string, date: string, number: string, cents: number): Journal {
+  return assertBalanced({ date, source: "invoice_paid", ref: orderId, memo: `Paid online: ${number}`, lines: [{ account: "1000", amount: cents }, { account: "1130", amount: -cents }] });
+}
+
+/** Straight-line depreciation: one journal per month end from the month after purchase, the last month taking any remainder. */
+export function depreciationJournals(assetId: string, name: string, costCents: number, purchaseDate: string, lifeMonths: number, from: string, to: string): Journal[] {
+  if (!(lifeMonths > 0) || costCents <= 0) return [];
+  const per = Math.floor(costCents / lifeMonths);
+  const out: Journal[] = [];
+  const [y, m] = purchaseDate.split("-").map(Number);
+  for (let k = 1; k <= lifeMonths; k++) {
+    const end = new Date(Date.UTC(y, m + k, 0)).toISOString().slice(0, 10);
+    if (end > to) break;
+    if (end < from) continue;
+    const amount = k === lifeMonths ? costCents - per * (lifeMonths - 1) : per;
+    out.push(assertBalanced({ date: end, source: "depreciation", ref: `${assetId}:${k}`, memo: `Depreciation: ${name}`, lines: [{ account: "6800", amount }, { account: "1410", amount: -amount }] }));
+  }
+  return out;
+}
+
+/** What each P&L line is budgeted for over a number of months, against actual. */
+export function budgetVsActual(actual: { account: Account; name: string; cents: number; type: string }[], budgets: { account: string; monthlyCents: number }[], months: number) {
+  const accts = new Set([...actual.map((a) => a.account as string), ...budgets.map((b) => b.account)]);
+  return [...accts].map((a) => {
+    const act = actual.find((x) => x.account === a)?.cents ?? 0;
+    const bud = (budgets.find((b) => b.account === a)?.monthlyCents ?? 0) * months;
+    return { account: a as Account, name: CHART[a as Account]?.name ?? a, actual: act, budget: bud, variance: act - bud };
+  });
+}
+
+/** The next 30 days of cash: today's bank balances, plus invoices due in, less bills and wages due out. */
+export function cashForecast(banksCents: number, receivable: { date: string; cents: number }[], payable: { date: string; cents: number }[], today: string, days = 30) {
+  const end = new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  const inn = receivable.filter((r) => r.date <= end).reduce((s, r) => s + r.cents, 0);
+  const out = payable.filter((p) => p.date <= end).reduce((s, p) => s + p.cents, 0);
+  return { todayCents: banksCents, inCents: inn, outCents: out, endCents: banksCents + inn - out, endDate: end };
+}

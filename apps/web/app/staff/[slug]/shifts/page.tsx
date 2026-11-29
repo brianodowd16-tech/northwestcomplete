@@ -1,5 +1,7 @@
 import { localDate } from "@round/core";
 import { myRota } from "@round/db/rota";
+import { myPayslips } from "@round/db/payroll";
+import { eur } from "@/components/format";
 import { ActionButton } from "@/components/ActionButton";
 import { ActionForm } from "@/components/ActionForm";
 import { StaffNav } from "@/components/StaffNav";
@@ -17,6 +19,7 @@ export default async function MyShifts({ params }: { params: Promise<{ slug: str
   const r = await myRota(staff, start, new Date(start.getTime() + 21 * 86_400_000));
   const t = (d: Date) => d.toLocaleTimeString("en-IE", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
   const hours = r.mine.reduce((s, x) => s + (x.endsAt.getTime() - x.startsAt.getTime()) / 3_600_000, 0);
+  const slips = await myPayslips(staff);
   return (
     <div className="page stack" style={{ maxWidth: 760 }}>
       <VenueTheme color={venue.brandColor} />
@@ -49,6 +52,12 @@ export default async function MyShifts({ params }: { params: Promise<{ slug: str
           <table><tbody>{r.off.map((o) => <tr key={o.date}><td>{new Date(`${o.date}T12:00:00Z`).toLocaleDateString("en-IE", { weekday: "short", day: "numeric", month: "short" })}</td><td className="small muted">{o.note}</td><td className="r"><ActionButton url="/api/staff/availability" body={{ action: "available", date: o.date }} label="I can work" ghost /></td></tr>)}</tbody></table>
         )}
       </ActionForm>
+      {slips.length > 0 && (
+        <section className="panel">
+          <h3>My payslips</h3>
+          <table><tbody>{slips.map(({ p, run }) => <tr key={p.id}><td className="small">{run.payDate}</td><td className="small muted">{(p.minutes / 60).toFixed(1)} h · gross {eur(p.grossCents)} · PAYE {eur(p.payeCents)} · USC {eur(p.uscCents)} · PRSI {eur(p.employeePrsiCents)}</td><td className="r num"><b>{eur(p.netCents)}</b></td></tr>)}</tbody></table>
+        </section>
+      )}
     </div>
   );
 }

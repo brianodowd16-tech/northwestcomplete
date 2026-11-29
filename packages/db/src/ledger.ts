@@ -1,10 +1,11 @@
-import { BANKS, BooksError, CHART, PAYROLL_DIRECTORY, checkPayrollRun, invoiceTotals, localDate, manualJournal, ruleFor, suggestMatch, type Account, type BankKind, type Candidate, type StatementLine } from "@round/core";
-import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
+import { type PaymentProvider, BANKS, BooksError, CHART, PAYROLL_DIRECTORY, checkPayrollRun, invoiceTotals, localDate, manualJournal, ruleFor, suggestMatch, type Account, type BankKind, type Candidate, type StatementLine } from "@round/core";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, ne } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
 import { dayCardTakings } from "./connect";
-import { withTenant } from "./index";
+import { systemDb, withTenant } from "./index";
 import { queueEmail } from "./platform";
 import * as t from "./schema";
-import type { Staff, Venue } from "./services";
+import { startCheckout, type Customer, type Staff, type Venue } from "./services";
 
 /**
  * Complete Books, part two: banks and reconciliation, sales invoices, journals, pay runs and the lock
@@ -68,9 +69,9 @@ export async function candidates(venue: Venue): Promise<Candidate[]> {
   await withTenant(venue.tenantId, async (tx) => {
     for (const b of await tx.select().from(t.booksBill).where(and(eq(t.booksBill.venueId, venue.id), isNull(t.booksBill.paidAt))))
       out.push({ kind: "bill", ref: `bill:${b.id}`, amountCents: -(b.netCents + b.vatCents), date: b.date, label: `Bill: ${b.supplier}` });
-    for (const i of await tx.select().from(t.booksInvoice).where(and(eq(t.booksInvoice.venueId, venue.id), eq(t.booksInvoice.status, "sent"))))
+    for (const i of await tx.select().from(t.booksInvoice).where(and(eq(t.booksInvoice.venueId, venue.id), eq(t.booksInvoice.status, "sent"), eq(t.booksInvoice.kind, "invoice"))))
       out.push({ kind: "invoice", ref: `invoice:${i.id}`, amountCents: i.totalCents, date: i.date, label: `Invoice ${i.number}: ${i.customer}` });
-    for (const r of await tx.select().from(t.payrollRun).where(eq(t.payrollRun.venueId, venue.id))) {
+    for (const r of await tx.select().from(t.payrollRun).where(and(eq(t.payrollRun.venueId, venue.id), eq(t.payrollRun.status, "final")))) {
       if (!used.has(`wages:${r.id}`)) out.push({ kind: "wages", ref: `wages:${r.id}`, amountCents: -r.netCents, date: r.payDate, label: `Net wages to ${r.periodEnd}` });
       const rev = r.payeCents + r.uscCents + r.employeePrsiCents + r.employerPrsiCents;
       if (rev && !used.has(`revenue:${r.id}`)) out.push({ kind: "revenue", ref: `revenue:${r.id}`, amountCents: -rev, date: r.payDate, label: `Revenue (PAYE/USC/PRSI) to ${r.periodEnd}` });
@@ -179,7 +180,10 @@ export async function bankReview(venue: Venue) {
 
 // ---------------------------------------------------------------- sales invoices
 
-export async function createInvoice(staff: Staff, venue: Venue, input: { customer: string; email?: string; date: string; dueDays?: number; lines: { description: string; netCents: number; vatRate: number }[] }) {
+export async function createInvoice(staff: Staff, venue: Venue, input: { customer: string; email?: string; date: string; dueDays?: number; lines: { description: string; netCents: number; vatRate: number }[]; kind?: "invoice" | "quote" | "credit"; repeatMonths?: number | null; appUrl?: string }) {
+  const kind = input.kind ?? "invoice";
+  const prefix = { invoice: "INV", quote: "QU", credit: "CN" }[kind];
+  const repeat = kind === "invoice" && input.repeatMonths && input.repeatMonths > 0 ? Math.min(12, Math.round(input.repeatMonths)) : null;
   const customer = String(input.customer ?? "").trim().slice(0, 100);
   if (customer.length < 2) throw new BooksError("Who is the invoice to?");
   const lines = input.lines.map((l) => ({ description: String(l.description ?? "").trim().slice(0, 120), netCents: Math.round(l.netCents), vatRate: Number(l.vatRate) })).filter((l) => l.description && l.netCents > 0);
@@ -190,14 +194,21 @@ export async function createInvoice(staff: Staff, venue: Venue, input: { custome
   const tot = invoiceTotals(lines);
   const due = new Date(Date.parse(`${input.date}T00:00:00Z`) + (input.dueDays ?? 14) * 86_400_000).toISOString().slice(0, 10);
   const inv = await withTenant(venue.tenantId, async (tx) => {
-    const n = (await tx.select({ id: t.booksInvoice.id }).from(t.booksInvoice).where(eq(t.booksInvoice.venueId, venue.id))).length + 1;
-    const [row] = await tx.insert(t.booksInvoice).values({ tenantId: venue.tenantId, venueId: venue.id, number: `INV-${String(n).padStart(4, "0")}`, customer, email: String(input.email ?? "").trim().slice(0, 200), date: input.date, dueDate: due, lines, totalCents: tot.totalCents }).returning();
+    const n = (await tx.select({ id: t.booksInvoice.id }).from(t.booksInvoice).where(and(eq(t.booksInvoice.venueId, venue.id), eq(t.booksInvoice.kind, kind)))).length + 1;
+    const next = repeat ? addMonths(input.date, repeat) : null;
+    const [row] = await tx
+      .insert(t.booksInvoice)
+      .values({ tenantId: venue.tenantId, venueId: venue.id, number: `${prefix}-${String(n).padStart(4, "0")}`, kind, customer, email: String(input.email ?? "").trim().slice(0, 200), date: input.date, dueDate: due, lines, totalCents: tot.totalCents, repeatMonths: repeat, nextDate: next, payToken: kind === "invoice" ? randomBytes(18).toString("base64url") : null })
+      .returning();
+    await tx.insert(t.auditLog).values({ tenantId: venue.tenantId, actor: `staff:${staff.id}`, action: `books_${kind}`, entity: `invoice:${row.id}`, detail: { number: row.number, total: row.totalCents } });
     return row;
   });
   if (inv.email) {
     const e = (c: number) => `€${(c / 100).toFixed(2)}`;
-    const text = `Invoice ${inv.number} from ${venue.name}${venue.vatNumber ? ` (VAT ${venue.vatNumber})` : ""}\nTo: ${customer}\nDate: ${inv.date} · Due: ${due}\n\n${lines.map((l) => `${l.description}: ${e(l.netCents)} + VAT ${l.vatRate}%`).join("\n")}\n\nNet ${e(tot.netCents)} · VAT ${e(tot.vatCents)} · Total ${e(tot.totalCents)}\n\nPlease pay by bank transfer quoting ${inv.number}. Thank you!`;
-    await queueEmail({ to: inv.email, subject: `Invoice ${inv.number} from ${venue.name}: ${e(tot.totalCents)}`, text, dedupeKey: `books-invoice:${inv.id}` });
+    const word = { invoice: "Invoice", quote: "Quote", credit: "Credit note" }[kind];
+    const pay = kind === "invoice" ? `\n\nPay online: ${input.appUrl ?? ""}/pay/${inv.payToken}\nOr by bank transfer quoting ${inv.number}.` : kind === "quote" ? "\n\nReply to accept, and we'll confirm the booking." : "";
+    const text = `${word} ${inv.number} from ${venue.name}${venue.vatNumber ? ` (VAT ${venue.vatNumber})` : ""}\nTo: ${customer}\nDate: ${inv.date}${kind === "invoice" ? ` · Due: ${due}` : ""}\n\n${lines.map((l) => `${l.description}: ${e(l.netCents)} + VAT ${l.vatRate}%`).join("\n")}\n\nNet ${e(tot.netCents)} · VAT ${e(tot.vatCents)} · Total ${e(tot.totalCents)}${pay}\n\nThank you!`;
+    await queueEmail({ to: inv.email, subject: `${word} ${inv.number} from ${venue.name}: ${e(tot.totalCents)}`, text, dedupeKey: `books-invoice:${inv.id}` });
   }
   await autoReconcile(venue);
   return inv;
@@ -261,3 +272,150 @@ export async function openItems(venue: Venue) {
 }
 
 
+
+const addMonths = (d: string, n: number) => {
+  const [y, m, day] = d.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(day, last))).toISOString().slice(0, 10);
+};
+
+/** A quote the customer accepted becomes an invoice. */
+export async function acceptQuote(staff: Staff, venue: Venue, id: string, appUrl: string) {
+  const [q] = await withTenant(venue.tenantId, (tx) => tx.select().from(t.booksInvoice).where(and(eq(t.booksInvoice.id, id), eq(t.booksInvoice.venueId, venue.id), eq(t.booksInvoice.kind, "quote"), eq(t.booksInvoice.status, "sent"))));
+  if (!q) throw new BooksError("Quote not found");
+  const inv = await createInvoice(staff, venue, { customer: q.customer, email: q.email, date: localDate(new Date(), venue.timezone), lines: q.lines, appUrl });
+  await withTenant(venue.tenantId, (tx) => tx.update(t.booksInvoice).set({ status: "accepted" }).where(eq(t.booksInvoice.id, q.id)));
+  return inv;
+}
+
+/**
+ * Daily: repeating invoices go out on their date, and unpaid invoices get a polite reminder one,
+ * seven and fourteen days after they're due (once each).
+ */
+export async function invoiceAutomation(venue: Venue, appUrl: string, today = localDate(new Date(), venue.timezone)) {
+  const due = await withTenant(venue.tenantId, (tx) => tx.select().from(t.booksInvoice).where(and(eq(t.booksInvoice.venueId, venue.id), isNotNull(t.booksInvoice.nextDate), lte(t.booksInvoice.nextDate, today), ne(t.booksInvoice.status, "void"))));
+  let made = 0, reminded = 0;
+  for (const inv of due) {
+    const sys = { id: inv.id, tenantId: venue.tenantId, venueId: venue.id } as unknown as Staff;
+    await withTenant(venue.tenantId, (tx) => tx.update(t.booksInvoice).set({ nextDate: addMonths(inv.nextDate!, inv.repeatMonths ?? 1) }).where(eq(t.booksInvoice.id, inv.id)));
+    const copy = await createInvoice(sys, venue, { customer: inv.customer, email: inv.email, date: inv.nextDate!, lines: inv.lines, appUrl });
+    await withTenant(venue.tenantId, (tx) => tx.update(t.booksInvoice).set({ repeatMonths: null, nextDate: null }).where(eq(t.booksInvoice.id, copy.id)));
+    made++;
+  }
+  const open = await withTenant(venue.tenantId, (tx) => tx.select().from(t.booksInvoice).where(and(eq(t.booksInvoice.venueId, venue.id), eq(t.booksInvoice.kind, "invoice"), eq(t.booksInvoice.status, "sent"))));
+  for (const inv of open) {
+    if (!inv.email) continue;
+    const late = Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${inv.dueDate}T00:00:00Z`)) / 86_400_000);
+    const step = [1, 7, 14].filter((d) => late >= d).length;
+    if (step <= inv.remindersSent) continue;
+    await queueEmail({ to: inv.email, subject: `Reminder: ${inv.number} from ${venue.name} is due`, text: `Hi ${inv.customer},\n\nJust a reminder that invoice ${inv.number} for €${(inv.totalCents / 100).toFixed(2)} was due on ${inv.dueDate}.\n\nPay online: ${appUrl}/pay/${inv.payToken}\n\nIf you've already paid, thank you and please ignore this.\n\n${venue.name}`, dedupeKey: `books-reminder:${inv.id}:${step}` });
+    await withTenant(venue.tenantId, (tx) => tx.update(t.booksInvoice).set({ remindersSent: step }).where(eq(t.booksInvoice.id, inv.id)));
+    reminded++;
+  }
+  return { made, reminded };
+}
+
+/** Customers and suppliers, from invoices and bills, with what's open. */
+export async function contacts(venue: Venue) {
+  return withTenant(venue.tenantId, async (tx) => {
+    const invs = await tx.select().from(t.booksInvoice).where(and(eq(t.booksInvoice.venueId, venue.id), ne(t.booksInvoice.status, "void"), ne(t.booksInvoice.kind, "quote")));
+    const bills = await tx.select().from(t.booksBill).where(eq(t.booksBill.venueId, venue.id));
+    const map = new Map<string, { name: string; email: string; owesYou: number; youOwe: number; invoices: number; bills: number }>();
+    const get = (name: string) => map.get(name.toLowerCase()) ?? map.set(name.toLowerCase(), { name, email: "", owesYou: 0, youOwe: 0, invoices: 0, bills: 0 }).get(name.toLowerCase())!;
+    for (const i of invs) {
+      const c = get(i.customer);
+      c.invoices++;
+      c.email ||= i.email;
+      if (i.status === "sent") c.owesYou += i.kind === "credit" ? -i.totalCents : i.totalCents;
+    }
+    for (const b of bills) {
+      const c = get(b.supplier);
+      c.bills++;
+      if (!b.paidAt) c.youOwe += b.netCents + b.vatCents;
+    }
+    return [...map.values()].sort((a, b) => b.owesYou + b.youOwe - (a.owesYou + a.youOwe) || a.name.localeCompare(b.name));
+  });
+}
+
+/** Emails a customer a statement of their open invoices. */
+export async function emailStatement(venue: Venue, customer: string, appUrl: string) {
+  const invs = (await withTenant(venue.tenantId, (tx) => tx.select().from(t.booksInvoice).where(and(eq(t.booksInvoice.venueId, venue.id), eq(t.booksInvoice.status, "sent"), ne(t.booksInvoice.kind, "quote"))))).filter((i) => i.customer.toLowerCase() === customer.toLowerCase());
+  const to = invs.find((i) => i.email)?.email;
+  if (!to) throw new BooksError("No email for this customer");
+  const e = (c: number) => `€${(c / 100).toFixed(2)}`;
+  const total = invs.reduce((s, i) => s + (i.kind === "credit" ? -i.totalCents : i.totalCents), 0);
+  await queueEmail({ to, subject: `Statement from ${venue.name}: ${e(total)} outstanding`, text: `Statement for ${customer}\n\n${invs.map((i) => `${i.number} · ${i.date} · due ${i.dueDate} · ${i.kind === "credit" ? "−" : ""}${e(i.totalCents)}${i.payToken ? ` · pay: ${appUrl}/pay/${i.payToken}` : ""}`).join("\n")}\n\nTotal outstanding: ${e(total)}\n\n${venue.name}`, dedupeKey: `statement:${venue.id}:${customer}:${localDate(new Date(), venue.timezone)}` });
+}
+
+export async function setBudget(venue: Venue, account: string, monthlyCents: number) {
+  if (!(account in CHART)) throw new BooksError("Unknown account");
+  await withTenant(venue.tenantId, (tx) =>
+    monthlyCents > 0
+      ? tx.insert(t.booksBudget).values({ tenantId: venue.tenantId, venueId: venue.id, account, monthlyCents }).onConflictDoUpdate({ target: [t.booksBudget.venueId, t.booksBudget.account], set: { monthlyCents } })
+      : tx.delete(t.booksBudget).where(and(eq(t.booksBudget.venueId, venue.id), eq(t.booksBudget.account, account))),
+  );
+}
+
+export async function budgets(venue: Venue) {
+  return withTenant(venue.tenantId, (tx) => tx.select().from(t.booksBudget).where(eq(t.booksBudget.venueId, venue.id)));
+}
+
+/** Sales and cost of sales by department (bar, kitchen, other) from order lines and recipe stock used. */
+export async function departments(venue: Venue, from: string, to: string) {
+  const lo = new Date(`${from}T00:00:00Z`), hi = new Date(new Date(`${to}T00:00:00Z`).getTime() + 86_400_000);
+  return withTenant(venue.tenantId, async (tx) => {
+    const lines = await tx
+      .select({ station: t.orderLine.station, gross: t.orderLine.grossCents, vat: t.orderLine.vatCents, menuItemId: t.orderLine.menuItemId })
+      .from(t.orderLine)
+      .innerJoin(t.orders, eq(t.orders.id, t.orderLine.orderId))
+      .where(and(eq(t.orders.venueId, venue.id), eq(t.orders.status, "paid"), isNull(t.orders.invoiceId), gte(t.orders.paidAt, lo), lt(t.orders.paidAt, hi)));
+    const moves = await tx
+      .select({ cost: t.stockMovement.costCents, station: t.menuItem.station })
+      .from(t.stockMovement)
+      .leftJoin(t.menuItem, eq(t.menuItem.id, t.stockMovement.menuItemId))
+      .where(and(eq(t.stockMovement.venueId, venue.id), gte(t.stockMovement.createdAt, lo), lt(t.stockMovement.createdAt, hi)));
+    const dept = (st: string | null, nonMenu: boolean) => (nonMenu ? "other" : st === "bar" ? "bar" : st === "kitchen" ? "kitchen" : "other");
+    const out: Record<string, { sales: number; cost: number }> = { bar: { sales: 0, cost: 0 }, kitchen: { sales: 0, cost: 0 }, other: { sales: 0, cost: 0 } };
+    for (const l of lines) out[dept(l.station, !l.menuItemId)].sales += l.gross - l.vat;
+    for (const m of moves) if (m.station && m.cost < 0) out[dept(m.station, false)].cost += -m.cost;
+    return (["bar", "kitchen", "other"] as const).map((k) => ({ dept: k, ...out[k], margin: out[k].sales ? Math.round(((out[k].sales - out[k].cost) / out[k].sales) * 1000) / 10 : 0 }));
+  });
+}
+
+/** Recent changes to the books (who did what), from the audit log. */
+export async function booksHistory(venue: Venue) {
+  return withTenant(venue.tenantId, async (tx) => {
+    const rows = await tx.select().from(t.auditLog).where(eq(t.auditLog.tenantId, venue.tenantId)).orderBy(desc(t.auditLog.createdAt)).limit(200);
+    const staff = await tx.select({ id: t.staffUser.id, name: t.staffUser.name }).from(t.staffUser).where(eq(t.staffUser.venueId, venue.id));
+    return rows.filter((r) => /^(books_|payroll_|bank_|lock)/.test(r.action)).slice(0, 40).map((r) => ({ ...r, who: staff.find((s) => `staff:${s.id}` === r.actor)?.name ?? "Complete" }));
+  });
+}
+
+/** Invoice by its pay-online token (public page). */
+export async function invoiceByToken(token: string) {
+  if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return null;
+  const [row] = await systemDb().select({ i: t.booksInvoice, v: t.venue }).from(t.booksInvoice).innerJoin(t.venue, eq(t.venue.id, t.booksInvoice.venueId)).where(eq(t.booksInvoice.payToken, token));
+  return row ?? null;
+}
+
+/**
+ * A customer pays an invoice online through the venue's own checkout. The payment is an order linked to the
+ * invoice (no docket, no loyalty, not a sale in the books: it settles what the customer owes).
+ */
+export async function payInvoiceOnline(token: string, provider: PaymentProvider, appUrl: string) {
+  const row = await invoiceByToken(token);
+  if (!row || row.i.kind !== "invoice") throw new BooksError("Invoice not found");
+  if (row.i.status !== "sent") throw new BooksError(row.i.status === "paid" ? "This invoice is paid. Thank you!" : "This invoice can't be paid");
+  const venue = row.v as Venue, inv = row.i;
+  const key = `invoice:${inv.id}:${Math.floor(Date.now() / 1_800_000)}`;
+  const order = await withTenant(venue.tenantId, async (tx) => {
+    const [dupe] = await tx.select().from(t.orders).where(eq(t.orders.idempotencyKey, key));
+    if (dupe) return dupe;
+    const [o] = await tx.insert(t.orders).values({ tenantId: venue.tenantId, venueId: venue.id, channel: "collect", customerId: null, membershipId: null, status: "pending_payment", grossCents: inv.totalCents, vat9Cents: 0, vat23Cents: 0, amountPaidCents: inv.totalCents, rewardableCents: 0, provider: provider.name, idempotencyKey: key, invoiceId: inv.id }).returning();
+    await tx.insert(t.orderLine).values({ tenantId: venue.tenantId, orderId: o.id, menuItemId: null, name: `Invoice ${inv.number}`, qty: 1, unitPriceCents: inv.totalCents, grossCents: inv.totalCents, vatRate: 23, vatCents: 0, station: "bar", containsAlcohol: false });
+    return o;
+  });
+  if (order.providerToken) return { orderId: order.id, checkout: { provider: provider.name, token: order.providerToken, publicKey: provider.publicKey, redirect: null } };
+  const c = await startCheckout(venue, { id: "", name: inv.customer, email: inv.email || "customer@example.invalid" } as Customer, order, provider, appUrl);
+  return { orderId: order.id, checkout: c.checkout };
+}

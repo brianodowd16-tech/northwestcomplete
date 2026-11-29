@@ -1,14 +1,30 @@
 import { BANKS, journalCsv, localDate, parseStatement, type BankKind } from "@round/core";
 import { addBill, deleteBill, fileVatReturn, markBillPaid, venueJournals } from "@round/db/books";
 import * as L from "@round/db/ledger";
+import * as P from "@round/db/payroll";
+import { readReceipt } from "@/lib/receipts";
+import { assistantConfigured } from "@/lib/assistant";
 import { managerFor } from "@/lib/office";
-import { errorJson, json } from "@/lib/server";
+import { appUrl, errorJson, json, secretsKey } from "@/lib/server";
 
 /** The journals for a date range as CSV, for the accountant. */
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const m = await managerFor((await ctx.params).slug);
   if (m instanceof Response) return m;
   const q = new URL(req.url).searchParams, from = q.get("from") ?? "", to = q.get("to") ?? "";
+  try {
+    if (q.get("sepa")) {
+      const key = secretsKey();
+      if (!key) return new Response("SECRETS_KEY isn't set", { status: 500 });
+      const xml = await P.payRunSepa(m.venue, q.get("sepa")!, q.get("iban") ?? "", key);
+      return new Response(xml, { headers: { "Content-Type": "application/xml", "Content-Disposition": `attachment; filename="wages-${m.venue.slug}.xml"` } });
+    }
+    if (q.get("revenue")) {
+      return new Response(await P.revenueSubmissionCsv(m.venue, q.get("revenue")!), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="revenue-payroll-${m.venue.slug}.csv"` } });
+    }
+  } catch (e) {
+    return new Response(String(e instanceof Error ? e.message : e), { status: 400 });
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return new Response("Bad request", { status: 400 });
   const csv = journalCsv(await venueJournals(m.venue, from, to));
   return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="complete-books-${m.venue.slug}-${from}-to-${to}.csv"` } });
@@ -29,7 +45,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     const today = localDate(new Date(), venue.timezone);
     switch (b.action) {
       case "bill":
-        await addBill(staff, venue, { date: b.date || today, supplier: b.supplier, account: b.account, net: euros(b.net), vatRate: Number(b.vatRate), paid: b.paid === "on", note: b.note });
+        await addBill(staff, venue, { date: b.date || today, supplier: b.supplier, account: b.account, net: euros(b.net), vatRate: Number(b.vatRate), paid: b.paid === "on", note: b.note, lifeMonths: b.account === "1400" ? Number(b.lifeYears || 5) * 12 : null, claimStaffId: b.claimStaffId || null });
         await L.autoReconcile(venue);
         return json({ message: "Bill added" });
       case "paid":
@@ -61,8 +77,46 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         return json({ message: "Undone" });
       case "invoice": {
         const lines = [0, 1, 2].map((i) => ({ description: b[`d${i}`] ?? "", netCents: euros(b[`n${i}`]), vatRate: Number(b[`v${i}`] ?? 23) }));
-        const inv = await L.createInvoice(staff, venue, { customer: b.customer, email: b.email, date: b.date || today, dueDays: Number(b.dueDays || 14), lines });
+        const kind = b.kind === "quote" ? "quote" : b.kind === "credit" ? "credit" : "invoice";
+        const inv = await L.createInvoice(staff, venue, { customer: b.customer, email: b.email, date: b.date || today, dueDays: Number(b.dueDays || 14), lines, kind, repeatMonths: Number(b.repeat || 0) || null, appUrl: appUrl() });
         return json({ message: `${inv.number} ${inv.email ? "sent" : "created"}` });
+      }
+      case "accept-quote": {
+        const inv = await L.acceptQuote(staff, venue, String(b.id ?? ""), appUrl());
+        return json({ message: `Accepted: ${inv.number} created` });
+      }
+      case "statement":
+        await L.emailStatement(venue, String(b.customer ?? ""), appUrl());
+        return json({ message: "Statement sent" });
+      case "budget":
+        await L.setBudget(venue, String(b.account ?? ""), euros(b.monthly));
+        return json({ message: "Budget saved" });
+      case "receipt": {
+        if (!assistantConfigured()) return json({ error: "Receipt reading needs ANTHROPIC_API_KEY on the server" }, 503);
+        const m2 = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.image ?? ""));
+        if (!m2) return json({ error: "Send a JPEG, PNG or WebP photo" }, 400);
+        const r = await readReceipt(m2[2], m2[1] as "image/jpeg" | "image/png" | "image/webp");
+        const net = Math.round((r.totalCents * 100) / (100 + r.vatRate));
+        await addBill(staff, venue, { date: r.date ?? today, supplier: r.supplier, account: r.category, net, vatRate: r.vatRate, paid: false, lifeMonths: r.category === "1400" ? 60 : null, claimStaffId: b.claimStaffId || null, note: "Read from a receipt" });
+        return json({ message: `Added: ${r.supplier}, €${(r.totalCents / 100).toFixed(2)}${b.claimStaffId ? " (expense claim)" : ""}. Check it under Bills.` });
+      }
+      case "employee": {
+        const key = secretsKey();
+        if (!key) return json({ error: "SECRETS_KEY isn't set on the server" }, 500);
+        await P.saveEmployeePay(venue, String(b.staffId ?? ""), {
+          frequency: b.frequency === "monthly" ? "monthly" : b.frequency === "fortnightly" ? "fortnightly" : "weekly",
+          rpn: { basis: b.basis === "week1" ? "week1" : b.basis === "emergency" ? "emergency" : "cumulative", taxCreditsAnnualCents: euros(b.credits), srcopAnnualCents: euros(b.srcop), uscExempt: b.uscExempt === "on", prsiClass: b.prsiExempt === "on" ? "exempt" : "A1" },
+          iban: b.iban || undefined, employmentId: b.employmentId, priorGrossCents: euros(b.priorGross) || undefined, priorPayeCents: euros(b.priorPaye), priorUscCents: euros(b.priorUsc), active: b.active === "on",
+        }, key);
+        return json({ message: "Saved" });
+      }
+      case "payroll-draft": {
+        const run = await P.draftPayRun(staff, venue, { frequency: b.frequency === "monthly" ? "monthly" : b.frequency === "fortnightly" ? "fortnightly" : "weekly", periodStart: b.periodStart, periodEnd: b.periodEnd, payDate: b.payDate || b.periodEnd });
+        return json({ message: `Draft ready: net pay €${(run.netCents / 100).toFixed(2)}. Check it, then approve.` });
+      }
+      case "payroll-approve": {
+        const run = await P.approvePayRun(staff, venue, String(b.id ?? ""));
+        return json({ message: `Approved: payslips emailed, €${(run.netCents / 100).toFixed(2)} net pay in the books` });
       }
       case "void-invoice":
         await L.voidInvoice(venue, String(b.id ?? ""));

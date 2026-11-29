@@ -8,14 +8,15 @@ import { refreshTopGames } from "./lib/sportsfeed";
 import { uploadBizimply } from "./lib/bizimply";
 import { backfillWoo, feedRevolutBusiness, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "./lib/connect";
 import { grantMonthlyBonuses } from "@round/db/membership";
+import { invoiceAutomation } from "@round/db/ledger";
 import { sendDeel } from "./lib/deelsync";
 import { healthCheck, monthlyBilling, onboardingNudges, retention } from "./lib/autopilot";
 import { sendDueEmails } from "./lib/mail";
 import { socialTick } from "./lib/social";
 import { sceneTick } from "./lib/controls";
-import { recordError } from "@round/db/platform";
+import { liveVenueList, recordError } from "@round/db/platform";
 import { sendPayroll } from "./lib/payrollsync";
-import { providerFor, sageApp, secretsKey, xeroApp } from "./lib/server";
+import { appUrl, providerFor, sageApp, secretsKey, xeroApp } from "./lib/server";
 
 const MINUTE = "every-minute";
 const XERO_NIGHTLY = "xero-nightly";
@@ -25,6 +26,7 @@ const BIZIMPLY = "bizimply-sales";
 const PARTNERS = "partner-sync";
 const MONEY_CHECK = "money-reconcile";
 const MEMBER_BONUS = "member-bonus";
+const INVOICES = "books-invoices";
 const HEALTH = "venue-health";
 const NUDGES = "onboarding-nudges";
 const BILLING = "monthly-billing";
@@ -125,6 +127,7 @@ const SCHEDULE: [string, string, () => Promise<unknown>, { tz: string }?][] = [
   [BIZIMPLY, "35 4 * * *", bizimplyDaily, DUBLIN], // before Bizimply's 6.30am pick-up
   [PARTNERS, "23 * * * *", partnersHourly],
   [MONEY_CHECK, "45 7 * * *", moneyDaily, DUBLIN], // after overnight settlements land
+  [INVOICES, "17 9 * * *", async () => { let n = 0; for (const v of await liveVenueList()) n += (await invoiceAutomation(v, appUrl())).made; return `repeating invoices: ${n}`; }, DUBLIN],
   [MEMBER_BONUS, "12 6 * * *", async () => `memberships: ${await grantMonthlyBonuses()} checked`, DUBLIN],
   [TOP_GAMES, "40 5 * * *", async () => `top games: ${await refreshTopGames()} listed`, DUBLIN],
   [PAYROLL, "20 6 * * *", payrollDaily, DUBLIN], // pay periods close at midnight
