@@ -197,6 +197,13 @@
       "when": 1795964280648,
       "tag": "0027_sleepy_makkari",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795967351653,
+      "tag": "0028_opposite_photon",
+      "breakpoints": true
     }
   ]
 }

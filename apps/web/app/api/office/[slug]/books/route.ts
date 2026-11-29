@@ -2,6 +2,9 @@ import { BANKS, journalCsv, localDate, parseStatement, type BankKind } from "@ro
 import { addBill, deleteBill, fileVatReturn, markBillPaid, venueJournals } from "@round/db/books";
 import * as L from "@round/db/ledger";
 import * as P from "@round/db/payroll";
+import * as S from "@round/db/spending";
+import { CHART } from "@round/core";
+const receiptToBillWeb = S.receiptToBill;
 import { readReceipt } from "@/lib/receipts";
 import { assistantConfigured } from "@/lib/assistant";
 import { managerFor } from "@/lib/office";
@@ -96,10 +99,24 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         const m2 = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.image ?? ""));
         if (!m2) return json({ error: "Send a JPEG, PNG or WebP photo" }, 400);
         const r = await readReceipt(m2[2], m2[1] as "image/jpeg" | "image/png" | "image/webp");
-        const net = Math.round((r.totalCents * 100) / (100 + r.vatRate));
-        await addBill(staff, venue, { date: r.date ?? today, supplier: r.supplier, account: r.category, net, vatRate: r.vatRate, paid: false, lifeMonths: r.category === "1400" ? 60 : null, claimStaffId: b.claimStaffId || null, note: "Read from a receipt" });
-        return json({ message: `Added: ${r.supplier}, €${(r.totalCents / 100).toFixed(2)}${b.claimStaffId ? " (expense claim)" : ""}. Check it under Bills.` });
+        if (b.lineId) {
+          // A receipt for a card line already in the bank: file the line with it.
+          const bill = await S.receiptForLine(venue, String(b.lineId), r, b.unit || null);
+          return json({ message: `${r.supplier}: filed under ${CHART[bill.account].name}${bill.vatCents ? "" : " (no VAT back on meals, drinks or travel)"}` });
+        }
+        const bill = receiptToBillWeb(r);
+        await addBill(staff, venue, { date: r.date ?? today, supplier: r.supplier, account: bill.account, net: bill.netCents, vatRate: bill.vatRate, paid: false, lifeMonths: r.category === "1400" ? 60 : null, claimStaffId: b.claimStaffId || null, note: "Read from a receipt" });
+        return json({ message: `Added: ${r.supplier}, €${(r.totalCents / 100).toFixed(2)}${b.claimStaffId ? " (expense claim)" : ""}. It matches the card payment when that reaches the bank.` });
       }
+      case "spender":
+        await S.addSpendLink(venue, { contact: b.contact, label: b.label, paidWith: b.paidWith === "own_money" ? "own_money" : "company_card", staffId: b.staffId || null, defaultUnit: b.unit || null });
+        return json({ message: "Linked: their business purchases on Complete now come straight in" });
+      case "spender-remove":
+        await S.removeSpendLink(venue, String(b.id ?? ""));
+        return json({ message: "Removed" });
+      case "units":
+        await S.setUnits(venue, String(b.units ?? "").split(","));
+        return json({ message: "Business units saved" });
       case "employee": {
         const key = secretsKey();
         if (!key) return json({ error: "SECRETS_KEY isn't set on the server" }, 500);

@@ -97,6 +97,8 @@ export const venue = pgTable("venue", {
   songRequestCents: integer("song_request_cents"),
   /** Complete Books: nothing on or before this date can change (year end, or after the accountant signs off) */
   booksLockedTo: date("books_locked_to"),
+  /** business units costs are tracked to */
+  businessUnits: jsonb("business_units").$type<string[]>(),
   liveAt: timestamp("live_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
@@ -267,6 +269,9 @@ export const orders = pgTable(
     tabId: uuid("tab_id"),
     /** an online payment of a Books invoice (not a sale: settles what the customer owes) */
     invoiceId: uuid("invoice_id"),
+    /** bought for a business on Complete: its digital receipt goes into that business's Books */
+    expenseVenueId: uuid("expense_venue_id"),
+    expenseUnit: text("expense_unit"),
     /** placed during a group session, so the group sees its orders together */
     sessionId: uuid("session_id"),
     grossCents: integer("gross_cents").notNull(),
@@ -1313,6 +1318,11 @@ export const booksBill = pgTable(
     claimStaffId: uuid("claim_staff_id"),
     /** the receipt photo (asset path), if one was read */
     receipt: text("receipt"),
+    /** the business unit it's tracked to (Bar, Kitchen, Rooms…) */
+    unit: text("unit"),
+    /** a digital receipt: the purchase at another business on Complete that created this bill */
+    sourceOrderId: uuid("source_order_id"),
+    receiptData: jsonb("receipt_data"),
     dueDate: date("due_date"),
     note: text("note").notNull().default(""),
     staffId: uuid("staff_id"),
@@ -1513,4 +1523,23 @@ export const booksBudget = pgTable(
     monthlyCents: integer("monthly_cents").notNull(),
   },
   (t) => [uniqueIndex("books_budget_account").on(t.venueId, t.account)],
+);
+
+/** Someone who buys for a business: their purchases at other venues on Complete go straight into its Books. */
+export const spendLink = pgTable(
+  "spend_link",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    customerId: uuid("customer_id").notNull().references(() => customer.id),
+    /** the team member, if they're staff (own-money purchases become their expense claim) */
+    staffId: uuid("staff_id"),
+    label: text("label").notNull(),
+    paidWith: text("paid_with", { enum: ["company_card", "own_money"] }).notNull().default("company_card"),
+    defaultUnit: text("default_unit"),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("spend_link_unique").on(t.venueId, t.customerId), index("spend_link_customer").on(t.customerId)],
 );

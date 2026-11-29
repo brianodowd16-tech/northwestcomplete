@@ -298,6 +298,9 @@ export interface CreateOrderInput {
   holdForApproval?: boolean;
   /** pay with Complete Points first (bought points any item, bonus points never alcohol); tips stay on the card */
   useWallet?: boolean;
+  /** a business purchase: the digital receipt goes into this business's Books (checked against the guest's spend links) */
+  expenseVenueId?: string | null;
+  expenseUnit?: string | null;
 }
 
 export type Order = typeof t.orders.$inferSelect;
@@ -319,6 +322,7 @@ export async function createOrder(input: CreateOrderInput, provider: PaymentProv
   if (input.venue.status === "suspended") throw new Forbidden(`${input.venue.name} isn't taking orders right now`);
   const { venue, customer } = input;
   if (input.channel === "table" && !input.tableId) throw new Forbidden("Table required");
+  if (input.expenseVenueId && !(await (await import("./spending")).canSpendFor(customer.id, input.expenseVenueId))) throw new Forbidden("You're not set up to buy for that business");
 
   const created = await withTenant(venue.tenantId, async (tx) => {
     const [dupe] = await tx.select().from(t.orders).where(eq(t.orders.idempotencyKey, input.idempotencyKey));
@@ -382,6 +386,8 @@ export async function createOrder(input: CreateOrderInput, provider: PaymentProv
         useDouble: resolved.useDouble && split.rewardableCents > 0,
         provider: provider.name,
         idempotencyKey: input.idempotencyKey,
+        expenseVenueId: input.expenseVenueId ?? null,
+        expenseUnit: input.expenseVenueId ? (input.expenseUnit ?? null) : null,
       })
       .returning();
     await tx.insert(t.orderLine).values(
@@ -504,6 +510,13 @@ async function getOrderRow(venue: Venue, orderId: string) {
  * out-of-order webhooks, reconciliation) are no-ops and return false.
  */
 export async function completeOrder(tenantId: string, orderId: string, txnRef?: string): Promise<boolean> {
+  const done = await completeOrderTx(tenantId, orderId, txnRef);
+  // A business purchase: the digital receipt goes into the buyer's Books (never blocks the sale).
+  if (done) await (await import("./spending")).bookBusinessPurchase(orderId).catch((e) => console.error("business receipt", orderId, e));
+  return done;
+}
+
+async function completeOrderTx(tenantId: string, orderId: string, txnRef?: string): Promise<boolean> {
   return withTenant(tenantId, async (tx) => {
     const [order] = await tx
       .update(t.orders)
@@ -846,6 +859,7 @@ export async function refuseId(staff: Staff, docketId: string, provider: Payment
     await publish(tx, topics.venue(staff.venueId), { kind: "dockets" });
     await publish(tx, topics.order(o.id), { kind: "order" });
   });
+  await (await import("./spending")).reverseBusinessPurchase(paid.id).catch((e) => console.error("business receipt refund", e));
 }
 
 // ---------------------------------------------------------------- office

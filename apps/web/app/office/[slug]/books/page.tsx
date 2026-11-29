@@ -1,5 +1,6 @@
 import { BANKS, BILL_CATEGORIES, CHART, PAYROLL_DIRECTORY, accountLedger, aged, balanceSheet, budgetVsActual, cashForecast, localDate, profitAndLoss, trialBalanceRows, vatPeriod, type Account, type BankKind } from "@round/core";
 import * as P from "@round/db/payroll";
+import * as S from "@round/db/spending";
 import { ReceiptReader } from "@/components/ReceiptReader";
 import { accountName, recentBills, vatReturn, venueJournals } from "@round/db/books";
 import * as L from "@round/db/ledger";
@@ -57,6 +58,7 @@ export default async function Books({ params, searchParams }: { params: Promise<
     const bud = budgetVsActual(pl.rows, await L.budgets(venue), months);
     const bv = (a: string) => bud.find((x) => x.account === a);
     const depts = await L.departments(venue, from, to);
+    const units = await S.costsByUnit(venue, from, to);
     const bsNow = balanceSheet(await venueJournals(venue, start, today));
     const banks = bsNow.assets.filter((r) => r.account.startsWith("102")).reduce((s2, r) => s2 + r.cents, 0);
     const cash = cashForecast(banks, items.receivable.map((r) => ({ date: r.date, cents: r.outstandingCents })), items.payable.map((r) => ({ date: r.date, cents: r.outstandingCents })), today);
@@ -91,6 +93,13 @@ export default async function Books({ params, searchParams }: { params: Promise<
           </tbody></table>
           <span className="muted small">Cost of sales comes from recipes; items without a recipe show full margin.</span>
         </section>
+        {units.some((u) => u.cents) && (
+          <section className="panel">
+            <h3>Costs by business unit · {label}</h3>
+            <table><tbody>{units.filter((u) => u.cents).map((u) => <tr key={u.unit}><td>{u.unit}</td><td className="r num">{eur(u.cents)}</td></tr>)}</tbody></table>
+            <span className="muted small">From digital receipts, receipt photos and bank lines tracked to a unit.</span>
+          </section>
+        )}
       </>
     );
   } else if (tab === "bank") {
@@ -124,6 +133,7 @@ export default async function Books({ params, searchParams }: { params: Promise<
             <div key={l.id} className="card stack" style={{ gap: 6 }}>
               <div className="row"><span><b>{l.description || "No description"}</b> <span className="muted small">{l.date} · {l.account.name}</span></span><b className="num">{eur(l.amountCents)}</b></div>
               {l.suggestion && <div className="row" style={{ justifyContent: "flex-start", gap: 6 }}><span className="small">Looks like: {l.suggestion.label}</span><ActionButton url={api} body={{ action: "match", id: l.id, ref: l.suggestion.ref }} label="OK" /></div>}
+              {l.amountCents < 0 && !l.suggestion && <ReceiptReader endpoint={api} lineId={l.id} units={S.unitsOf(venue)} label="📷 Receipt for this payment" />}
               <ActionForm endpoint={api} action="categorise" className="row wrap" okText="Reconciled">
                 <input type="hidden" name="id" value={l.id} />
                 <select name="account" required defaultValue={l.amountCents < 0 ? "6900" : "4800"}>{accounts.map((a) => <option key={a} value={a}>{CHART[a].name}</option>)}</select>
@@ -178,11 +188,13 @@ export default async function Books({ params, searchParams }: { params: Promise<
     const bills = await recentBills(venue);
     const ag = aged((await L.openItems(venue)).payable, today);
     const team = (await P.employees(venue)).map((e) => ({ id: e.id, name: e.name }));
+    const spenders = await S.spendLinks(venue);
+    const digital = await S.digitalReceipts(venue);
     body = (
       <>
         <ActionForm endpoint={api} action="bill" className="panel stack" okText="Bill added" reset>
           <h3>Add a bill</h3>
-          <ReceiptReader endpoint={api} staff={team} />
+          <ReceiptReader endpoint={api} staff={team} units={S.unitsOf(venue)} />
           <span className="muted small">Only bills that don&apos;t come through Complete (stock deliveries, wages and Complete&apos;s own invoice are already in). Paying it from the bank reconciles it.</span>
           <div className="two">
             <label className="field">From<input name="supplier" required maxLength={80} placeholder="ESB, landlord, IMRO…" /></label>
@@ -196,9 +208,27 @@ export default async function Books({ params, searchParams }: { params: Promise<
           </div>
           <button className="btn sm" style={{ alignSelf: "flex-start" }}>Add bill</button>
         </ActionForm>
+        <section className="panel stack">
+          <h3>Business spending</h3>
+          <span className="muted small">People who buy for the business at other venues on Complete: when they tick &ldquo;Business purchase&rdquo; at checkout, the seller&apos;s VAT receipt comes straight in here (no photo), classified, tracked to a business unit, and matched to the card payment in the bank. Meals, drinks and hotel stays go in at full cost: Irish VAT law doesn&apos;t allow VAT back on them.</span>
+          {spenders.filter((x) => x.active).length > 0 && <table><tbody>{spenders.filter((x) => x.active).map((x) => <tr key={x.id}><td><b>{x.label}</b> <span className="muted small">{x.person?.phone} · {x.paidWith === "own_money" ? "own money (repaid as a claim)" : "company card"}{x.defaultUnit ? ` · ${x.defaultUnit}` : ""}</span></td><td className="r"><ActionButton url={api} body={{ action: "spender-remove", id: x.id }} label="Remove" ghost /></td></tr>)}</tbody></table>}
+          <ActionForm endpoint={api} action="spender" className="row wrap" okText="Linked" reset>
+            <input name="contact" required placeholder="Their mobile or email on Complete" style={{ flex: 2, minWidth: 0 }} />
+            <input name="label" placeholder="Name (optional)" style={{ flex: 1, minWidth: 0 }} />
+            <select name="paidWith" defaultValue="company_card"><option value="company_card">Company card</option><option value="own_money">Own money</option></select>
+            <select name="staffId" defaultValue=""><option value="">Team member (for own money)</option>{team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+            <select name="unit" defaultValue=""><option value="">Default unit</option>{S.unitsOf(venue).map((u) => <option key={u} value={u}>{u}</option>)}</select>
+            <button className="btn sm">Link</button>
+          </ActionForm>
+          <ActionForm endpoint={api} action="units" className="row wrap" okText="Saved">
+            <label className="small" style={{ flex: 1 }}>Business units <input name="units" defaultValue={S.unitsOf(venue).join(", ")} style={{ width: "100%" }} /></label>
+            <button className="btn sm ghost">Save units</button>
+          </ActionForm>
+          {digital.length > 0 && <table><tbody>{digital.slice(0, 15).map((d) => { const r = d.receiptData as { seller?: string; sellerVat?: string; order?: number; buyer?: string } | null; return <tr key={d.id}><td className="small">{d.date}</td><td><b>{d.supplier}</b> <span className="muted small">{r?.sellerVat ? `VAT ${r.sellerVat} · ` : ""}receipt #{r?.order} · {r?.buyer} · {accountName(d.account)}{d.unit ? ` · ${d.unit}` : ""}</span></td><td className="r num">{eur(d.netCents + d.vatCents)}</td><td className="r">{d.paidAt ? <span className="chip ok">Matched</span> : <span className="chip plain">Awaiting card line</span>}</td></tr>; })}</tbody></table>}
+        </section>
         <section className="panel">
           <h3>Bills</h3>
-          {bills.length === 0 ? <span className="muted small">None yet.</span> : <table><tbody>{bills.slice(0, 60).map((b) => <tr key={b.id}><td className="small">{b.date}</td><td><b>{b.supplier}</b> <span className="muted small">{accountName(b.account)}{b.claimStaffId ? " · expense claim" : ""}{b.lifeMonths ? ` · written off over ${b.lifeMonths / 12} years` : ""}</span></td><td className="r num">{eur(b.netCents + b.vatCents)}</td><td className="r">{b.paidAt ? <span className="chip ok">{b.paidLineId ? "Paid · bank" : "Paid"}</span> : <span className="row" style={{ gap: 6, justifyContent: "flex-end" }}><ActionButton url={api} body={{ action: "paid", id: b.id }} label="Paid" ghost /><ActionButton url={api} body={{ action: "delete", id: b.id }} label="Remove" ghost confirmText="Remove this bill?" /></span>}</td></tr>)}</tbody></table>}
+          {bills.length === 0 ? <span className="muted small">None yet.</span> : <table><tbody>{bills.slice(0, 60).map((b) => <tr key={b.id}><td className="small">{b.date}</td><td><b>{b.supplier}</b> <span className="muted small">{accountName(b.account)}{b.unit ? ` · ${b.unit}` : ""}{b.sourceOrderId ? " · digital receipt" : ""}{b.claimStaffId ? " · expense claim" : ""}{b.lifeMonths ? ` · written off over ${b.lifeMonths / 12} years` : ""}</span></td><td className="r num">{eur(b.netCents + b.vatCents)}</td><td className="r">{b.paidAt ? <span className="chip ok">{b.paidLineId ? "Paid · bank" : "Paid"}</span> : <span className="row" style={{ gap: 6, justifyContent: "flex-end" }}><ActionButton url={api} body={{ action: "paid", id: b.id }} label="Paid" ghost /><ActionButton url={api} body={{ action: "delete", id: b.id }} label="Remove" ghost confirmText="Remove this bill?" /></span>}</td></tr>)}</tbody></table>}
           {ag.total > 0 && <span className="muted small">To pay: {eur(ag.total)} · 31–60 days old {eur(ag.buckets.d60)} · 61–90 {eur(ag.buckets.d90)} · over 90 {eur(ag.buckets.older)}</span>}
         </section>
       </>

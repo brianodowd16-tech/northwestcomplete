@@ -8,6 +8,8 @@ interface Body {
   lines: { menuItemId: string; qty: number; note?: string }[];
   useCredit: boolean;
   useWallet?: boolean;
+  expenseVenueId?: string;
+  expenseUnit?: string;
   tipCents?: number;
   useDouble: boolean;
   idempotencyKey: string;
@@ -36,6 +38,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         useDouble: b.useDouble === true,
         idempotencyKey: `${guest.id}:${b.idempotencyKey}`,
         useWallet: b.useWallet === true,
+        expenseVenueId: b.expenseVenueId ? String(b.expenseVenueId) : null,
+        expenseUnit: b.expenseUnit ? String(b.expenseUnit).slice(0, 30) : null,
         appUrl: appUrl(),
       },
       await providerFor(venue),

@@ -67,8 +67,12 @@ export async function candidates(venue: Venue): Promise<Candidate[]> {
     if (c.revolutCents > 0 && !used.has(`payout:revolut:${d}`)) out.push({ kind: "payout", ref: `payout:revolut:${d}`, amountCents: c.revolutCents, date: d, label: `Revolut card takings ${d}` });
   }
   await withTenant(venue.tenantId, async (tx) => {
-    for (const b of await tx.select().from(t.booksBill).where(and(eq(t.booksBill.venueId, venue.id), isNull(t.booksBill.paidAt))))
-      out.push({ kind: "bill", ref: `bill:${b.id}`, amountCents: -(b.netCents + b.vatCents), date: b.date, label: `Bill: ${b.supplier}` });
+    const unpaid = await tx.select().from(t.booksBill).where(and(eq(t.booksBill.venueId, venue.id), isNull(t.booksBill.paidAt), isNull(t.booksBill.claimStaffId)));
+    for (const b of unpaid.filter((x) => !x.sourceOrderId)) out.push({ kind: "bill", ref: `bill:${b.id}`, amountCents: -(b.netCents + b.vatCents), date: b.date, label: `Bill: ${b.supplier}` });
+    // A digital receipt may be several bills (meal, room, other): the card line pays them together.
+    const purchases = new Map<string, typeof unpaid>();
+    for (const b of unpaid.filter((x) => x.sourceOrderId)) purchases.set(b.sourceOrderId!, [...(purchases.get(b.sourceOrderId!) ?? []), b]);
+    for (const [oid, bs] of purchases) out.push({ kind: "bill", ref: `purchase:${oid}`, amountCents: -bs.reduce((s2, b) => s2 + b.netCents + b.vatCents, 0), date: bs[0].date, label: `Card purchase: ${bs[0].supplier}` });
     for (const i of await tx.select().from(t.booksInvoice).where(and(eq(t.booksInvoice.venueId, venue.id), eq(t.booksInvoice.status, "sent"), eq(t.booksInvoice.kind, "invoice"))))
       out.push({ kind: "invoice", ref: `invoice:${i.id}`, amountCents: i.totalCents, date: i.date, label: `Invoice ${i.number}: ${i.customer}` });
     for (const r of await tx.select().from(t.payrollRun).where(and(eq(t.payrollRun.venueId, venue.id), eq(t.payrollRun.status, "final")))) {
@@ -126,6 +130,9 @@ export async function applyMatch(venue: Venue, line: Line | string, ref: string)
     } else if (kind === "bill") {
       how = { kind: "settle", account: "2200" };
       await tx.update(t.booksBill).set({ paidAt: l.date, paidLineId: l.id }).where(and(eq(t.booksBill.id, a), eq(t.booksBill.venueId, venue.id)));
+    } else if (kind === "purchase") {
+      how = { kind: "settle", account: "2200" };
+      await tx.update(t.booksBill).set({ paidAt: l.date, paidLineId: l.id }).where(and(eq(t.booksBill.sourceOrderId, a), eq(t.booksBill.venueId, venue.id)));
     } else if (kind === "invoice") {
       how = { kind: "settle", account: "1130" };
       await tx.update(t.booksInvoice).set({ status: "paid", paidAt: l.date }).where(and(eq(t.booksInvoice.id, a), eq(t.booksInvoice.venueId, venue.id)));
@@ -162,6 +169,7 @@ export async function unreconcile(venue: Venue, lineId: string) {
   const [kind, a] = String(l.matchRef ?? "").split(":");
   await withTenant(venue.tenantId, async (tx) => {
     if (kind === "bill") await tx.update(t.booksBill).set({ paidAt: null, paidLineId: null }).where(eq(t.booksBill.id, a));
+    if (kind === "purchase") await tx.update(t.booksBill).set({ paidAt: null, paidLineId: null }).where(eq(t.booksBill.sourceOrderId, a));
     if (kind === "invoice") await tx.update(t.booksInvoice).set({ status: "sent", paidAt: null }).where(eq(t.booksInvoice.id, a));
     if (kind === "transfer") await tx.update(t.bankLine).set({ status: "open", matchRef: null }).where(eq(t.bankLine.id, a));
     await tx.update(t.bankLine).set({ status: "open", how: null, matchRef: null }).where(eq(t.bankLine.id, l.id));

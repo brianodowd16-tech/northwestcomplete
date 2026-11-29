@@ -75,3 +75,19 @@ describe("credit notes, assets, cash", () => {
     expect(cashForecast(500000, [{ date: "2026-12-05", cents: 100000 }], [{ date: "2026-12-01", cents: 300000 }, { date: "2027-02-01", cents: 999 }], "2026-11-29")).toMatchObject({ endCents: 300000 });
   });
 });
+
+import { classifyPurchase } from "./ledger";
+describe("business purchases at other venues", () => {
+  it("books meals, drinks and rooms at full cost (no VAT back in Ireland), other costs with VAT", () => {
+    expect(classifyPurchase([
+      { name: "Fish & chips", grossCents: 1500, vatCents: 124, vatRate: 9, station: "kitchen" },
+      { name: "Pint", grossCents: 620, vatCents: 116, vatRate: 23, station: "bar" },
+      { name: "Room 12", grossCents: 12000, vatCents: 991, vatRate: 9, station: null, kind: "room" },
+      { name: "Gift voucher", grossCents: 5000, vatCents: 935, vatRate: 23, station: null },
+    ])).toEqual([
+      { account: "6750", netCents: 2120, vatCents: 0 },
+      { account: "6760", netCents: 12000, vatCents: 0 },
+      { account: "6900", netCents: 4065, vatCents: 935 },
+    ]);
+  });
+});

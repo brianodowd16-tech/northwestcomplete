@@ -296,3 +296,33 @@ export function cashForecast(banksCents: number, receivable: { date: string; cen
   const out = payable.filter((p) => p.date <= end).reduce((s, p) => s + p.cents, 0);
   return { todayCents: banksCents, inCents: inn, outCents: out, endCents: banksCents + inn - out, endDate: end };
 }
+
+// ---------------------------------------------------------------- business spending (digital receipts)
+
+/**
+ * Irish VAT law (VAT Consolidation Act 2010, s.60) doesn't allow VAT back on food, drink, accommodation
+ * or entertainment, so those are booked at their full cost with no VAT reclaimed.
+ */
+export const NO_VAT_BACK: Account[] = ["6750", "6760"];
+
+export interface ReceiptLine { name: string; grossCents: number; vatCents: number; vatRate: number; station: "bar" | "kitchen" | null; kind?: "room" | "other" }
+
+/**
+ * Classifies a purchase made at another business on Complete: meals and drinks, rooms, or other costs, each at
+ * its VAT treatment. Returns one bill line per account (cost and reclaimable VAT), in cents.
+ */
+export function classifyPurchase(lines: ReceiptLine[]) {
+  const by = new Map<Account, { net: number; vat: number; gross: number }>();
+  for (const l of lines) {
+    const account: Account = l.kind === "room" ? "6760" : l.station === "bar" || l.station === "kitchen" ? "6750" : "6900";
+    const cur = by.get(account) ?? { net: 0, vat: 0, gross: 0 };
+    cur.gross += l.grossCents;
+    cur.vat += l.vatCents;
+    cur.net += l.grossCents - l.vatCents;
+    by.set(account, cur);
+  }
+  return [...by.entries()].map(([account, v]) => (NO_VAT_BACK.includes(account) ? { account, netCents: v.gross, vatCents: 0 } : { account, netCents: v.net, vatCents: v.vat }));
+}
+
+/** Default business units for a hospitality business; each business can rename or add its own. */
+export const DEFAULT_UNITS = ["Bar", "Kitchen", "Rooms", "Events", "Admin"];

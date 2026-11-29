@@ -47,6 +47,8 @@ export const CHART = {
   "6500": { name: "Repairs and cleaning", type: "expense" },
   "6600": { name: "Music, TV and licences", type: "expense" },
   "6700": { name: "Marketing", type: "expense" },
+  "6750": { name: "Meals, drinks and entertainment", type: "expense" },
+  "6760": { name: "Travel and accommodation", type: "expense" },
   "6800": { name: "Depreciation", type: "expense" },
   "6900": { name: "Other costs", type: "expense" },
 } as const;
@@ -54,7 +56,7 @@ export type Account = keyof typeof CHART;
 export type AccountType = (typeof CHART)[Account]["type"];
 
 /** Accounts a bill can be filed under, in plain words. */
-export const BILL_CATEGORIES: Account[] = ["6300", "6400", "6500", "6600", "6700", "6900", "5000", "1400"];
+export const BILL_CATEGORIES: Account[] = ["6300", "6400", "6500", "6600", "6700", "6750", "6760", "6900", "5000", "1400"];
 /** Irish VAT rates a bill can carry. */
 export const BILL_VAT_RATES = [0, 9, 13.5, 23] as const;
 

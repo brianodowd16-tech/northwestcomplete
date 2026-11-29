@@ -71,6 +71,13 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
   const [useCredit, setUseCredit] = useState(true);
   const [wallet, setWallet] = useState<{ paid: number; bonus: number } | null>(null);
   const [useWallet, setUseWallet] = useState(false);
+  const [biz, setBiz] = useState<{ venueId: string; name: string; units: string[]; defaultUnit: string | null }[]>([]);
+  const [forBiz, setForBiz] = useState("");
+  const [bizUnit, setBizUnit] = useState("");
+  useEffect(() => {
+    if (!member) return;
+    fetch("/api/me/business").then((r) => (r.ok ? r.json() : null)).then((d) => d && setBiz(d.businesses ?? [])).catch(() => {});
+  }, [member]);
   useEffect(() => {
     if (!member) return;
     fetch("/api/me/membership").then((r) => (r.ok ? r.json() : null)).then((d) => d && setWallet(d.balances)).catch(() => {});
@@ -212,7 +219,7 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
       const res = await fetch(`/api/v/${slug}/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channel: mode, qrToken, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty, note: notes[l.item.id] || undefined })), useCredit, useWallet, useDouble, tipCents, idempotencyKey: key }),
+        body: JSON.stringify({ channel: mode, qrToken, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty, note: notes[l.item.id] || undefined })), useCredit, useWallet, useDouble, tipCents, idempotencyKey: key, expenseVenueId: forBiz || undefined, expenseUnit: bizUnit || undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't place the order");
@@ -409,6 +416,20 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
                 </span>
                 <input type="checkbox" checked={useWallet} onChange={(e) => setUseWallet(e.target.checked)} />
               </label>
+            )}
+            {biz.length > 0 && (
+              <div className="stack" style={{ gap: 6 }}>
+                <label className="switch">
+                  <span>Business purchase <span className="muted small">(VAT receipt goes straight to the books)</span></span>
+                  <input type="checkbox" checked={!!forBiz} onChange={(e) => { const b = e.target.checked ? biz[0] : null; setForBiz(b?.venueId ?? ""); setBizUnit(b?.defaultUnit ?? ""); }} />
+                </label>
+                {forBiz && (
+                  <div className="row" style={{ gap: 6 }}>
+                    {biz.length > 1 && <select value={forBiz} onChange={(e) => setForBiz(e.target.value)} aria-label="For">{biz.map((b) => <option key={b.venueId} value={b.venueId}>{b.name}</option>)}</select>}
+                    <select value={bizUnit} onChange={(e) => setBizUnit(e.target.value)} aria-label="Business unit"><option value="">Business unit…</option>{(biz.find((b) => b.venueId === forBiz)?.units ?? []).map((u) => <option key={u} value={u}>{u}</option>)}</select>
+                  </div>
+                )}
+              </div>
             )}
             {member && member.doubles > 0 && (
               <label className="switch">

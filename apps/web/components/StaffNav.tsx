@@ -10,6 +10,7 @@ export function StaffNav({ slug, current, admin, other, setup }: { slug: string;
     ["bookings", "Bookings", `/staff/${slug}/bookings`],
     ["menu", "Sold out", `/staff/${slug}/menu`],
     ["waste", "Waste", `/staff/${slug}/waste`],
+    ["receipts", "Receipts", `/staff/${slug}/receipts`],
     ["music", "Music", `/staff/${slug}/music`],
     ["controls", "Controls", `/staff/${slug}/controls`],
     ["shifts", "My shifts", `/staff/${slug}/shifts`],
