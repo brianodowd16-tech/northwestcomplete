@@ -8,6 +8,7 @@ import { SecretForm } from "@/components/SecretForm";
 import { StaffNav } from "@/components/StaffNav";
 import { VenueTheme } from "@/components/VenueTheme";
 import { ConnectSections } from "./Connect";
+import { PayrollSoftware } from "./PayrollSoftware";
 import { appUrl, requireStaffFor, sageApp, secretsKey } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -59,7 +60,8 @@ export default async function Integrations({ params, searchParams }: { params: P
         <StaffNav setup={venue.status === "setup"} slug={slug} current="integrations" admin={staff.role === "admin"} />
         <h1 style={{ fontSize: 28 }}>Integrations</h1>
       </div>
-      <div className="notice">Your accounts and VAT return are kept for you in <a href={`/office/${slug}/books`}>Books</a>. Connect Xero or Sage below only if your accountant wants them as well.</div>
+      <div className="notice">Your accounts, VAT and payroll are kept for you in <a href={`/office/${slug}/books`}>Books</a>. Everything here is optional: connect other accounting or payroll software only if your accountant wants it as well.</div>
+      <PayrollSoftware venue={venue} />
 
       {sageNotice && <div className={sageNotice[0]}>{sageNotice[1]}</div>}
 

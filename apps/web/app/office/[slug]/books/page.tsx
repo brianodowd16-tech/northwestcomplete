@@ -1,4 +1,4 @@
-import { BANKS, BILL_CATEGORIES, CHART, PAYROLL_DIRECTORY, accountLedger, aged, balanceSheet, budgetVsActual, cashForecast, localDate, profitAndLoss, trialBalanceRows, vatPeriod, type Account, type BankKind } from "@round/core";
+import { BANKS, BILL_CATEGORIES, CHART, accountLedger, aged, balanceSheet, budgetVsActual, cashForecast, localDate, profitAndLoss, trialBalanceRows, vatPeriod, type Account, type BankKind } from "@round/core";
 import * as P from "@round/db/payroll";
 import * as S from "@round/db/spending";
 import { ReceiptReader } from "@/components/ReceiptReader";
@@ -236,8 +236,6 @@ export default async function Books({ params, searchParams }: { params: Promise<
   } else if (tab === "payroll") {
     const emps = await P.employees(venue);
     const runs = await P.payRuns(venue);
-    const st = await integrationStatus(venue);
-    const connected = new Set<string>([(st.payroll?.config as { format?: string } | undefined)?.format ?? "", st.deel ? "deel" : "", st.bizimply ? "bizimply" : ""]);
     const wk = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
     body = (
       <>
@@ -295,30 +293,7 @@ export default async function Books({ params, searchParams }: { params: Promise<
             </details>
           ))}
         </section>
-        <details className="panel">
-          <summary style={{ cursor: "pointer" }}><b>Use other payroll software instead</b> <span className="muted small">(BrightPay, Thesaurus, Sage, Collsoft, Deel, Bizimply)</span></summary>
-          <table style={{ marginTop: 8 }}><tbody>{PAYROLL_DIRECTORY.map((p2) => (
-            <tr key={p2.id}><td><b>{p2.name}</b><div className="muted small">Complete sends: {p2.sends}</div></td><td className="small">{p2.how}</td><td className="r">{connected.has(p2.id) ? <span className="chip ok">Connected</span> : <Link className="small" href={`/office/${slug}/${p2.id === "deel" || p2.id === "bizimply" ? "integrations" : "payroll"}`}>Set up ›</Link>}</td></tr>
-          ))}</tbody></table>
-          <ActionForm endpoint={api} action="payrun" className="stack" okText="Added" reset style={{ marginTop: 8 }}>
-            <b>Add a pay run from that software</b>
-            <div className="two">
-              <label className="field">Software<select name="provider" defaultValue="brightpay">{PAYROLL_DIRECTORY.map((p2) => <option key={p2.id} value={p2.id}>{p2.name}</option>)}</select></label>
-              <label className="field">Pay date<input name="payDate" type="date" defaultValue={today} /></label>
-              <label className="field">Period from<input name="periodStart" type="date" required /></label>
-              <label className="field">Period to<input name="periodEnd" type="date" required /></label>
-              <label className="field">Gross pay (€)<input name="gross" inputMode="decimal" required /></label>
-              <label className="field">Of which tips (€)<input name="tips" inputMode="decimal" /></label>
-              <label className="field">PAYE (€)<input name="paye" inputMode="decimal" required /></label>
-              <label className="field">USC (€)<input name="usc" inputMode="decimal" required /></label>
-              <label className="field">Employee PRSI (€)<input name="eePrsi" inputMode="decimal" required /></label>
-              <label className="field">Employer PRSI (€)<input name="erPrsi" inputMode="decimal" required /></label>
-              <label className="field">Other deductions (€)<input name="other" inputMode="decimal" /></label>
-              <label className="field">Net pay (€)<input name="net" inputMode="decimal" required /></label>
-            </div>
-            <button className="btn sm" style={{ alignSelf: "flex-start" }}>Add pay run</button>
-          </ActionForm>
-        </details>
+        <p className="muted small" style={{ margin: 0 }}>Already use BrightPay, Thesaurus, Sage, Collsoft, Deel or Bizimply? Connect it under <Link href={`/office/${slug}/integrations`}>Integrations</Link>: its pay runs come into these books from there.</p>
       </>
     );
   } else if (tab === "contacts") {

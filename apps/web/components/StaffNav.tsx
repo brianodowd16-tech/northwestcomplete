@@ -20,9 +20,9 @@ export function StaffNav({ slug, current, admin, other, setup }: { slug: string;
     ["home", "Today", [...(setup ? ([["setup", "Get started", `/office/${slug}/setup`]] as [string, string, string][]) : []), ["office", "Briefing", `/office/${slug}`], ["reports", "Reports", `/office/${slug}/reports`]]],
     ["books", "Books", [["books", "Books", `/office/${slug}/books`]]],
     ["menu", "Menu & stock", [["menuedit", "Menu", `/office/${slug}/menu`], ["stock", "Stock", `/office/${slug}/stock`], ["planner", "Planner", `/office/${slug}/planner`]]],
-    ["people", "People", [["rota", "Rota", `/office/${slug}/rota`], ["payroll", "Payroll", `/office/${slug}/payroll`], ["team", "Team", `/office/${slug}/team`]]],
+    ["people", "People", [["rota", "Rota", `/office/${slug}/rota`], ["team", "Team", `/office/${slug}/team`]]],
     ["guests", "Guests", [["events", "What's on", `/office/${slug}/events`], ["social", "Social", `/office/${slug}/social`], ["enquiries", "Enquiries", `/office/${slug}/enquiries`]]],
-    ["setup", "Set-up", [["tables", "Tables", `/office/${slug}/tables`], ["devices", "Venue systems", `/office/${slug}/controls`], ["integrations", "Integrations", `/office/${slug}/integrations`], ["settings", "Settings", `/office/${slug}/settings`]]],
+    ["setup", "Set-up", [["tables", "Tables", `/office/${slug}/tables`], ["devices", "Venue systems", `/office/${slug}/controls`], ["integrations", "Integrations", `/office/${slug}/integrations`], ["payroll", "Payroll exports", `/office/${slug}/payroll`], ["settings", "Settings", `/office/${slug}/settings`]]],
   ];
   const office = groups.flatMap(([, , pages]) => pages);
   const group = groups.find(([, , pages]) => pages.some(([k]) => k === current));
