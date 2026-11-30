@@ -35,3 +35,4 @@ export * from "./payroll";
 export * from "./features";
 export * from "./identity";
 export * from "./safety";
+export * from "./people";

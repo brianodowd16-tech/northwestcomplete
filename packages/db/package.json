@@ -33,7 +33,8 @@
     "./payroll": "./src/payroll.ts",
     "./spending": "./src/spending.ts",
     "./identity": "./src/identity.ts",
-    "./safety": "./src/safety.ts"
+    "./safety": "./src/safety.ts",
+    "./people": "./src/people.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

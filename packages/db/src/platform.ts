@@ -4,6 +4,7 @@
 // operator overview. System tables are not tenant data; tenant tables go through withTenant.
 import { createHash, randomBytes } from "node:crypto";
 import { featureOn, hashPassword, invoiceNumber, invoicePeriod, retryDelayMs, sageMapped, venueAlerts, type AlertSpec, type SageMapping } from "@round/core";
+import { peopleHealth, pruneApplicants } from "./people";
 import { safetyHealth } from "./safety";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import { systemDb, withTenant } from "./index";
@@ -179,7 +180,7 @@ export async function venueHealth(venue: Venue, now = new Date()): Promise<Alert
   const xero = cfg("xero"), sage = cfg("sage");
   const xc = (xero?.config ?? {}) as Record<string, string>;
   const dayOld = (d?: Date) => !!d && now.getTime() - d.getTime() > 86_400_000;
-  const safety = featureOn(venue.features, "safety") ? await safetyHealth(venue, now) : [];
+  const safety = [...(featureOn(venue.features, "safety") ? await safetyHealth(venue, now) : []), ...(featureOn(venue.features, "people") ? await peopleHealth(venue, now) : [])];
   return [...safety, ...venueAlerts({
     slug: venue.slug,
     syncErrors: [...byTarget].map(([target, v]) => ({ target, days: v.days, lastError: v.lastError })),
@@ -301,6 +302,7 @@ export async function pruneData(now = new Date()) {
     ),
     errors: await n(db.delete(t.appError).where(lt(t.appError.lastAt, ago(90))).returning({ id: t.appError.fingerprint })),
     alerts: await n(db.delete(t.venueAlert).where(lt(t.venueAlert.resolvedAt, ago(90))).returning({ id: t.venueAlert.id })),
+    applicants: await pruneApplicants(now),
     webhookEvents: await n(db.delete(t.webhookEvent).where(lt(t.webhookEvent.receivedAt, ago(548))).returning({ id: t.webhookEvent.id })),
   };
 }

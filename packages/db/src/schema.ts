@@ -11,6 +11,7 @@ import {
   timestamp,
   uniqueIndex,
   index,
+  primaryKey,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -1622,4 +1623,121 @@ export const trainingRecord = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("training_record_staff").on(t.venueId, t.staffId)],
+);
+
+// ---------------------------------------------------------------- people (hiring, contracts, leave, noticeboard)
+
+export const jobPost = pgTable(
+  "job_post",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    title: text("title").notNull(),
+    hours: text("hours").notNull().default(""),
+    pay: text("pay").notNull().default(""),
+    about: text("about").notNull().default(""),
+    open: boolean("open").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("job_post_venue").on(t.venueId)],
+);
+
+/** An application from the public jobs page. Unsuccessful ones are deleted after 6 months. */
+export const jobApplication = pgTable(
+  "job_application",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    postId: uuid("post_id").notNull().references(() => jobPost.id),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone").notNull(),
+    availability: text("availability").notNull().default(""),
+    note: text("note").notNull().default(""),
+    stage: text("stage", { enum: ["new", "interview", "offer", "hired", "declined"] }).notNull().default("new"),
+    staffId: uuid("staff_id"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("job_application_venue").on(t.venueId, t.stage)],
+);
+
+/** A written statement of terms, issued by a manager and signed by typing a name. The text is kept as signed. */
+export const staffContract = pgTable(
+  "staff_contract",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    terms: jsonb("terms").notNull(),
+    text: text("text").notNull(),
+    issuedBy: uuid("issued_by").notNull(),
+    issuedAt: createdAt(),
+    signedName: text("signed_name"),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+  },
+  (t) => [index("staff_contract_staff").on(t.staffId)],
+);
+
+/** HR facts per person: right to work (type and expiry only, never documents) and an emergency contact. */
+export const staffHr = pgTable("staff_hr", {
+  staffId: uuid("staff_id").primaryKey().references(() => staffUser.id),
+  tenantId: tenantId(),
+  venueId: uuid("venue_id").notNull().references(() => venue.id),
+  rightToWork: text("right_to_work"),
+  rtwExpires: date("rtw_expires", { mode: "string" }),
+  rtwCheckedBy: uuid("rtw_checked_by"),
+  emergencyContact: text("emergency_contact"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const leaveRequest = pgTable(
+  "leave_request",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    kind: text("kind", { enum: ["annual", "sick", "unpaid", "other"] }).notNull(),
+    fromDate: date("from_date", { mode: "string" }).notNull(),
+    toDate: date("to_date", { mode: "string" }).notNull(),
+    days: integer("days").notNull(),
+    note: text("note").notNull().default(""),
+    status: text("status", { enum: ["pending", "approved", "declined", "cancelled"] }).notNull().default("pending"),
+    decidedBy: uuid("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("leave_request_venue").on(t.venueId, t.status)],
+);
+
+/** The team noticeboard: notices, must-reads (acknowledged by each person) and shout-outs. */
+export const teamPost = pgTable(
+  "team_post",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    authorId: uuid("author_id").notNull().references(() => staffUser.id),
+    kind: text("kind", { enum: ["notice", "must_read", "shoutout"] }).notNull(),
+    toStaffId: uuid("to_staff_id"),
+    title: text("title").notNull().default(""),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("team_post_venue").on(t.venueId, t.createdAt)],
+);
+
+export const teamPostRead = pgTable(
+  "team_post_read",
+  {
+    postId: uuid("post_id").notNull().references(() => teamPost.id, { onDelete: "cascade" }),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    tenantId: tenantId(),
+    readAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.staffId] })],
 );
