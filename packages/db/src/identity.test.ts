@@ -41,8 +41,8 @@ describe("Revolut sign-in and online age checks", () => {
 
   it("exports the checks and unlinks Revolut on delete", async () => {
     const data = await exportGuestData(g.id);
-    expect(data.ageChecks).toHaveLength(2);
-    expect(data.revolutLinked).toBe(true);
+    expect(data!.ageChecks).toHaveLength(2);
+    expect(data!.revolutLinked).toBe(true);
     await deleteGuest(g.id);
     expect((await fresh()).revolutSub).toBeNull();
   });

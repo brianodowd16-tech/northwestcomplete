@@ -14,6 +14,7 @@ export const FEATURES = {
   parties: { name: "Parties", about: "Party packages with deposits" },
   spending: { name: "Business spending", about: "Receipts: digital from Complete, photos from elsewhere" },
   controls: { name: "Venue controls", about: "Lights, heating and music from the staff screens" },
+  safety: { name: "Food safety and training", about: "Temperature logs, opening and closing checks, staff courses and certificates" },
   groups: { name: "Crews and leaderboards", about: "Group chat, bill splitting, leaderboards for guests" },
 } as const;
 export type Feature = keyof typeof FEATURES;

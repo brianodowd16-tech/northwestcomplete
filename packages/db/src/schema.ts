@@ -1565,3 +1565,61 @@ export const ageCheck = pgTable(
   },
   (t) => [index("age_check_customer").on(t.customerId)],
 );
+
+// ---------------------------------------------------------------- food safety and training
+
+/** Something whose temperature is checked: a fridge, freezer, probe for cooking, hot hold, deliveries. */
+export const safetyPoint = pgTable(
+  "safety_point",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    name: text("name").notNull(),
+    kind: text("kind", { enum: ["fridge", "freezer", "cook", "reheat", "hot_hold", "cooling", "delivery"] }).notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("safety_point_venue").on(t.venueId)],
+);
+
+/** One temperature reading or one opening/closing checklist. Out of range or not ticked needs an action. */
+export const safetyLog = pgTable(
+  "safety_log",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    /** The venue's local trading date. */
+    date: date("date", { mode: "string" }).notNull(),
+    pointId: uuid("point_id").references(() => safetyPoint.id),
+    checklist: text("checklist", { enum: ["opening", "closing"] }),
+    tempTenths: integer("temp_tenths"),
+    item: text("item"),
+    ok: boolean("ok").notNull(),
+    missed: jsonb("missed").$type<string[]>(),
+    action: text("action"),
+    staffId: uuid("staff_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("safety_log_venue_date").on(t.venueId, t.date)],
+);
+
+/** A course passed on Complete or a certificate from elsewhere (name and dates only, no files). */
+export const trainingRecord = pgTable(
+  "training_record",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    staffId: uuid("staff_id").notNull(),
+    course: text("course").notNull(),
+    source: text("source", { enum: ["complete", "external"] }).notNull(),
+    score: integer("score"),
+    passedOn: date("passed_on", { mode: "string" }).notNull(),
+    expiresOn: date("expires_on", { mode: "string" }),
+    recordedBy: uuid("recorded_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("training_record_staff").on(t.venueId, t.staffId)],
+);

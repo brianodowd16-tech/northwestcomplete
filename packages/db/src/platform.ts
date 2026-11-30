@@ -3,7 +3,8 @@
 // health alerts, onboarding nudges, monthly invoices, data retention and the
 // operator overview. System tables are not tenant data; tenant tables go through withTenant.
 import { createHash, randomBytes } from "node:crypto";
-import { hashPassword, invoiceNumber, invoicePeriod, retryDelayMs, sageMapped, venueAlerts, type AlertSpec, type SageMapping } from "@round/core";
+import { featureOn, hashPassword, invoiceNumber, invoicePeriod, retryDelayMs, sageMapped, venueAlerts, type AlertSpec, type SageMapping } from "@round/core";
+import { safetyHealth } from "./safety";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import { systemDb, withTenant } from "./index";
 import { walletSettlement } from "./membership";
@@ -178,14 +179,15 @@ export async function venueHealth(venue: Venue, now = new Date()): Promise<Alert
   const xero = cfg("xero"), sage = cfg("sage");
   const xc = (xero?.config ?? {}) as Record<string, string>;
   const dayOld = (d?: Date) => !!d && now.getTime() - d.getTime() > 86_400_000;
-  return venueAlerts({
+  const safety = featureOn(venue.features, "safety") ? await safetyHealth(venue, now) : [];
+  return [...safety, ...venueAlerts({
     slug: venue.slug,
     syncErrors: [...byTarget].map(([target, v]) => ({ target, days: v.days, lastError: v.lastError })),
     xeroUnmapped: !!xero?.secretEnc && dayOld(xero.updatedAt) && !(xc.taxType9 && xc.taxType23 && xc.paymentAccountCode),
     sageUnmapped: !!sage?.secretEnc && dayOld(sage.updatedAt) && !sageMapped(sage.config as Partial<SageMapping>),
     stuckPayments: data.stuck,
     live: venue.status === "live",
-  });
+  })];
 }
 
 /**
