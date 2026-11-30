@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   index,
   primaryKey,
+  customType,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -1740,4 +1741,88 @@ export const teamPostRead = pgTable(
     readAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.postId, t.staffId] })],
+);
+
+// ---------------------------------------------------------------- maintenance (fix, plan, track, comply)
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+/** A place things break: Gents, Cellar, Room 4, Beer garden. Each has a QR code for reporting. */
+export const fixLocation = pgTable(
+  "fix_location",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    name: text("name").notNull(),
+    code: text("code").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("fix_location_code").on(t.venueId, t.code)],
+);
+
+/** A planned maintenance job on a schedule; its tasks are created a week before each due date. */
+export const fixPlan = pgTable(
+  "fix_plan",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    locationId: uuid("location_id").references(() => fixLocation.id),
+    title: text("title").notNull(),
+    every: text("every", { enum: ["week", "month", "quarter", "half", "year"] }).notNull(),
+    startOn: date("start_on", { mode: "string" }).notNull(),
+    /** a photo or note is needed to close it (inspections, services) */
+    proof: boolean("proof").notNull().default(false),
+    contractor: text("contractor").notNull().default(""),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("fix_plan_venue").on(t.venueId)],
+);
+
+export const fixTask = pgTable(
+  "fix_task",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    locationId: uuid("location_id").references(() => fixLocation.id),
+    planId: uuid("plan_id").references(() => fixPlan.id),
+    dueOn: date("due_on", { mode: "string" }),
+    title: text("title").notNull(),
+    note: text("note").notNull().default(""),
+    priority: text("priority", { enum: ["urgent", "normal", "low"] }).notNull().default("normal"),
+    status: text("status", { enum: ["open", "doing", "done"] }).notNull().default("open"),
+    reportedBy: uuid("reported_by"),
+    reporterName: text("reporter_name").notNull().default(""),
+    assignedTo: uuid("assigned_to"),
+    contractor: text("contractor").notNull().default(""),
+    /** a link for a contractor to update this task without an account (SHA-256 stored) */
+    contractorTokenHash: text("contractor_token_hash"),
+    contractorTokenExpires: timestamp("contractor_token_expires", { withTimezone: true }),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    doneBy: text("done_by").notNull().default(""),
+    doneNote: text("done_note").notNull().default(""),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("fix_task_venue").on(t.venueId, t.status), uniqueIndex("fix_task_plan_due").on(t.planId, t.dueOn), index("fix_task_token").on(t.contractorTokenHash)],
+);
+
+/** Before and after photos, shrunk in the browser. Pruned 18 months after the task is done. */
+export const fixPhoto = pgTable(
+  "fix_photo",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    taskId: uuid("task_id").notNull().references(() => fixTask.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["before", "after"] }).notNull(),
+    mime: text("mime").notNull(),
+    data: bytea("data").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("fix_photo_task").on(t.taskId)],
 );

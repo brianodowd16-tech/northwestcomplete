@@ -6,7 +6,7 @@ import { ClockButton } from "./ClockButton";
 /** Which feature a page belongs to (pages not listed are always there). */
 const PAGE_FEATURE: Record<string, Feature> = {
   books: "books", payroll: "payroll", stock: "stock", planner: "stock", waste: "stock", rota: "rota", shifts: "rota", events: "events",
-  social: "social", enquiries: "social", music: "songs", receipts: "spending", controls: "controls", devices: "controls", safety: "safety", compliance: "safety", board: "people", hr: "people",
+  social: "social", enquiries: "social", music: "songs", receipts: "spending", controls: "controls", devices: "controls", safety: "safety", compliance: "safety", board: "people", hr: "people", fix: "maintenance", maintenance: "maintenance",
 };
 
 export async function StaffNav({ slug, current, admin, other, setup }: { slug: string; current: string; admin: boolean; other?: string; setup?: boolean }) {
@@ -19,6 +19,7 @@ export async function StaffNav({ slug, current, admin, other, setup }: { slug: s
     ["menu", "Sold out", `/staff/${slug}/menu`],
     ["waste", "Waste", `/staff/${slug}/waste`],
     ["safety", "Food safety", `/staff/${slug}/safety`],
+    ["fix", "Fix", `/staff/${slug}/fix`],
     ["receipts", "Receipts", `/staff/${slug}/receipts`],
     ["music", "Music", `/staff/${slug}/music`],
     ["controls", "Controls", `/staff/${slug}/controls`],
@@ -30,6 +31,7 @@ export async function StaffNav({ slug, current, admin, other, setup }: { slug: s
     ["home", "Today", [...(setup ? ([["setup", "Get started", `/office/${slug}/setup`]] as [string, string, string][]) : []), ["office", "Briefing", `/office/${slug}`], ["reports", "Reports", `/office/${slug}/reports`]]],
     ["books", "Books", [["books", "Books", `/office/${slug}/books`]]],
     ["menu", "Menu & stock", [["menuedit", "Menu", `/office/${slug}/menu`], ["stock", "Stock", `/office/${slug}/stock`], ["planner", "Planner", `/office/${slug}/planner`]]],
+    ["premises", "Premises", [["maintenance", "Maintenance", `/office/${slug}/maintenance`]]],
     ["people", "People", [["rota", "Rota", `/office/${slug}/rota`], ["team", "Team", `/office/${slug}/team`], ["hr", "HR", `/office/${slug}/people`], ["compliance", "Food safety & training", `/office/${slug}/safety`]]],
     ["guests", "Guests", [["events", "What's on", `/office/${slug}/events`], ["social", "Social", `/office/${slug}/social`], ["enquiries", "Enquiries", `/office/${slug}/enquiries`]]],
     ["setup", "Set-up", [["tables", "Tables", `/office/${slug}/tables`], ["devices", "Venue systems", `/office/${slug}/controls`], ["integrations", "Integrations", `/office/${slug}/integrations`], ["payroll", "Payroll exports", `/office/${slug}/payroll`], ["settings", "Settings", `/office/${slug}/settings`]]],

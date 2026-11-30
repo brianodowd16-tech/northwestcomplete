@@ -16,6 +16,7 @@ export const FEATURES = {
   controls: { name: "Venue controls", about: "Lights, heating and music from the staff screens" },
   safety: { name: "Food safety and training", about: "Temperature logs, opening and closing checks, staff courses and certificates" },
   people: { name: "HR", about: "Hiring, contracts, right to work, leave, team noticeboard" },
+  maintenance: { name: "Maintenance", about: "Snap a fault, QR reporting, contractors, planned jobs" },
   groups: { name: "Crews and leaderboards", about: "Group chat, bill splitting, leaderboards for guests" },
 } as const;
 export type Feature = keyof typeof FEATURES;
