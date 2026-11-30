@@ -1,5 +1,6 @@
 // Facts for the manager's home screen: today against the same time last week, the last 7
 // days against the 7 before, tonight's bookings, who's on, and what needs attention.
+import { managerTodo } from "./todo";
 import { buildBriefing, localDate, zonedToUtc, type BriefingFacts } from "@round/core";
 import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import { withTenant } from "./index";
@@ -70,6 +71,7 @@ export async function briefingFacts(venue: Venue, staff: Staff, now = new Date()
     alerts: alerts.map((a) => ({ title: a.title, href: a.href, severity: a.severity })),
     socialToApprove: posts.filter((p) => p.status === "draft").length,
     songsWaiting: data.songs.length,
+    decisions: (await managerTodo(venue, now)).map((d) => ({ text: d.text, href: d.href, tone: d.tone })),
   };
 }
 

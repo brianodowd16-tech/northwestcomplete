@@ -1,4 +1,4 @@
-import { ALL_FEATURES, FEATURES, featureOn } from "@round/core";
+import { FEATURE_GROUPS, FEATURES, featureOn } from "@round/core";
 import { ActionForm } from "@/components/ActionForm";
 import { redemptionRules } from "@round/db/ai";
 import { integrationStatus, xeroHistory } from "@round/db/integrations";
@@ -38,8 +38,11 @@ export default async function Settings({ params, searchParams }: { params: Promi
         <h3>Features</h3>
         <span className="muted small">Ordering, the till, bar and kitchen screens, menu, team and reports are always on. Switch on only what you use: everything else stays out of the menus.</span>
         <div className="two">
-          {ALL_FEATURES.map((f) => (
-            <label key={f} className="toggle small"><input type="checkbox" name={f} defaultChecked={featureOn(venue.features, f)} /> <span><b>{FEATURES[f].name}</b> <span className="muted">· {FEATURES[f].about}</span></span></label>
+          {FEATURE_GROUPS.map(([g, fs]) => (
+            <div key={g} className="stack" style={{ gap: 4 }}>
+              <span className="label">{g}</span>
+              {fs.map((f) => <label key={f} className="toggle small"><input type="checkbox" name={f} defaultChecked={featureOn(venue.features, f)} /> <span><b>{FEATURES[f].name}</b> <span className="muted">· {FEATURES[f].about}</span></span></label>)}
+            </div>
           ))}
         </div>
         <button className="btn sm" style={{ alignSelf: "flex-start" }}>Save features</button>

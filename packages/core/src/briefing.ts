@@ -20,6 +20,8 @@ export interface BriefingFacts {
   alerts: { title: string; href: string; severity: "warn" | "error" }[];
   socialToApprove: number;
   songsWaiting: number;
+  /** decisions waiting on the manager from HR, rota, reviews and complaints (counts only) */
+  decisions?: { text: string; href: string; tone: "error" | "warn" | "info" }[];
   slug: string;
 }
 
@@ -62,6 +64,7 @@ export function buildBriefing(f: BriefingFacts): Briefing {
     ...(f.lowStock.length ? [{ text: `Running low: ${list(f.lowStock.slice(0, 3))}${f.lowStock.length > 3 ? ` and ${f.lowStock.length - 3} more` : ""}`, href: `/office/${f.slug}/stock`, tone: "warn" as const }] : []),
     ...(f.socialToApprove ? [{ text: `${f.socialToApprove} social ${f.socialToApprove === 1 ? "post waits" : "posts wait"} for your OK`, href: `/office/${f.slug}/social`, tone: "info" as const }] : []),
     ...(f.songsWaiting ? [{ text: `${f.songsWaiting} song ${f.songsWaiting === 1 ? "request" : "requests"} waiting`, href: `/staff/${f.slug}/music`, tone: "info" as const }] : []),
+    ...(f.decisions ?? []),
   ];
   return { greeting, today, week, attention };
 }

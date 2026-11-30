@@ -10,45 +10,39 @@ const PAGE_FEATURE: Record<string, Feature> = {
 };
 
 export async function StaffNav({ slug, current, admin, other, setup }: { slug: string; current: string; admin: boolean; other?: string; setup?: boolean }) {
-  // Two short tab bars instead of one long one: the floor screens, and (for managers) the back office.
-  const floor: [string, string, string][] = [
-    ["till", "Till", `/staff/${slug}/till`],
-    ["bar", "Bar", `/staff/${slug}/bar`],
-    ["kitchen", "Kitchen", `/staff/${slug}/kitchen`],
-    ["bookings", "Bookings", `/staff/${slug}/bookings`],
-    ["menu", "Sold out", `/staff/${slug}/menu`],
-    ["waste", "Waste", `/staff/${slug}/waste`],
-    ["safety", "Food safety", `/staff/${slug}/safety`],
-    ["fix", "Fix", `/staff/${slug}/fix`],
-    ["knowhow", "Know-how", `/staff/${slug}/knowhow`],
-    ["receipts", "Receipts", `/staff/${slug}/receipts`],
-    ["music", "Music", `/staff/${slug}/music`],
-    ["controls", "Controls", `/staff/${slug}/controls`],
-    ["board", "Team", `/staff/${slug}/board`],
-    ["shifts", "My shifts", `/staff/${slug}/shifts`],
+  // The floor: six tabs. Bar, To do and Me open a short second row; everything else lives in one of those.
+  const floorGroups: [string, string, [string, string, string][]][] = [
+    ["till", "Till", [["till", "Till", `/staff/${slug}/till`]]],
+    ["bar", "Bar", [["bar", "Bar", `/staff/${slug}/bar`], ["menu", "Sold out", `/staff/${slug}/menu`], ["music", "Music", `/staff/${slug}/music`], ["controls", "Controls", `/staff/${slug}/controls`]]],
+    ["kitchen", "Kitchen", [["kitchen", "Kitchen", `/staff/${slug}/kitchen`]]],
+    ["bookings", "Bookings", [["bookings", "Bookings", `/staff/${slug}/bookings`]]],
+    ["todo", "To do", [["todo", "To do", `/staff/${slug}/todo`], ["safety", "Checks", `/staff/${slug}/safety`], ["fix", "Fix", `/staff/${slug}/fix`], ["waste", "Waste", `/staff/${slug}/waste`], ["receipts", "Receipts", `/staff/${slug}/receipts`]]],
+    ["me", "Me", [["shifts", "My shifts", `/staff/${slug}/shifts`], ["board", "Team", `/staff/${slug}/board`], ["knowhow", "Know-how", `/staff/${slug}/knowhow`]]],
   ];
   // The back office in seven groups; the group you're in shows its pages as a second row.
   const groups: [string, string, [string, string, string][]][] = [
     ["home", "Today", [...(setup ? ([["setup", "Get started", `/office/${slug}/setup`]] as [string, string, string][]) : []), ["office", "Briefing", `/office/${slug}`], ["reports", "Reports", `/office/${slug}/reports`]]],
     ["books", "Books", [["books", "Books", `/office/${slug}/books`]]],
     ["menu", "Menu & stock", [["menuedit", "Menu", `/office/${slug}/menu`], ["stock", "Stock", `/office/${slug}/stock`], ["planner", "Planner", `/office/${slug}/planner`]]],
-    ["premises", "Premises", [["maintenance", "Maintenance", `/office/${slug}/maintenance`], ["sops", "SOPs and audits", `/office/${slug}/knowhow`]]],
-    ["people", "People", [["rota", "Rota", `/office/${slug}/rota`], ["timesheets", "Timesheets", `/office/${slug}/timesheets`], ["team", "Team", `/office/${slug}/team`], ["hr", "HR", `/office/${slug}/people`], ["compliance", "Food safety & training", `/office/${slug}/safety`]]],
-    ["guests", "Guests", [["reviews", "Reviews", `/office/${slug}/reviews`], ["complaints", "Complaints", `/office/${slug}/complaints`], ["campaigns", "Campaigns", `/office/${slug}/campaigns`], ["events", "What's on", `/office/${slug}/events`], ["social", "Social", `/office/${slug}/social`], ["enquiries", "Enquiries", `/office/${slug}/enquiries`]]],
+    ["people", "People", [["rota", "Rota", `/office/${slug}/rota`], ["timesheets", "Timesheets", `/office/${slug}/timesheets`], ["team", "Team", `/office/${slug}/team`], ["hr", "HR", `/office/${slug}/people`]]],
+    ["ops", "Operations", [["compliance", "Food safety", `/office/${slug}/safety`], ["maintenance", "Maintenance", `/office/${slug}/maintenance`], ["sops", "SOPs and audits", `/office/${slug}/knowhow`]]],
+    ["guests", "Guests", [["reviews", "Reviews", `/office/${slug}/reviews`], ["complaints", "Complaints", `/office/${slug}/complaints`], ["campaigns", "Campaigns", `/office/${slug}/campaigns`], ["social", "Social", `/office/${slug}/social`], ["events", "What's on", `/office/${slug}/events`], ["enquiries", "Enquiries", `/office/${slug}/enquiries`]]],
     ["setup", "Set-up", [["tables", "Tables", `/office/${slug}/tables`], ["qr", "QR codes", `/office/${slug}/qr`], ["devices", "Venue systems", `/office/${slug}/controls`], ["integrations", "Integrations", `/office/${slug}/integrations`], ["payroll", "Payroll exports", `/office/${slug}/payroll`], ["settings", "Settings", `/office/${slug}/settings`]]],
   ];
   const office = groups.flatMap(([, , pages]) => pages);
-  const group = groups.find(([, , pages]) => pages.some(([k]) => k === current));
   // Hide what this venue hasn't switched on (the page you're on always stays).
   const features = (await venueBySlug(slug).catch(() => null))?.features ?? null;
   const shown = ([k]: [string, string, string]) => k === current || !PAGE_FEATURE[k] || featureOn(features, PAGE_FEATURE[k]);
-  for (const g of groups) g[2] = g[2].filter(shown);
-  for (let i = groups.length - 1; i >= 0; i--) if (!groups[i][2].length) groups.splice(i, 1);
-  floor.splice(0, floor.length, ...floor.filter(shown));
+  for (const list of [groups, floorGroups]) {
+    for (const g of list) g[2] = g[2].filter(shown);
+    for (let i = list.length - 1; i >= 0; i--) if (!list[i][2].length) list.splice(i, 1);
+  }
   const inOffice = admin && office.some(([k]) => k === current);
-  const tabs: [string, string, string][] = inOffice ? groups.map(([g, l, pages]) => [g, l, pages[0][2]]) : floor;
-  const active = inOffice ? group?.[0] : current;
-  const sub = inOffice && group && group[2].length > 1 ? group[2] : null;
+  const all = inOffice ? groups : floorGroups;
+  const group = all.find(([, , pages]) => pages.some(([k]) => k === current));
+  const tabs: [string, string, string][] = all.map(([g, l, pages]) => [g, l, pages[0][2]]);
+  const active = group?.[0] ?? current;
+  const sub = group && group[2].length > 1 ? group[2] : null;
   return (
     <>
       {other && <div className="notice" style={{ marginBottom: 10 }}>You&apos;re signed in for this venue, not {other}. Sign out to switch venue.</div>}

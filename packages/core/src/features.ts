@@ -22,6 +22,14 @@ export const FEATURES = {
   groups: { name: "Crews and leaderboards", about: "Group chat, bill splitting, leaderboards for guests" },
 } as const;
 export type Feature = keyof typeof FEATURES;
+/** The same areas as the back office, for the Settings list. */
+export const FEATURE_GROUPS: [string, Feature[]][] = [
+  ["Money", ["books", "payroll", "spending"]],
+  ["Menu & stock", ["stock"]],
+  ["People", ["rota", "people"]],
+  ["Operations", ["safety", "maintenance", "knowhow", "controls"]],
+  ["Guests", ["experience", "events", "social", "songs", "parties", "groups"]],
+];
 export const ALL_FEATURES = Object.keys(FEATURES) as Feature[];
 export const STARTER_FEATURES: Feature[] = ["books"];
 
