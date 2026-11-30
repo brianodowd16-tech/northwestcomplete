@@ -124,7 +124,7 @@ export async function payrollData(venue: Venue, from: Date, to: Date) {
       .where(and(eq(t.orders.venueId, venue.id), eq(t.orders.status, "paid"), gte(t.orders.paidAt, from), lt(t.orders.paidAt, to)));
     const team = await tx.select({ id: t.staffUser.id, name: t.staffUser.name, payrollRef: t.staffUser.payrollRef, hourlyRateCents: t.staffUser.hourlyRateCents }).from(t.staffUser).where(eq(t.staffUser.venueId, venue.id)).orderBy(asc(t.staffUser.name));
     return {
-      shifts: rows.map((r) => ({ staffId: r.s.staffId, name: r.name, email: r.email, payrollRef: r.payrollRef, clockIn: r.s.clockIn, clockOut: r.s.clockOut, hourlyRateCents: r.s.hourlyRateCents })),
+      shifts: rows.map((r) => ({ staffId: r.s.staffId, name: r.name, email: r.email, payrollRef: r.payrollRef, clockIn: r.s.clockIn, clockOut: r.s.clockOut, hourlyRateCents: r.s.hourlyRateCents, breakMinutes: r.s.breakMinutes })),
       tipsCents: tips.c,
       team,
     };

@@ -104,7 +104,9 @@ export async function clock(staff: Staff, action: "in" | "out") {
       return s;
     }
     if (!open) throw new CartError("You're not clocked in");
-    const [s] = await tx.update(t.staffShift).set({ clockOut: new Date() }).where(eq(t.staffShift.id, open.id)).returning();
+    // Clocking out mid-break ends the break too.
+    const brk = open.breakStartedAt ? Math.max(1, Math.round((Date.now() - open.breakStartedAt.getTime()) / 60_000)) : 0;
+    const [s] = await tx.update(t.staffShift).set({ clockOut: new Date(), breakStartedAt: null, breakMinutes: open.breakMinutes + brk }).where(eq(t.staffShift.id, open.id)).returning();
     return s;
   });
 }

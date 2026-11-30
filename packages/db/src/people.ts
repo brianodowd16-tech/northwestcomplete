@@ -147,7 +147,7 @@ export async function leaveSummary(venue: Venue, staffId: string, now = new Date
   const year = today(venue, now).slice(0, 4), jan1 = new Date(`${year}-01-01T00:00:00Z`);
   return withTenant(venue.tenantId, async (tx) => {
     const [w] = await tx
-      .select({ m: sql<number>`coalesce(sum(extract(epoch from (coalesce(${t.staffShift.clockOut}, ${t.staffShift.clockIn}) - ${t.staffShift.clockIn})) / 60), 0)::int` })
+      .select({ m: sql<number>`coalesce(sum(extract(epoch from (coalesce(${t.staffShift.clockOut}, ${t.staffShift.clockIn}) - ${t.staffShift.clockIn})) / 60 - ${t.staffShift.breakMinutes}), 0)::int` })
       .from(t.staffShift)
       .where(and(eq(t.staffShift.staffId, staffId), eq(t.staffShift.venueId, venue.id), gte(t.staffShift.clockIn, jan1)));
     const reqs = await tx.select().from(t.leaveRequest).where(and(eq(t.leaveRequest.staffId, staffId), eq(t.leaveRequest.venueId, venue.id), gte(t.leaveRequest.fromDate, `${year}-01-01`))).orderBy(desc(t.leaveRequest.fromDate));

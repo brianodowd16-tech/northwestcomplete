@@ -80,6 +80,8 @@ export const venue = pgTable("venue", {
   tipsEnabled: boolean("tips_enabled").notNull().default(true),
   /** Sunday premium on top of the hourly rate (Organisation of Working Time Act); 0 if rates already include it. */
   sundayPremiumPct: integer("sunday_premium_pct").notNull().default(0),
+  /** Labour cost target as a % of net sales (rota and live warnings). */
+  labourTargetPct: integer("labour_target_pct").notNull().default(30),
   /** The venue's Fantasy Premier League mini-league invite code; guests join via /v/{slug}/fpl. */
   fplCode: text("fpl_code"),
   fplClicks: integer("fpl_clicks").notNull().default(0),
@@ -657,6 +659,13 @@ export const staffShift = pgTable(
     clockOut: timestamp("clock_out", { withTimezone: true }),
     /** Pay rate when the shift was worked. */
     hourlyRateCents: integer("hourly_rate_cents").notNull(),
+    /** Unpaid break taken, in minutes; breakStartedAt is set while on a break. */
+    breakMinutes: integer("break_minutes").notNull().default(0),
+    breakStartedAt: timestamp("break_started_at", { withTimezone: true }),
+    /** Timesheet approval (a manager's edits keep their reason in adjustNote). */
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    approvedBy: uuid("approved_by"),
+    adjustNote: text("adjust_note").notNull().default(""),
   },
   (t) => [index("staff_shift_venue").on(t.venueId, t.clockIn)],
 );
@@ -1825,4 +1834,29 @@ export const fixPhoto = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("fix_photo_task").on(t.taskId)],
+);
+
+/**
+ * An open shift (no one yet: anyone can claim it) or a swap (someone offers their rota shift). A claim
+ * waits for a manager; approving it writes the rota.
+ */
+export const shiftOffer = pgTable(
+  "shift_offer",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    kind: text("kind", { enum: ["open", "swap"] }).notNull(),
+    rotaShiftId: uuid("rota_shift_id").references(() => rotaShift.id, { onDelete: "cascade" }),
+    fromStaffId: uuid("from_staff_id"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    role: text("role", { enum: ["bar", "floor", "kitchen", "manager", "other"] }).notNull().default("bar"),
+    note: text("note").notNull().default(""),
+    claimedBy: uuid("claimed_by"),
+    status: text("status", { enum: ["open", "claimed", "approved", "declined", "cancelled"] }).notNull().default("open"),
+    decidedBy: uuid("decided_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("shift_offer_venue").on(t.venueId, t.status)],
 );

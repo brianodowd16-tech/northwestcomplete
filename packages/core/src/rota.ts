@@ -72,6 +72,8 @@ export interface WorkedShift {
   clockIn: Date;
   clockOut: Date | null;
   hourlyRateCents: number;
+  /** unpaid break minutes, taken off the hours */
+  breakMinutes?: number;
 }
 
 /**
@@ -82,7 +84,7 @@ export function payrollPeriod(shifts: WorkedShift[], opts: { until: Date; tz: st
   const rows = new Map<string, { staffId: string; name: string; email: string; payrollRef: string; minutes: number; sundayMinutes: number; grossCents: number; rateCents: number }>();
   for (const s of shifts) {
     const end = s.clockOut ?? opts.until;
-    const mins = Math.max(0, Math.round((end.getTime() - s.clockIn.getTime()) / 900_000) * 15);
+    const mins = Math.max(0, Math.round((end.getTime() - s.clockIn.getTime() - (s.breakMinutes ?? 0) * 60_000) / 900_000) * 15);
     const sunday = new Intl.DateTimeFormat("en-GB", { timeZone: opts.tz, weekday: "short" }).format(s.clockIn) === "Sun";
     const pay = Math.round((mins / 60) * s.hourlyRateCents * (sunday ? 1 + opts.sundayPremiumPct / 100 : 1));
     const cur = rows.get(s.staffId) ?? { staffId: s.staffId, name: s.name, email: s.email, payrollRef: s.payrollRef, minutes: 0, sundayMinutes: 0, grossCents: 0, rateCents: s.hourlyRateCents };

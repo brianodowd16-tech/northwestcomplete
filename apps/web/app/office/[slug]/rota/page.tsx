@@ -100,6 +100,11 @@ export default async function Rota({ params, searchParams }: { params: Promise<{
               {perDay.map((p) => <td key={p.d}>{eur(Math.round(p.cost))}{p.sales ? ` / ${eur(p.sales)}` : ""}</td>)}
               <td className="r num">{eur(Math.round(perDay.reduce((s, p) => s + p.cost, 0)))}</td>
             </tr>
+            <tr className="muted small">
+              <td>Labour % (target {venue.labourTargetPct}%)</td>
+              {perDay.map((p) => { const pct = p.sales ? Math.round((p.cost / p.sales) * 1000) / 10 : null; return <td key={p.d}>{pct == null ? "–" : <span className={`chip ${pct > venue.labourTargetPct ? "bad" : "ok"}`}>{pct}%</span>}</td>; })}
+              <td />
+            </tr>
           </tbody>
         </table>
       </div>

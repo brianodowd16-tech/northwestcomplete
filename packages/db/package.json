@@ -35,7 +35,8 @@
     "./identity": "./src/identity.ts",
     "./safety": "./src/safety.ts",
     "./people": "./src/people.ts",
-    "./maintenance": "./src/maintenance.ts"
+    "./maintenance": "./src/maintenance.ts",
+    "./workforce": "./src/workforce.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",
