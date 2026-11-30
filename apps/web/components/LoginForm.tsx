@@ -10,9 +10,9 @@ async function post(url: string, body: unknown) {
   return data;
 }
 
-export function LoginForm({ next, venueName }: { next: string; venueName: string }) {
+export function LoginForm({ next, venueName, revolutStart = null, prefill = null, notice = null }: { next: string; venueName: string; revolutStart?: string | null; prefill?: { name: string | null; email: string | null } | null; notice?: string | null }) {
   const router = useRouter();
-  const [step, setStep] = useState<"phone" | "code" | "profile">("phone");
+  const [step, setStep] = useState<"phone" | "code" | "profile">(prefill ? "profile" : "phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [devCode, setDevCode] = useState<string | null>(null);
@@ -46,6 +46,8 @@ export function LoginForm({ next, venueName }: { next: string; venueName: string
         setStep("code");
       })}>
         <h1 style={{ fontSize: 26 }}>Sign in or join</h1>
+        {notice && <div className="notice">{notice}</div>}
+        {revolutStart && <a className="btn block" href={revolutStart} style={{ background: "#191c1f", color: "#fff" }}>Continue with Revolut</a>}
         <p className="muted" style={{ margin: 0 }}>We&apos;ll text you a code. Joining is free and you earn points at {venueName} on every order.</p>
         <label className="field">
           Mobile number
@@ -89,10 +91,11 @@ export function LoginForm({ next, venueName }: { next: string; venueName: string
       done();
     })} id="profile">
       <h1 style={{ fontSize: 26 }}>Nearly there</h1>
-      <label className="field">Name<input name="name" autoComplete="name" required /></label>
-      <label className="field">Email (for receipts)<input name="email" type="email" autoComplete="email" required /></label>
+      {prefill && <p className="muted small" style={{ margin: 0 }}>Your mobile number is verified by Revolut.</p>}
+      <label className="field">Name<input name="name" autoComplete="name" required defaultValue={prefill?.name ?? ""} /></label>
+      <label className="field">Email (for receipts)<input name="email" type="email" autoComplete="email" required defaultValue={prefill?.email ?? ""} /></label>
       <label className="field">Date of birth<input name="dob" type="date" required /></label>
-      <p className="muted small" style={{ margin: 0 }}>You must be 18 or over. The first time you order alcohol, bar staff will check your ID once.</p>
+      <p className="muted small" style={{ margin: 0 }}>You must be 18 or over. The first time you order alcohol, verify your age online in two minutes, or show ID at the bar once.</p>
       <label className="toggle small">
         <input type="checkbox" name="marketing" /> Send me offers and news (optional)
       </label>

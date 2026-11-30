@@ -194,7 +194,9 @@ export const customer = pgTable("customer", {
   marketingConsent: boolean("marketing_consent").notNull().default(false),
   ageVerifiedAt: timestamp("age_verified_at", { withTimezone: true }),
   ageVerifiedByStaffId: uuid("age_verified_by_staff_id"),
-  ageVerificationMethod: text("age_verification_method", { enum: ["staff_id_check", "digital_id"] }),
+  ageVerificationMethod: text("age_verification_method", { enum: ["staff_id_check", "digital_id", "online_check"] }),
+  /** the Revolut ID subject, for "Continue with Revolut" */
+  revolutSub: text("revolut_sub").unique(),
   ageDocumentType: text("age_document_type", { enum: ["age_card", "passport", "driving_licence"] }),
   /** Set when the guest deleted their account: personal details are wiped, orders kept for VAT records. */
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -1546,4 +1548,20 @@ export const spendLink = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("spend_link_unique").on(t.venueId, t.customerId), index("spend_link_customer").on(t.customerId)],
+);
+
+/** An online age check (Veriff or the test provider). Only the outcome is kept: no images, document numbers or selfies. */
+export const ageCheck = pgTable(
+  "age_check",
+  {
+    id: id(),
+    customerId: uuid("customer_id").notNull().references(() => customer.id),
+    provider: text("provider").notNull(),
+    sessionRef: text("session_ref").notNull().unique(),
+    status: text("status", { enum: ["pending", "passed", "failed"] }).notNull().default("pending"),
+    reason: text("reason"),
+    createdAt: createdAt(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("age_check_customer").on(t.customerId)],
 );

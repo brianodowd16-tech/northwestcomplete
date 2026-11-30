@@ -12,6 +12,7 @@ export interface DocketView {
   tableNumber: number | null;
   guestFirstName: string;
   guestAge: number | null;
+  ageVerifiedOnline?: boolean;
   idCheckRequired: boolean;
   idCheckedAt: string | null;
   lines: { name: string; qty: number; containsAlcohol: boolean; note?: string | null }[];
@@ -202,6 +203,7 @@ export function DocketBoard({ slug, station, initial }: { slug: string; station:
                     <div className="muted" style={{ fontSize: 12 }}>
                       {d.guestFirstName}
                       {d.idCheckRequired && d.idCheckedAt ? " · ID checked" : ""}
+                      {station === "bar" && !d.idCheckRequired && d.ageVerifiedOnline && <span className="chip" title="Passed an online ID check: staff may still ask"> · ✓ Age verified online</span>}
                     </div>
                     <div className="acts">
                       {needsId && d.status === "ready" ? (

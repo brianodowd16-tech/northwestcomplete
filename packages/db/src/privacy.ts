@@ -27,6 +27,8 @@ export async function exportGuestData(customerId: string) {
     sharedBills: shares,
     completeMembership: (await db.select().from(t.guestMembership).where(eq(t.guestMembership.customerId, customerId))).map((m) => ({ tier: m.tier, period: m.period, from: m.startsAt, until: m.endsAt, status: m.status })),
     completePoints: (await db.select().from(t.walletLedger).where(eq(t.walletLedger.customerId, customerId))).map((l) => ({ kind: l.kind, delta: l.delta, reason: l.reason, at: l.createdAt })),
+    revolutLinked: !!c.revolutSub,
+    ageChecks: (await db.select().from(t.ageCheck).where(eq(t.ageCheck.customerId, customerId))).map((a) => ({ provider: a.provider, status: a.status, startedAt: a.createdAt, decidedAt: a.decidedAt })),
     sponsorEnquiries: (await db.select().from(t.sponsorLead).where(eq(t.sponsorLead.customerId, customerId))).map((l) => ({ name: l.name, email: l.email, phone: l.phone, date: l.eventDate, guests: l.guests, message: l.message, sentAt: l.createdAt })),
     memberships: ms.map((m) => ({
       venue: [...venues.values()].find((v) => v.programmeId === m.programmeId)?.name ?? "",
@@ -54,7 +56,7 @@ export async function deleteGuest(customerId: string) {
   await db.transaction(async (tx) => {
     await tx
       .update(t.customer)
-      .set({ name: "Deleted guest", email: "", phone: `deleted:${customerId}`, dateOfBirth: "1900-01-01", marketingConsent: false, deletedAt: new Date() })
+      .set({ name: "Deleted guest", email: "", phone: `deleted:${customerId}`, dateOfBirth: "1900-01-01", marketingConsent: false, revolutSub: null, deletedAt: new Date() })
       .where(eq(t.customer.id, customerId));
     await tx.delete(t.pushSubscription).where(eq(t.pushSubscription.customerId, customerId));
     await tx.update(t.agentGrant).set({ revokedAt: new Date() }).where(eq(t.agentGrant.customerId, customerId));

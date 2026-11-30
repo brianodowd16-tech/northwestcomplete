@@ -33,3 +33,4 @@ export * from "./books";
 export * from "./ledger";
 export * from "./payroll";
 export * from "./features";
+export * from "./identity";

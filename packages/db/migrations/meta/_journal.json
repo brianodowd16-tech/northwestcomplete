@@ -211,6 +211,13 @@
       "when": 1795986618895,
       "tag": "0029_clammy_ted_forrester",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796046942906,
+      "tag": "0030_early_proteus",
+      "breakpoints": true
     }
   ]
 }

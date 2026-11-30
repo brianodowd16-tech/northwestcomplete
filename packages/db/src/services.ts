@@ -775,6 +775,7 @@ export async function stationDockets(staff: Staff, station: Station) {
         tableNumber: tables.find((x) => x.id === o.tableId)?.number ?? o.tableNumber ?? null,
         guestFirstName: c ? c.name.split(" ")[0] : "Till",
         guestAge: c ? ageOn(c.dateOfBirth, now) : null,
+        ageVerifiedOnline: c?.ageVerificationMethod === "online_check",
         lines: ls.filter((l) => l.orderId === d.orderId && l.station === d.station).map((l) => ({ name: l.name, qty: l.qty, containsAlcohol: l.containsAlcohol, note: l.note })),
       };
     });

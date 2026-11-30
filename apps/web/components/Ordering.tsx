@@ -452,7 +452,7 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
               </div>
             )}
             {lines.some((l) => l.item.allergens.length) && <div className="muted small">Allergy? Tell us in a note and ask staff before you eat. Allergens are listed on each item.</div>}
-            {hasAlcohol && member && !member.idChecked && <div className="notice">First drinks order: show ID when you collect (age card, passport or licence). Only once.</div>}
+            {hasAlcohol && member && !member.idChecked && <div className="notice">First drinks order: show ID when you collect (age card, passport or licence). Only once. <a href={`/me/age-check?next=${encodeURIComponent(`/v/${slug}`)}`}>Or verify your age online (2 min)</a></div>}
             <div className="stack" style={{ gap: 4 }}>
               <div className="sumrow muted small">
                 <span>Subtotal (VAT 9% {eur(vat(9))} · 23% {eur(vat(23))})</span>
