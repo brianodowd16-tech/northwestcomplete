@@ -80,6 +80,8 @@ export const venue = pgTable("venue", {
   tipsEnabled: boolean("tips_enabled").notNull().default(true),
   /** Sunday premium on top of the hourly rate (Organisation of Working Time Act); 0 if rates already include it. */
   sundayPremiumPct: integer("sunday_premium_pct").notNull().default(0),
+  /** The venue's own meeting room link for chat calls (Teams, Zoom, Meet); a Jitsi room otherwise. */
+  meetingUrl: text("meeting_url"),
   /** Labour cost target as a % of net sales (rota and live warnings). */
   labourTargetPct: integer("labour_target_pct").notNull().default(30),
   /** The venue's Fantasy Premier League mini-league invite code; guests join via /v/{slug}/fpl. */
@@ -2046,4 +2048,73 @@ export const qrScan = pgTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.qrId, t.date] })],
+);
+
+// ---------------------------------------------------------------- team chat
+
+/** A channel (Everyone, Bar, Kitchen…) or a direct/group message (`dmKey` = sorted member ids). */
+export const chatChannel = pgTable(
+  "chat_channel",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    kind: text("kind", { enum: ["channel", "dm"] }).notNull(),
+    key: text("key"),
+    name: text("name").notNull().default(""),
+    about: text("about").notNull().default(""),
+    managersOnly: boolean("managers_only").notNull().default(false),
+    dmKey: text("dm_key"),
+    archived: boolean("archived").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("chat_channel_key").on(t.venueId, t.key), uniqueIndex("chat_channel_dm").on(t.venueId, t.dmKey)],
+);
+
+/** Who's in a direct message, and where everyone is up to in every conversation. */
+export const chatMember = pgTable(
+  "chat_member",
+  {
+    channelId: uuid("channel_id").notNull().references(() => chatChannel.id, { onDelete: "cascade" }),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    tenantId: tenantId(),
+    /** members of a DM; for channels a row exists only to remember lastReadAt */
+    member: boolean("member").notNull().default(false),
+    lastReadAt: timestamp("last_read_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.channelId, t.staffId] })],
+);
+
+export const chatMessage = pgTable(
+  "chat_message",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    channelId: uuid("channel_id").notNull().references(() => chatChannel.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id").notNull().references(() => staffUser.id),
+    /** a reply in a thread */
+    parentId: uuid("parent_id"),
+    body: text("body").notNull(),
+    mentions: jsonb("mentions").$type<string[]>().notNull().default([]),
+    here: boolean("here").notNull().default(false),
+    kind: text("kind", { enum: ["text", "call"] }).notNull().default("text"),
+    photoMime: text("photo_mime"),
+    photo: bytea("photo"),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("chat_message_channel").on(t.channelId, t.createdAt), index("chat_message_parent").on(t.parentId)],
+);
+
+export const chatReaction = pgTable(
+  "chat_reaction",
+  {
+    messageId: uuid("message_id").notNull().references(() => chatMessage.id, { onDelete: "cascade" }),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    tenantId: tenantId(),
+    emoji: text("emoji").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.messageId, t.staffId, t.emoji] })],
 );

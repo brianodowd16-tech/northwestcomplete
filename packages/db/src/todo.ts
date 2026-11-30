@@ -3,6 +3,7 @@
 import { COURSES, featureOn, localDate, zonedToUtc, type Feature } from "@round/core";
 import { and, count, eq, gte, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { withTenant } from "./index";
+import { unreadMentions } from "./chat";
 import { latestContract } from "./people";
 import { safetyDay, trainingMatrix } from "./safety";
 import { sopsLeft } from "./knowhow";
@@ -50,6 +51,10 @@ export async function staffTodo(venue: Venue, staff: Staff, now = new Date()): P
   if (on(venue, "knowhow")) {
     const n = await sopsLeft(venue, staff.id);
     if (n) items.push({ key: "sops", text: `${plural(n, "SOP", "SOPs")} to read`, count: n, href: `${s}/knowhow`, tone: "info" });
+  }
+  if (on(venue, "chat")) {
+    const n = await unreadMentions(venue, staff);
+    if (n) items.push({ key: "chat", text: `${plural(n, "message is", "messages are")} waiting for you in Chat`, count: n, href: `${s}/chat`, tone: "warn" });
   }
   if (counts.shifts) items.push({ key: "shifts", text: `${plural(counts.shifts, "shift is", "shifts are")} up for grabs`, count: counts.shifts, href: `${s}/shifts`, tone: "info" });
   const rank = { error: 0, warn: 1, info: 2 };

@@ -18,7 +18,8 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+textarea { border: 1px solid var(--line); background: var(--sunk); border-radius: 8px; padding: 8px 10px; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--vacc); outline-offset: 2px; }
 h1, h2, h3 { font-family: var(--f-display); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }

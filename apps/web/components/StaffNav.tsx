@@ -6,18 +6,18 @@ import { ClockButton } from "./ClockButton";
 /** Which feature a page belongs to (pages not listed are always there). */
 const PAGE_FEATURE: Record<string, Feature> = {
   books: "books", payroll: "payroll", stock: "stock", planner: "stock", waste: "stock", rota: "rota", shifts: "rota", timesheets: "rota", events: "events",
-  social: "social", enquiries: "social", music: "songs", receipts: "spending", controls: "controls", devices: "controls", safety: "safety", compliance: "safety", board: "people", hr: "people", fix: "maintenance", maintenance: "maintenance", knowhow: "knowhow", sops: "knowhow", reviews: "experience", complaints: "experience", campaigns: "experience",
+  social: "social", enquiries: "social", music: "songs", receipts: "spending", controls: "controls", devices: "controls", safety: "safety", compliance: "safety", board: "people", hr: "people", chat: "chat", fix: "maintenance", maintenance: "maintenance", knowhow: "knowhow", sops: "knowhow", reviews: "experience", complaints: "experience", campaigns: "experience",
 };
 
 export async function StaffNav({ slug, current, admin, other, setup }: { slug: string; current: string; admin: boolean; other?: string; setup?: boolean }) {
-  // The floor: six tabs. Bar, To do and Me open a short second row; everything else lives in one of those.
+  // The floor: six tabs. Bar, To do and Team open a short second row; everything else lives in one of those.
   const floorGroups: [string, string, [string, string, string][]][] = [
     ["till", "Till", [["till", "Till", `/staff/${slug}/till`]]],
     ["bar", "Bar", [["bar", "Bar", `/staff/${slug}/bar`], ["menu", "Sold out", `/staff/${slug}/menu`], ["music", "Music", `/staff/${slug}/music`], ["controls", "Controls", `/staff/${slug}/controls`]]],
     ["kitchen", "Kitchen", [["kitchen", "Kitchen", `/staff/${slug}/kitchen`]]],
     ["bookings", "Bookings", [["bookings", "Bookings", `/staff/${slug}/bookings`]]],
     ["todo", "To do", [["todo", "To do", `/staff/${slug}/todo`], ["safety", "Checks", `/staff/${slug}/safety`], ["fix", "Fix", `/staff/${slug}/fix`], ["waste", "Waste", `/staff/${slug}/waste`], ["receipts", "Receipts", `/staff/${slug}/receipts`]]],
-    ["me", "Me", [["shifts", "My shifts", `/staff/${slug}/shifts`], ["board", "Team", `/staff/${slug}/board`], ["knowhow", "Know-how", `/staff/${slug}/knowhow`]]],
+    ["team", "Team", [["chat", "Chat", `/staff/${slug}/chat`], ["board", "Noticeboard", `/staff/${slug}/board`], ["shifts", "My shifts", `/staff/${slug}/shifts`], ["knowhow", "Know-how", `/staff/${slug}/knowhow`]]],
   ];
   // The back office in seven groups; the group you're in shows its pages as a second row.
   const groups: [string, string, [string, string, string][]][] = [

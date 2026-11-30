@@ -40,3 +40,4 @@ export * from "./maintenance";
 export * from "./workforce";
 export * from "./experience";
 export * from "./quality";
+export * from "./chat";

@@ -39,7 +39,8 @@
     "./workforce": "./src/workforce.ts",
     "./knowhow": "./src/knowhow.ts",
     "./experience": "./src/experience.ts",
-    "./todo": "./src/todo.ts"
+    "./todo": "./src/todo.ts",
+    "./chat": "./src/chat.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

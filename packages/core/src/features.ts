@@ -19,6 +19,7 @@ export const FEATURES = {
   maintenance: { name: "Maintenance", about: "Snap a fault, QR reporting, contractors, planned jobs" },
   knowhow: { name: "SOPs and audits", about: "Your own procedures with quizzes, and quality inspections" },
   experience: { name: "Guest experience", about: "Feedback and NPS, reviews inbox, complaints, email campaigns" },
+  chat: { name: "Team chat", about: "Channels, direct messages, threads, photos and calls for staff" },
   groups: { name: "Crews and leaderboards", about: "Group chat, bill splitting, leaderboards for guests" },
 } as const;
 export type Feature = keyof typeof FEATURES;
@@ -26,7 +27,7 @@ export type Feature = keyof typeof FEATURES;
 export const FEATURE_GROUPS: [string, Feature[]][] = [
   ["Money", ["books", "payroll", "spending"]],
   ["Menu & stock", ["stock"]],
-  ["People", ["rota", "people"]],
+  ["People", ["rota", "people", "chat"]],
   ["Operations", ["safety", "maintenance", "knowhow", "controls"]],
   ["Guests", ["experience", "events", "social", "songs", "parties", "groups"]],
 ];

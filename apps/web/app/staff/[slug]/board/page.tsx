@@ -24,7 +24,7 @@ export default async function Board({ params }: { params: Promise<{ slug: string
       <div>
         <div className="label">{venue.name}</div>
         <StaffNav setup={venue.status === "setup"} slug={slug} current="board" admin={staff.role === "admin"} />
-        <h1 style={{ fontSize: 26 }}>Team</h1>
+        <h1 style={{ fontSize: 26 }}>Noticeboard</h1>
       </div>
 
       {todo.length > 0 && (
