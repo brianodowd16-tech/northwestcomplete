@@ -4,6 +4,7 @@
 // operator overview. System tables are not tenant data; tenant tables go through withTenant.
 import { createHash, randomBytes } from "node:crypto";
 import { featureOn, hashPassword, invoiceNumber, invoicePeriod, retryDelayMs, sageMapped, venueAlerts, type AlertSpec, type SageMapping } from "@round/core";
+import { complaintHealth } from "./experience";
 import { fixHealth, pruneFixPhotos } from "./maintenance";
 import { peopleHealth, pruneApplicants } from "./people";
 import { safetyHealth } from "./safety";
@@ -181,7 +182,7 @@ export async function venueHealth(venue: Venue, now = new Date()): Promise<Alert
   const xero = cfg("xero"), sage = cfg("sage");
   const xc = (xero?.config ?? {}) as Record<string, string>;
   const dayOld = (d?: Date) => !!d && now.getTime() - d.getTime() > 86_400_000;
-  const safety = [...(featureOn(venue.features, "safety") ? await safetyHealth(venue, now) : []), ...(featureOn(venue.features, "people") ? await peopleHealth(venue, now) : []), ...(featureOn(venue.features, "maintenance") ? await fixHealth(venue, now) : [])];
+  const safety = [...(featureOn(venue.features, "safety") ? await safetyHealth(venue, now) : []), ...(featureOn(venue.features, "people") ? await peopleHealth(venue, now) : []), ...(featureOn(venue.features, "maintenance") ? await fixHealth(venue, now) : []), ...(featureOn(venue.features, "experience") ? await complaintHealth(venue, now) : [])];
   return [...safety, ...venueAlerts({
     slug: venue.slug,
     syncErrors: [...byTarget].map(([target, v]) => ({ target, days: v.days, lastError: v.lastError })),

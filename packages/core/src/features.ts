@@ -17,6 +17,8 @@ export const FEATURES = {
   safety: { name: "Food safety and training", about: "Temperature logs, opening and closing checks, staff courses and certificates" },
   people: { name: "HR", about: "Hiring, contracts, right to work, leave, team noticeboard" },
   maintenance: { name: "Maintenance", about: "Snap a fault, QR reporting, contractors, planned jobs" },
+  knowhow: { name: "SOPs and audits", about: "Your own procedures with quizzes, and quality inspections" },
+  experience: { name: "Guest experience", about: "Feedback and NPS, reviews inbox, complaints, email campaigns" },
   groups: { name: "Crews and leaderboards", about: "Group chat, bill splitting, leaderboards for guests" },
 } as const;
 export type Feature = keyof typeof FEATURES;

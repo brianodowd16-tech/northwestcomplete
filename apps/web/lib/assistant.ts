@@ -71,3 +71,8 @@ export async function briefVenue(venueId: string, facts: unknown, client = new A
   if (r.ok) briefCache.set(venueId, { at: Date.now(), text: r.answer });
   return r;
 }
+
+/** A draft reply to a public review. Only the rating and review text are sent (never the reviewer's name). */
+export async function draftReviewReply(prompt: string, client = new Anthropic()): Promise<AssistantReply> {
+  return ask("You write short, genuine replies to public reviews for Irish hospitality venues. Reply with the text only.", [{ role: "user", content: prompt }], client);
+}

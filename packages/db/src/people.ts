@@ -3,6 +3,7 @@ import { addMonths, APPLICANT_RETENTION_DAYS, contractText, COURSES, eachDay, HI
 import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { addTeamMember } from "./admin";
 import { systemDb, withTenant } from "./index";
+import { sopsLeft } from "./knowhow";
 import { trainingMatrix } from "./safety";
 import * as t from "./schema";
 import type { Staff, Venue } from "./services";
@@ -225,7 +226,10 @@ export async function peopleOverview(venue: Venue, now = new Date()) {
       });
     }),
   ]);
+  // Must-read SOPs count with the noticeboard's must-reads.
+  const sopLeft = new Map(await Promise.all(rows.map(async (r) => [r.id, await sopsLeft(venue, r.id)] as const)));
   return rows.map((r) => {
+    r.mustReadLeft += sopLeft.get(r.id) ?? 0;
     const tm = matrix.rows.find((m) => m.id === r.id);
     const coursesLeft = tm ? (Object.keys(COURSES) as (keyof typeof COURSES)[]).filter((k) => tm.courses[k].status !== "valid" && tm.courses[k].status !== "expiring").length : 3;
     const rtwOk = !!r.hr?.rightToWork && (!r.hr.rtwExpires || r.hr.rtwExpires >= day);

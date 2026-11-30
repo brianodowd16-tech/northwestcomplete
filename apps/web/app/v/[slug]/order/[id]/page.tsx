@@ -1,3 +1,6 @@
+import { featureOn } from "@round/core";
+import { feedbackFor } from "@round/db/experience";
+import { FeedbackForm } from "@/components/Experience";
 import { NotFound, orderForCustomer } from "@round/db/services";
 import { notFound, redirect } from "next/navigation";
 import { eur } from "@/components/format";
@@ -27,6 +30,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     if (e instanceof NotFound) notFound();
     throw e;
   });
+  const feedbackGiven = !!(await feedbackFor(venue, id).catch(() => null));
   const { order, lines, dockets } = view;
   const bar = dockets.find((d) => d.station === "bar");
   const kitchen = dockets.find((d) => d.station === "kitchen");
@@ -123,6 +127,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </details>
       {view.pointsEarned > 0 && order.status === "paid" && <div className="chip ok" style={{ alignSelf: "flex-start" }}>+{view.pointsEarned} points earned</div>}
 
+      {order.status === "paid" && featureOn(venue.features, "experience") && (feedbackGiven ? <div className="muted small">Thanks for your feedback.</div> : <FeedbackForm slug={slug} orderId={order.id} />)}
       {order.status === "paid" && venue.googlePlaceId && (
         // Same prompt for every guest, nothing given in return: Google bans review incentives and gating.
         <div className="card">

@@ -1860,3 +1860,190 @@ export const shiftOffer = pgTable(
   },
   (t) => [index("shift_offer_venue").on(t.venueId, t.status)],
 );
+
+// ---------------------------------------------------------------- know-how: SOPs and quality audits
+
+export const sop = pgTable(
+  "sop",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    title: text("title").notNull(),
+    category: text("category").notNull().default("other"),
+    body: text("body").notNull(),
+    /** quiz questions, the right answer first ({q, options, answer: 0}) */
+    quiz: jsonb("quiz").$type<{ q: string; options: string[]; answer: number }[]>().notNull().default([]),
+    /** bumped on each edit; everyone reads (and passes) the current version */
+    version: integer("version").notNull().default(1),
+    mustRead: boolean("must_read").notNull().default(true),
+    active: boolean("active").notNull().default(true),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("sop_venue").on(t.venueId)],
+);
+
+export const sopRead = pgTable(
+  "sop_read",
+  {
+    sopId: uuid("sop_id").notNull().references(() => sop.id, { onDelete: "cascade" }),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    version: integer("version").notNull(),
+    tenantId: tenantId(),
+    score: integer("score"),
+    readAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.sopId, t.staffId, t.version] })],
+);
+
+/** A quality audit / inspection form: weighted items, some critical. */
+export const auditTemplate = pgTable("audit_template", {
+  id: id(),
+  tenantId: tenantId(),
+  venueId: uuid("venue_id").notNull().references(() => venue.id),
+  name: text("name").notNull(),
+  items: jsonb("items").$type<{ text: string; weight: 1 | 2 | 3; critical: boolean }[]>().notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const auditRun = pgTable(
+  "audit_run",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    templateId: uuid("template_id").notNull().references(() => auditTemplate.id),
+    staffId: uuid("staff_id").notNull(),
+    /** the items as they were, with each answer and note */
+    answers: jsonb("answers").$type<{ text: string; weight: number; critical: boolean; answer: "yes" | "no" | "na"; note: string }[]>().notNull(),
+    score: integer("score").notNull(),
+    passed: boolean("passed").notNull(),
+    notes: text("notes").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("audit_run_venue").on(t.venueId, t.createdAt)],
+);
+
+// ---------------------------------------------------------------- guest experience: feedback, reviews, complaints, campaigns
+
+export const guestFeedback = pgTable(
+  "guest_feedback",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    orderId: uuid("order_id"),
+    customerId: uuid("customer_id"),
+    rating: integer("rating").notNull(),
+    nps: integer("nps"),
+    comment: text("comment").notNull().default(""),
+    /** for anonymous feedback (QR), only if the guest chose to leave it */
+    contact: text("contact").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("guest_feedback_venue").on(t.venueId, t.createdAt), uniqueIndex("guest_feedback_order").on(t.orderId)],
+);
+
+export const review = pgTable(
+  "review",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    source: text("source", { enum: ["google", "tripadvisor", "booking", "facebook", "other"] }).notNull(),
+    externalId: text("external_id").notNull(),
+    rating: integer("rating").notNull(),
+    text: text("text").notNull().default(""),
+    author: text("author").notNull().default(""),
+    postedAt: timestamp("posted_at", { withTimezone: true }).notNull(),
+    reply: text("reply"),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    replyBy: uuid("reply_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("review_external").on(t.venueId, t.source, t.externalId), index("review_venue").on(t.venueId, t.postedAt)],
+);
+
+export const complaint = pgTable(
+  "complaint",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    source: text("source", { enum: ["in_person", "phone", "email", "feedback", "review", "social"] }).notNull(),
+    category: text("category").notNull(),
+    severity: text("severity", { enum: ["high", "normal"] }).notNull().default("normal"),
+    summary: text("summary").notNull(),
+    detail: text("detail").notNull().default(""),
+    guestName: text("guest_name").notNull().default(""),
+    contact: text("contact").notNull().default(""),
+    customerId: uuid("customer_id"),
+    orderId: uuid("order_id"),
+    feedbackId: uuid("feedback_id"),
+    reviewId: uuid("review_id"),
+    status: text("status", { enum: ["open", "in_progress", "resolved"] }).notNull().default("open"),
+    ownerId: uuid("owner_id"),
+    loggedBy: uuid("logged_by"),
+    firstResponseAt: timestamp("first_response_at", { withTimezone: true }),
+    resolution: text("resolution").notNull().default(""),
+    gesture: text("gesture").notNull().default("none"),
+    gestureCents: integer("gesture_cents").notNull().default(0),
+    rootCause: text("root_cause").notNull().default(""),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("complaint_venue").on(t.venueId, t.status), uniqueIndex("complaint_feedback").on(t.feedbackId), uniqueIndex("complaint_review").on(t.reviewId)],
+);
+
+export const campaign = pgTable(
+  "campaign",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    name: text("name").notNull(),
+    segment: text("segment").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    status: text("status", { enum: ["draft", "sent"] }).notNull().default("draft"),
+    recipients: integer("recipients").notNull().default(0),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdBy: uuid("created_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("campaign_venue").on(t.venueId)],
+);
+
+// ---------------------------------------------------------------- Pro QR wizard
+
+/** A dynamic QR code: prints /q/{code}, which redirects to `target` (changeable later) and counts scans. */
+export const qrLink = pgTable(
+  "qr_link",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    code: text("code").notNull().unique(),
+    label: text("label").notNull(),
+    purpose: text("purpose").notNull(),
+    target: text("target").notNull(),
+    colour: text("colour").notNull().default("#111111"),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("qr_link_venue").on(t.venueId)],
+);
+
+/** Scan counts per code per day: no device, location or personal data. */
+export const qrScan = pgTable(
+  "qr_scan",
+  {
+    qrId: uuid("qr_id").notNull().references(() => qrLink.id, { onDelete: "cascade" }),
+    tenantId: tenantId(),
+    date: date("date", { mode: "string" }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.qrId, t.date] })],
+);

@@ -1,5 +1,6 @@
 // Scheduled background work, run by pg-boss on the app's own Postgres. Schedules
 // are stored in the database, so several app instances never run a job twice.
+import { syncGoogleReviews } from "./lib/reviews";
 import { localDate } from "@round/core";
 import { syncHistory, syncSageDay, syncXeroDay, venuesWith } from "@round/db/integrations";
 import { reconcilePending, venueById } from "@round/db/services";
@@ -134,6 +135,7 @@ const SCHEDULE: [string, string, () => Promise<unknown>, { tz: string }?][] = [
   [NUDGES, "5 10 * * *", onboardingNudges, DUBLIN],
   [BILLING, "10 7 1 * *", monthlyBilling, DUBLIN],
   [RETENTION, "50 3 * * *", retention, DUBLIN],
+  ["reviews-sync", "33 8,14,20 * * *", async () => { let n = 0; for (const v of await venuesWith("google_business")) n += ((await syncGoogleReviews(v).catch(() => null)) as { added?: number } | null)?.added ?? 0; return `new reviews: ${n}`; }, DUBLIN],
 ];
 
 export async function startJobs() {
