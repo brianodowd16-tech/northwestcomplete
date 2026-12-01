@@ -2205,3 +2205,19 @@ export const functionRead = pgTable(
   },
   (t) => [primaryKey({ columns: [t.functionId, t.staffId, t.version] })],
 );
+
+// ---------------------------------------------------------------- daily spin
+
+/** One free spin per membership per venue-local day; the prize is the ledger line written with it. */
+export const dailySpin = pgTable(
+  "daily_spin",
+  {
+    membershipId: uuid("membership_id").notNull().references(() => membership.id),
+    date: date("date", { mode: "string" }).notNull(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    points: integer("points").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.membershipId, t.date] })],
+);

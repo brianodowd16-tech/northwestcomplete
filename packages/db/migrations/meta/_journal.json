@@ -267,6 +267,13 @@
       "when": 1796075133913,
       "tag": "0037_spotty_the_liberteens",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796137480969,
+      "tag": "0038_soft_captain_britain",
+      "breakpoints": true
     }
   ]
 }

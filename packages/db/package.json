@@ -41,7 +41,8 @@
     "./experience": "./src/experience.ts",
     "./todo": "./src/todo.ts",
     "./chat": "./src/chat.ts",
-    "./files": "./src/files.ts"
+    "./files": "./src/files.ts",
+    "./spin": "./src/spin.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

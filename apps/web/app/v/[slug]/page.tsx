@@ -5,7 +5,9 @@ import { IconGlass, IconStar, IconTable } from "@/components/Icons";
 import { ActiveOrderCard } from "@/components/OrderCards";
 import { SongRequest } from "@/components/SongRequest";
 import { SponsorCard } from "@/components/SponsorCard";
-import { EVENT_KINDS, featureOn } from "@round/core";
+import { EVENT_KINDS, featureOn, SPIN_SYMBOLS } from "@round/core";
+import { spinStatus } from "@round/db/spin";
+import { DailySpin } from "@/components/DailySpin";
 import { whatsOn } from "@round/db/events";
 import { currentGuest, loadVenue } from "@/lib/server";
 
@@ -20,6 +22,7 @@ export default async function VenueHome({ params }: { params: Promise<{ slug: st
   const venue = await loadVenue((await params).slug);
   const guest = await currentGuest();
   const [summary, active] = guest ? await Promise.all([memberSummary(venue, guest.id), activeOrdersForCustomer(venue, guest.id)]) : [null, []];
+  const spinNow = guest ? await spinStatus(venue, guest.id) : null;
   const coming = (await whatsOn(venue, new Date(), new Date(Date.now() + 7 * 86_400_000))).slice(0, 2);
   const pct = summary?.next ? Math.min(100, ((summary.spend12mCents - summary.level.minSpend12mCents) / (summary.next.minSpend12mCents - summary.level.minSpend12mCents)) * 100) : 100;
   return (
@@ -31,6 +34,8 @@ export default async function VenueHome({ params }: { params: Promise<{ slug: st
           {guest ? "What can we get you?" : `Order from your table, skip the queue, and earn rewards at ${venue.name}.`}
         </span>
       </section>
+
+      {spinNow?.enabled && spinNow.member && <DailySpin slug={venue.slug} symbols={[...SPIN_SYMBOLS]} available={spinNow.available} last={spinNow.last} />}
 
       {coming.length > 0 && (
         <Link href={`/v/${venue.slug}/events`} className="card" style={{ textDecoration: "none", color: "inherit" }}>
