@@ -16,7 +16,7 @@ beforeAll(async () => {
   mj = await svc.venueBySlug("mj-oconnors");
   drum = await svc.venueBySlug("drumhierny");
   [staff] = await systemDb().select().from(t.staffUser).where(eq(t.staffUser.venueId, mj.id)).limit(1);
-  g = await svc.createCustomer({ phone: "+353871118001", name: "Niamh Kelly", email: "niamh@x.ie", dateOfBirth: "1992-11-11", marketingConsent: true });
+  g = await svc.createCustomer({ phone: "+353871118001", name: "Niamh Kelly", email: "niamh@x.ie", dateOfBirth: `1992-${String(new Date().getUTCMonth() + 1).padStart(2, "0")}-11`, marketingConsent: true });
   await svc.ensureMembership(mj, g.id);
 });
 afterAll(() => pool().end());

@@ -1,4 +1,4 @@
-import { validateSignup } from "@round/core";
+import { trialAdjust, validateSignup } from "@round/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as admin from "./admin";
 import { pool, systemDb } from "./index";
@@ -43,7 +43,11 @@ describe("business sign-up", () => {
     expect(s.trialEndsAt!.getTime()).toBeGreaterThan(Date.now() + 29 * 86_400_000);
     const now = new Date();
     const bill = await svc.billingStatement(venue, now.getUTCFullYear(), now.getUTCMonth() + 1);
-    expect(bill.totalCents).toBe(0);
+    // No app fee during the trial; subscription only for whatever of this month falls after it ends.
+    const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    const [sub] = await systemDb().select().from(t.subscription).where(eq(t.subscription.venueId, venue.id));
+    expect(bill.appFeeCents).toBe(0);
+    expect(bill.subscriptionCents).toBe(trialAdjust(s.trialEndsAt, from, to, sub.monthlyFeeCents).subscriptionCents);
   });
 
   it("gives a second venue with the same name its own address", async () => {
