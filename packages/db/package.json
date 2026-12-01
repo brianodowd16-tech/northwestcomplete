@@ -40,7 +40,8 @@
     "./knowhow": "./src/knowhow.ts",
     "./experience": "./src/experience.ts",
     "./todo": "./src/todo.ts",
-    "./chat": "./src/chat.ts"
+    "./chat": "./src/chat.ts",
+    "./files": "./src/files.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

@@ -4,6 +4,7 @@ import { COURSES, featureOn, localDate, zonedToUtc, type Feature } from "@round/
 import { and, count, eq, gte, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { withTenant } from "./index";
 import { unreadMentions } from "./chat";
+import { documentsToAcknowledge, functionsToRead } from "./files";
 import { latestContract } from "./people";
 import { safetyDay, trainingMatrix } from "./safety";
 import { sopsLeft } from "./knowhow";
@@ -51,6 +52,14 @@ export async function staffTodo(venue: Venue, staff: Staff, now = new Date()): P
   if (on(venue, "knowhow")) {
     const n = await sopsLeft(venue, staff.id);
     if (n) items.push({ key: "sops", text: `${plural(n, "SOP", "SOPs")} to read`, count: n, href: `${s}/knowhow`, tone: "info" });
+  }
+  if (on(venue, "functions")) {
+    const fs = await functionsToRead(venue, staff, now);
+    if (fs.length) items.push({ key: "functions", text: `Read the function sheet${fs.length > 1 ? "s" : ""}: ${fs.slice(0, 2).map((f) => f.title).join(", ")}${fs.length > 2 ? "…" : ""}`, count: fs.length, href: `${s}/functions`, tone: "warn" });
+  }
+  if (on(venue, "people")) {
+    const n = await documentsToAcknowledge(venue, staff.id);
+    if (n) items.push({ key: "docs", text: `${plural(n, "document needs", "documents need")} your acknowledgement`, count: n, href: `${s}/file`, tone: "warn" });
   }
   if (on(venue, "chat")) {
     const n = await unreadMentions(venue, staff);

@@ -2118,3 +2118,90 @@ export const chatReaction = pgTable(
   },
   (t) => [primaryKey({ columns: [t.messageId, t.staffId, t.emoji] })],
 );
+
+// ---------------------------------------------------------------- employee files and function sheets
+
+/** A document on a person's file: uploaded by HR or the employee. Never ID or permit copies. */
+export const staffDocument = pgTable(
+  "staff_document",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    category: text("category").notNull(),
+    title: text("title").notNull(),
+    fileName: text("file_name").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    data: bytea("data").notNull(),
+    expiresOn: date("expires_on", { mode: "string" }),
+    /** HR asks the employee to read and acknowledge it (e.g. a policy or a new contract) */
+    needsAck: boolean("needs_ack").notNull().default(false),
+    ackAt: timestamp("ack_at", { withTimezone: true }),
+    uploadedBy: uuid("uploaded_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("staff_document_staff").on(t.venueId, t.staffId)],
+);
+
+/** HR signing off an employee's SOP, course or document: who checked it and when. */
+export const hrSignoff = pgTable(
+  "hr_signoff",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    kind: text("kind", { enum: ["sop", "course", "document"] }).notNull(),
+    /** the SOP id + version, the course key, or the document id */
+    ref: text("ref").notNull(),
+    signedOffBy: uuid("signed_off_by").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("hr_signoff_once").on(t.staffId, t.kind, t.ref)],
+);
+
+/** A wedding or corporate function sheet, shared with the staff rostered across it. */
+export const functionSheet = pgTable(
+  "function_sheet",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    kind: text("kind", { enum: ["wedding", "corporate", "private", "other"] }).notNull(),
+    title: text("title").notNull(),
+    client: text("client").notNull().default(""),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    guests: integer("guests").notNull().default(0),
+    location: text("location").notNull().default(""),
+    /** running order, menu, room set-up, notes */
+    details: text("details").notNull().default(""),
+    dietary: text("dietary").notNull().default(""),
+    fileName: text("file_name"),
+    mime: text("mime"),
+    data: bytea("data"),
+    extraStaff: jsonb("extra_staff").$type<string[]>().notNull().default([]),
+    /** bumped on each edit; staff confirm they've read the current version */
+    version: integer("version").notNull().default(1),
+    cancelled: boolean("cancelled").notNull().default(false),
+    createdBy: uuid("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("function_sheet_venue").on(t.venueId, t.startsAt)],
+);
+
+export const functionRead = pgTable(
+  "function_read",
+  {
+    functionId: uuid("function_id").notNull().references(() => functionSheet.id, { onDelete: "cascade" }),
+    staffId: uuid("staff_id").notNull().references(() => staffUser.id),
+    version: integer("version").notNull(),
+    tenantId: tenantId(),
+    readAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.functionId, t.staffId, t.version] })],
+);

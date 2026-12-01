@@ -1,5 +1,6 @@
 import { HIRE_STAGES, LEAVE_KINDS, RIGHT_TO_WORK, STAGE_NAMES } from "@round/core";
 import { applications, jobPosts, peopleOverview, pendingLeave } from "@round/db/people";
+import Link from "next/link";
 import { ActionButton } from "@/components/ActionButton";
 import { ActionForm } from "@/components/ActionForm";
 import { StaffNav } from "@/components/StaffNav";
@@ -45,7 +46,7 @@ export default async function People({ params }: { params: Promise<{ slug: strin
         <div style={{ overflowX: "auto" }}>
           <table><thead><tr><th>Name</th><th>Contract</th><th>Right to work</th><th>Getting started</th></tr></thead><tbody>
             {people.map((p) => (
-              <tr key={p.id}><td>{p.name}<div className="muted small">{p.hr?.emergencyContact ? `Emergency: ${p.hr.emergencyContact}` : "No emergency contact"}</div></td>
+              <tr key={p.id}><td><Link href={`/office/${slug}/people/${p.id}`}>{p.name}</Link><div className="muted small">{p.hr?.emergencyContact ? `Emergency: ${p.hr.emergencyContact}` : "No emergency contact"}</div></td>
                 <td>{p.contract ? <span className={`chip ${p.contract.signedAt ? "ok" : "warn"}`}>{p.contract.signedAt ? "Signed" : "Waiting to sign"}</span> : <span className="chip warn">None</span>}</td>
                 <td>{p.hr?.rightToWork ? <span className={`chip ${p.rtwSoon ? "warn" : "ok"}`}>{RIGHT_TO_WORK[p.hr.rightToWork as keyof typeof RIGHT_TO_WORK].split(" (")[0]}{p.hr.rtwExpires ? ` to ${p.hr.rtwExpires}` : ""}</span> : <span className="chip warn">Not recorded</span>}</td>
                 <td className="small">{p.todo ? p.steps.filter((s) => !s.done).map((s) => s.label.split(" (")[0]).join(" · ") : <span className="chip ok">All done</span>}</td></tr>
