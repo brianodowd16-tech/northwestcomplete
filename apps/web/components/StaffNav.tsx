@@ -6,7 +6,7 @@ import { ClockButton } from "./ClockButton";
 /** Which feature a page belongs to (pages not listed are always there). */
 const PAGE_FEATURE: Record<string, Feature> = {
   books: "books", payroll: "payroll", stock: "stock", planner: "stock", waste: "stock", rota: "rota", shifts: "rota", timesheets: "rota", events: "events",
-  social: "social", enquiries: "social", music: "songs", receipts: "spending", controls: "controls", devices: "controls", safety: "safety", compliance: "safety", board: "people", hr: "people", chat: "chat", functions: "functions", "functions-office": "functions", file: "people", fix: "maintenance", maintenance: "maintenance", knowhow: "knowhow", sops: "knowhow", reviews: "experience", complaints: "experience", campaigns: "experience",
+  social: "social", enquiries: "social", music: "songs", receipts: "spending", controls: "controls", devices: "controls", safety: "safety", compliance: "safety", board: "people", hr: "people", chat: "chat", functions: "functions", "functions-office": "functions", file: "people", rooms: "rooms", frontdesk: "rooms", "rooms-office": "rooms", fix: "maintenance", maintenance: "maintenance", knowhow: "knowhow", sops: "knowhow", reviews: "experience", complaints: "experience", campaigns: "experience",
 };
 
 export async function StaffNav({ slug, current, admin, other, setup }: { slug: string; current: string; admin: boolean; other?: string; setup?: boolean }) {
@@ -15,8 +15,8 @@ export async function StaffNav({ slug, current, admin, other, setup }: { slug: s
     ["till", "Till", [["till", "Till", `/staff/${slug}/till`]]],
     ["bar", "Bar", [["bar", "Bar", `/staff/${slug}/bar`], ["menu", "Sold out", `/staff/${slug}/menu`], ["music", "Music", `/staff/${slug}/music`], ["controls", "Controls", `/staff/${slug}/controls`]]],
     ["kitchen", "Kitchen", [["kitchen", "Kitchen", `/staff/${slug}/kitchen`]]],
-    ["bookings", "Bookings", [["bookings", "Bookings", `/staff/${slug}/bookings`], ["functions", "Functions", `/staff/${slug}/functions`]]],
-    ["todo", "To do", [["todo", "To do", `/staff/${slug}/todo`], ["safety", "Checks", `/staff/${slug}/safety`], ["fix", "Fix", `/staff/${slug}/fix`], ["waste", "Waste", `/staff/${slug}/waste`], ["receipts", "Receipts", `/staff/${slug}/receipts`]]],
+    ["bookings", "Bookings", [["bookings", "Bookings", `/staff/${slug}/bookings`], ["floor", "Floor plan", `/staff/${slug}/floor`], ["frontdesk", "Front desk", `/staff/${slug}/frontdesk`], ["functions", "Functions", `/staff/${slug}/functions`]]],
+    ["todo", "To do", [["todo", "To do", `/staff/${slug}/todo`], ["safety", "Checks", `/staff/${slug}/safety`], ["rooms", "Rooms", `/staff/${slug}/rooms`], ["fix", "Fix", `/staff/${slug}/fix`], ["waste", "Waste", `/staff/${slug}/waste`], ["receipts", "Receipts", `/staff/${slug}/receipts`]]],
     ["team", "Team", [["chat", "Chat", `/staff/${slug}/chat`], ["board", "Noticeboard", `/staff/${slug}/board`], ["shifts", "My shifts", `/staff/${slug}/shifts`], ["file", "My file", `/staff/${slug}/file`], ["knowhow", "Know-how", `/staff/${slug}/knowhow`]]],
   ];
   // The back office in seven groups; the group you're in shows its pages as a second row.
@@ -25,14 +25,16 @@ export async function StaffNav({ slug, current, admin, other, setup }: { slug: s
     ["books", "Books", [["books", "Books", `/office/${slug}/books`]]],
     ["menu", "Menu & stock", [["menuedit", "Menu", `/office/${slug}/menu`], ["stock", "Stock", `/office/${slug}/stock`], ["planner", "Planner", `/office/${slug}/planner`]]],
     ["people", "People", [["rota", "Rota", `/office/${slug}/rota`], ["timesheets", "Timesheets", `/office/${slug}/timesheets`], ["team", "Team", `/office/${slug}/team`], ["hr", "HR", `/office/${slug}/people`]]],
-    ["ops", "Operations", [["functions-office", "Functions", `/office/${slug}/functions`], ["compliance", "Food safety", `/office/${slug}/safety`], ["maintenance", "Maintenance", `/office/${slug}/maintenance`], ["sops", "SOPs and audits", `/office/${slug}/knowhow`]]],
+    ["ops", "Operations", [["rooms-office", "Rooms", `/office/${slug}/rooms`], ["functions-office", "Functions", `/office/${slug}/functions`], ["compliance", "Food safety", `/office/${slug}/safety`], ["maintenance", "Maintenance", `/office/${slug}/maintenance`], ["sops", "SOPs and audits", `/office/${slug}/knowhow`]]],
     ["guests", "Guests", [["reviews", "Reviews", `/office/${slug}/reviews`], ["complaints", "Complaints", `/office/${slug}/complaints`], ["campaigns", "Campaigns", `/office/${slug}/campaigns`], ["social", "Social", `/office/${slug}/social`], ["events", "What's on", `/office/${slug}/events`], ["enquiries", "Enquiries", `/office/${slug}/enquiries`]]],
     ["setup", "Set-up", [["tables", "Tables", `/office/${slug}/tables`], ["qr", "QR codes", `/office/${slug}/qr`], ["devices", "Venue systems", `/office/${slug}/controls`], ["integrations", "Integrations", `/office/${slug}/integrations`], ["payroll", "Payroll exports", `/office/${slug}/payroll`], ["settings", "Settings", `/office/${slug}/settings`]]],
   ];
   const office = groups.flatMap(([, , pages]) => pages);
   // Hide what this venue hasn't switched on (the page you're on always stays).
   const features = (await venueBySlug(slug).catch(() => null))?.features ?? null;
-  const shown = ([k]: [string, string, string]) => k === current || !PAGE_FEATURE[k] || featureOn(features, PAGE_FEATURE[k]);
+  const hotel = (await venueBySlug(slug).catch(() => null))?.kind === "hotel";
+  const HOTEL_ONLY = new Set(["rooms", "frontdesk", "rooms-office"]);
+  const shown = ([k]: [string, string, string]) => k === current || ((!PAGE_FEATURE[k] || featureOn(features, PAGE_FEATURE[k])) && (hotel || !HOTEL_ONLY.has(k)));
   for (const list of [groups, floorGroups]) {
     for (const g of list) g[2] = g[2].filter(shown);
     for (let i = list.length - 1; i >= 0; i--) if (!list[i][2].length) list.splice(i, 1);

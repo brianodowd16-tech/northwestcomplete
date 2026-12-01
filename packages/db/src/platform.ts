@@ -5,6 +5,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { featureOn, hashPassword, invoiceNumber, invoicePeriod, retryDelayMs, sageMapped, venueAlerts, type AlertSpec, type SageMapping } from "@round/core";
 import { pruneChat } from "./chat";
+import { pruneStayNames } from "./rooms";
 import { complaintHealth } from "./experience";
 import { fixHealth, pruneFixPhotos } from "./maintenance";
 import { peopleHealth, pruneApplicants } from "./people";
@@ -308,6 +309,7 @@ export async function pruneData(now = new Date()) {
     applicants: await pruneApplicants(now),
     fixPhotos: await pruneFixPhotos(now),
     chat: await pruneChat(now),
+    stayNames: await pruneStayNames(now),
     webhookEvents: await n(db.delete(t.webhookEvent).where(lt(t.webhookEvent.receivedAt, ago(548))).returning({ id: t.webhookEvent.id })),
   };
 }

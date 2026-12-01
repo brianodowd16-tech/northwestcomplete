@@ -43,3 +43,4 @@ export * from "./quality";
 export * from "./chat";
 export * from "./files";
 export * from "./spin";
+export * from "./rooms";

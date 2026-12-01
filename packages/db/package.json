@@ -42,7 +42,8 @@
     "./todo": "./src/todo.ts",
     "./chat": "./src/chat.ts",
     "./files": "./src/files.ts",
-    "./spin": "./src/spin.ts"
+    "./spin": "./src/spin.ts",
+    "./rooms": "./src/rooms.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

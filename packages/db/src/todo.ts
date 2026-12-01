@@ -4,6 +4,7 @@ import { COURSES, featureOn, localDate, zonedToUtc, type Feature } from "@round/
 import { and, count, eq, gte, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { withTenant } from "./index";
 import { unreadMentions } from "./chat";
+import { myRooms, openRequests } from "./rooms";
 import { documentsToAcknowledge, functionsToRead } from "./files";
 import { latestContract } from "./people";
 import { safetyDay, trainingMatrix } from "./safety";
@@ -52,6 +53,12 @@ export async function staffTodo(venue: Venue, staff: Staff, now = new Date()): P
   if (on(venue, "knowhow")) {
     const n = await sopsLeft(venue, staff.id);
     if (n) items.push({ key: "sops", text: `${plural(n, "SOP", "SOPs")} to read`, count: n, href: `${s}/knowhow`, tone: "info" });
+  }
+  if (on(venue, "rooms") && venue.kind === "hotel") {
+    const mine = (await myRooms(venue, staff)).filter((r) => r.task!.status !== "done" && r.task!.status !== "inspected");
+    if (mine.length) items.push({ key: "rooms", text: `${plural(mine.length, "room", "rooms")} to do: ${mine.slice(0, 4).map((r) => r.name).join(", ")}${mine.length > 4 ? "…" : ""}`, count: mine.length, href: `${s}/rooms`, tone: mine.some((r) => r.task!.priority === 0) ? "warn" : "info" });
+    const reqs = await openRequests(venue, now);
+    if (reqs.length) items.push({ key: "requests", text: `${plural(reqs.length, "guest request", "guest requests")} open${reqs.some((r) => r.late) ? " (some waiting over 30 minutes)" : ""}`, count: reqs.length, href: `${s}/rooms`, tone: reqs.some((r) => r.late) ? "error" : "warn" });
   }
   if (on(venue, "functions")) {
     const fs = await functionsToRead(venue, staff, now);

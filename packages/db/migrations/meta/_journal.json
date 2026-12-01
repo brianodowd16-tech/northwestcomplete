@@ -274,6 +274,13 @@
       "when": 1796137480969,
       "tag": "0038_soft_captain_britain",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796140056765,
+      "tag": "0039_material_shriek",
+      "breakpoints": true
     }
   ]
 }

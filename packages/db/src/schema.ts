@@ -2221,3 +2221,104 @@ export const dailySpin = pgTable(
   },
   (t) => [primaryKey({ columns: [t.membershipId, t.date] })],
 );
+
+// ---------------------------------------------------------------- hotel operations (rooms, housekeeping, front desk)
+
+export const room = pgTable(
+  "room",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    name: text("name").notNull(),
+    area: text("area").notNull().default(""),
+    roomType: text("room_type").notNull().default(""),
+    /** cleaning effort, for balancing housekeepers' work (a standard room is 10) */
+    credits: integer("credits").notNull().default(10),
+    hkStatus: text("hk_status", { enum: ["dirty", "cleaning", "clean", "inspected", "out_of_order"] }).notNull().default("inspected"),
+    occupied: boolean("occupied").notNull().default(false),
+    note: text("note").notNull().default(""),
+    active: boolean("active").notNull().default(true),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("room_name").on(t.venueId, t.name)],
+);
+
+/** A stay in a room (entered at the front desk, or later from the PMS). Guest names are cleared 90 days after check-out. */
+export const stay = pgTable(
+  "stay",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    roomId: uuid("room_id").notNull().references(() => room.id),
+    guestName: text("guest_name").notNull().default(""),
+    arrival: date("arrival", { mode: "string" }).notNull(),
+    departure: date("departure", { mode: "string" }).notNull(),
+    adults: integer("adults").notNull().default(2),
+    note: text("note").notNull().default(""),
+    status: text("status", { enum: ["booked", "in_house", "checked_out", "cancelled"] }).notNull().default("booked"),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    checkedOutAt: timestamp("checked_out_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("stay_venue_dates").on(t.venueId, t.arrival, t.departure)],
+);
+
+export const hkTask = pgTable(
+  "hk_task",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    roomId: uuid("room_id").notNull().references(() => room.id),
+    date: date("date", { mode: "string" }).notNull(),
+    kind: text("kind", { enum: ["departure", "stayover", "clean", "inspect"] }).notNull(),
+    credits: integer("credits").notNull(),
+    priority: integer("priority").notNull().default(2),
+    assignedTo: uuid("assigned_to"),
+    status: text("status", { enum: ["todo", "cleaning", "done", "inspected", "failed"] }).notNull().default("todo"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    inspectedBy: uuid("inspected_by"),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("hk_task_room_day").on(t.roomId, t.date, t.kind)],
+);
+
+export const guestRequest = pgTable(
+  "guest_request",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    roomId: uuid("room_id").notNull().references(() => room.id),
+    type: text("type").notNull(),
+    note: text("note").notNull().default(""),
+    status: text("status", { enum: ["open", "done"] }).notNull().default("open"),
+    createdBy: uuid("created_by"),
+    doneBy: uuid("done_by"),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("guest_request_venue").on(t.venueId, t.status)],
+);
+
+export const lostItem = pgTable(
+  "lost_item",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    description: text("description").notNull(),
+    foundWhere: text("found_where").notNull().default(""),
+    roomId: uuid("room_id"),
+    foundBy: uuid("found_by").notNull(),
+    status: text("status", { enum: ["stored", "returned", "disposed"] }).notNull().default("stored"),
+    outcome: text("outcome").notNull().default(""),
+    createdAt: createdAt(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (t) => [index("lost_item_venue").on(t.venueId, t.status)],
+);

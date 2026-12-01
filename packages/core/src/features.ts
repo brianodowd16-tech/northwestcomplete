@@ -22,6 +22,7 @@ export const FEATURES = {
   chat: { name: "Team chat", about: "Channels, direct messages, threads, photos and calls for staff" },
   functions: { name: "Functions", about: "Wedding and corporate function sheets, shared with the staff rostered on them" },
   spin: { name: "Daily spin", about: "Members get one free spin a day for 5 to 100 points (about 14 points a spin on average)" },
+  rooms: { name: "Rooms and housekeeping", about: "Hotels: front desk, room status, housekeeping plan and inspection, guest requests, lost property" },
   groups: { name: "Crews and leaderboards", about: "Group chat, bill splitting, leaderboards for guests" },
 } as const;
 export type Feature = keyof typeof FEATURES;
@@ -30,7 +31,7 @@ export const FEATURE_GROUPS: [string, Feature[]][] = [
   ["Money", ["books", "payroll", "spending"]],
   ["Menu & stock", ["stock"]],
   ["People", ["rota", "people", "chat"]],
-  ["Operations", ["functions", "safety", "maintenance", "knowhow", "controls"]],
+  ["Operations", ["rooms", "functions", "safety", "maintenance", "knowhow", "controls"]],
   ["Guests", ["spin", "experience", "events", "social", "songs", "parties", "groups"]],
 ];
 export const ALL_FEATURES = Object.keys(FEATURES) as Feature[];
