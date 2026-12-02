@@ -13,11 +13,11 @@ export async function POST(req: Request) {
     const b = (await req.json()) as Record<string, unknown>;
     if (b.action === "closeTab") {
       const m = b.method === "card" ? "card" : b.method === "room" ? "room" : "cash";
-      const r = await closeTab(venue, staff, String(b.tabId ?? ""), { method: m, tenderedCents: b.tenderedCents != null ? Number(b.tenderedCents) : null, roomNumber: b.roomNumber ? String(b.roomNumber) : null });
+      const r = await closeTab(venue, staff, String(b.tabId ?? ""), { method: m, tenderedCents: b.tenderedCents != null ? Number(b.tenderedCents) : null, roomNumber: b.roomNumber ? String(b.roomNumber) : null, drawer: b.drawer ? String(b.drawer) : null });
       return json(r);
     }
     if (b.action === "refund") {
-      await refundTillSale(venue, staff, String(b.orderId ?? ""));
+      await refundTillSale(venue, staff, String(b.orderId ?? ""), b.drawer ? String(b.drawer) : null);
       return json({ ok: true });
     }
     const r = await ringUpSale(venue, staff, {
@@ -32,6 +32,7 @@ export async function POST(req: Request) {
       tableNumber: b.tableNumber ? Number(b.tableNumber) : null,
       tenderedCents: b.tenderedCents != null ? Number(b.tenderedCents) : null,
       cardRef: b.cardRef ? String(b.cardRef) : null,
+      drawer: b.drawer ? String(b.drawer) : null,
     });
     if (r.order.provider === "room" && !r.repeat)
       after(() =>

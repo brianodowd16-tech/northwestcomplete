@@ -61,4 +61,34 @@ describe("day close", () => {
     await systemDb().insert(t.bankLine).values({ tenantId: mj.tenantId, venueId: mj.id, bankAccountId: acct.id, externalId: "l1", date, amountCents: 940, description: "LODGEMENT B2" });
     expect((await D.dayCloseView(mj, date)).banked).toMatchObject({ date, amountCents: 940 });
   });
+
+  it("tags sales by drawer and staff, tracks safe drops and refunds, and checks each drawer", async () => {
+    const d = "2026-01-15"; // a past day (today is closed above), sales are dated below
+    await D.setDrawers(mj, boss, ["Bar", "Restaurant"]);
+    await expect(D.setDrawers(mj, bar, ["X"])).rejects.toThrow(/manager/);
+    mj = await svc.venueBySlug("mj-oconnors");
+    expect(mj.drawers).toEqual(["Bar", "Restaurant"]);
+    await D.reopenDay(mj, boss, today(), "Add the restaurant drawer");
+    await expect(till.ringUpSale(mj, bar, { key: "dayclose-3", lines: [{ menuItemId: ids["Pint of stout"], qty: 1 }], method: "cash", tenderedCents: 1000, drawer: "Cellar" })).rejects.toThrow(/Bar, Restaurant/);
+    const s1 = await till.ringUpSale(mj, bar, { key: "dayclose-4", lines: [{ menuItemId: ids["Pint of stout"], qty: 1 }], method: "cash", tenderedCents: 1000, drawer: "restaurant" });
+    expect(s1.order).toMatchObject({ drawer: "Restaurant", staffId: bar.id });
+    const s2 = await till.ringUpSale(mj, boss, { key: "dayclose-5", lines: [{ menuItemId: ids["Pint of stout"], qty: 1 }], method: "cash", tenderedCents: 1000, drawer: "Restaurant" });
+    await till.refundTillSale(mj, boss, s2.order.id, "Restaurant");
+    await expect(D.recordCashEvent(mj, bar, { drawer: "Bar", kind: "paid_out", cents: 500 })).rejects.toThrow(/what the paid-out was for/);
+    await D.recordCashEvent(mj, bar, { drawer: "Bar", kind: "drop", cents: 5_000, note: "Bag 7" });
+    const v = await D.dayCloseView(mj, today());
+    const barLine = v.lines.find((l) => l.drawer === "Bar")!, rest = v.lines.find((l) => l.drawer === "Restaurant")!;
+    expect(barLine).toMatchObject({ dropsCents: 5_000, expectedCents: 10_940 - 5_000, countedCents: 10_940, varianceCents: 5_000 });
+    expect(rest).toMatchObject({ salesCents: 1_240, refundsCents: 620, expectedCents: 620, countedCents: null });
+    expect(v.checks.find((c) => c.key === "cash")).toMatchObject({ status: "block", detail: expect.stringContaining("Restaurant not counted") });
+    expect(v.people.find((p) => p.name === "Ciara Bar")).toMatchObject({ cashCents: 1_240 + 620, dropsCents: 5_000 });
+    expect(v.people.find((p) => p.name !== "Ciara Bar")).toMatchObject({ cashCents: 620, refundCents: 620 });
+    // recount the bar after the drop, count the restaurant, and the lodgement includes the safe drop
+    await D.recordCashEvent(mj, bar, { drawer: "Bar", kind: "paid_out", cents: 300, note: "Milk" }); // recorded live now
+    await D.countDrawer(mj, bar, today(), { drawer: "Bar", floatCents: 10_000, countedCents: 5_940 });
+    await D.countDrawer(mj, bar, today(), { drawer: "Restaurant", floatCents: 0, countedCents: 620 });
+    const c = await D.closeDay(mj, boss, today(), { terminalCents: 620, nextFloatCents: 10_000, bagRef: "B3" });
+    expect(c.lodgementCents).toBe(5_940 + 620 + 5_000 - 10_000);
+    void d;
+  });
 });

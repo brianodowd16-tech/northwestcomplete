@@ -1,4 +1,4 @@
-import { CartError, discountLines, localDate, priceCart, stationOpen, zonedToUtc } from "@round/core";
+import { CartError, discountLines, localDate, pickDrawer, priceCart, stationOpen, zonedToUtc } from "@round/core";
 import { and, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import { publish, topics, withTenant } from "./index";
 import { depleteForOrder, restockForOrder } from "./inventory";
@@ -15,13 +15,15 @@ export const TILL_REFUND_MINUTES = 15;
 export async function ringUpSale(
   venue: Venue,
   staff: Staff,
-  input: { key: string; lines: { menuItemId: string; qty: number }[]; method: TillMethod; tableNumber?: number | null; tenderedCents?: number | null; cardRef?: string | null; roomNumber?: string | null; discountCents?: number; discountReason?: string | null; tabId?: string | null; tabName?: string | null },
+  input: { key: string; lines: { menuItemId: string; qty: number }[]; method: TillMethod; tableNumber?: number | null; tenderedCents?: number | null; cardRef?: string | null; roomNumber?: string | null; discountCents?: number; discountReason?: string | null; tabId?: string | null; tabName?: string | null; drawer?: string | null },
 ) {
   if (staff.venueId !== venue.id) throw new Forbidden("Not your venue");
   if (!["cash", "card", "room", "tab"].includes(input.method)) throw new CartError("Choose cash, card, room or tab");
   const room = input.method === "room" ? String(input.roomNumber ?? "").trim().slice(0, 12) : null;
   if (input.method === "room" && (venue.kind !== "hotel" || !/^[A-Za-z0-9-]{1,12}$/.test(room ?? ""))) throw new CartError(venue.kind === "hotel" ? "Enter the room number" : "Room charges are for hotels");
   if (!/^[A-Za-z0-9-]{8,64}$/.test(input.key ?? "")) throw new CartError("Missing sale key");
+  // Cash and card go through a drawer (each till device is set to one); with a single drawer it's that one.
+  const drawer = input.method === "cash" || input.method === "card" ? (input.drawer ? pickDrawer(input.drawer, venue.drawers) : venue.drawers.length === 1 ? venue.drawers[0] : null) : null;
   return withTenant(venue.tenantId, async (tx) => {
     const idem = `till:${input.key}`;
     const [dup] = await tx.select().from(t.orders).where(eq(t.orders.idempotencyKey, idem));
@@ -75,6 +77,7 @@ export async function ringUpSale(
         tenantId: venue.tenantId,
         venueId: venue.id,
         channel: "counter",
+        drawer,
         tableId: null,
         tableNumber: food ? table : null,
         customerId: null,
@@ -120,16 +123,16 @@ export async function ringUpSale(
 }
 
 /** Refund a till sale (cash from the drawer, or card on the terminal). Staff within 15 minutes; managers any time. */
-export async function refundTillSale(venue: Venue, staff: Staff, orderId: string) {
+export async function refundTillSale(venue: Venue, staff: Staff, orderId: string, drawer?: string | null) {
   await withTenant(venue.tenantId, async (tx) => {
     const [o] = await tx.select().from(t.orders).where(and(eq(t.orders.id, orderId), eq(t.orders.venueId, venue.id)));
     if (!o || o.channel !== "counter" || (o.status !== "paid" && o.status !== "open")) throw new CartError("This sale can't be refunded");
     if (staff.role !== "admin" && Date.now() - (o.paidAt ?? o.createdAt).getTime() > TILL_REFUND_MINUTES * 60_000) throw new Forbidden("Ask a manager to refund sales older than 15 minutes");
     if (o.status === "open") await tx.update(t.orders).set({ status: "cancelled" }).where(eq(t.orders.id, o.id)); // not paid yet: just void it
-    else await tx.update(t.orders).set({ status: "refunded", refundedCents: o.amountPaidCents, refundedAt: new Date() }).where(eq(t.orders.id, o.id));
+    else await tx.update(t.orders).set({ status: "refunded", refundedCents: o.amountPaidCents, refundedAt: new Date(), refundDrawer: drawer ? pickDrawer(drawer, venue.drawers) : o.drawer }).where(eq(t.orders.id, o.id));
     await tx.update(t.docket).set({ status: "done", doneAt: new Date() }).where(eq(t.docket.orderId, o.id));
     await restockForOrder(tx, venue.tenantId, venue.id, o.id);
-    await tx.insert(t.auditLog).values({ tenantId: venue.tenantId, actor: `staff:${staff.id}`, action: "till_refund", entity: `order:${o.id}`, detail: { amountCents: o.amountPaidCents, method: o.provider } });
+    await tx.insert(t.auditLog).values({ tenantId: venue.tenantId, actor: `staff:${staff.id}`, action: "till_refund", entity: `order:${o.id}`, detail: { amountCents: o.amountPaidCents, method: o.provider, drawer: drawer ?? o.drawer } });
     await publish(tx, topics.venue(venue.id), { kind: "dockets" });
   });
 }
@@ -153,11 +156,11 @@ export async function dayReport(venue: Venue, date: string) {
     const till = os.filter((o) => o.channel === "counter"), app = os.filter((o) => o.channel !== "counter");
     const kept = (o: (typeof os)[number]) => o.status === "paid";
     const sum = (xs: typeof os, f: (o: (typeof os)[number]) => number) => xs.reduce((s, o) => s + f(o), 0);
-    const byStaff = new Map<string, { name: string; sales: number; cents: number }>();
+    const byStaff = new Map<string, { id: string; name: string; sales: number; cents: number; cashCents: number; cardCents: number }>();
     for (const o of till.filter(kept)) {
       const k = o.staffId ?? "";
-      const cur = byStaff.get(k) ?? { name: staff.get(k) ?? "Unknown", sales: 0, cents: 0 };
-      byStaff.set(k, { ...cur, sales: cur.sales + 1, cents: cur.cents + o.amountPaidCents });
+      const cur = byStaff.get(k) ?? { id: k, name: staff.get(k) ?? "Unknown", sales: 0, cents: 0, cashCents: 0, cardCents: 0 };
+      byStaff.set(k, { ...cur, sales: cur.sales + 1, cents: cur.cents + o.amountPaidCents, cashCents: cur.cashCents + (o.provider === "cash" ? o.amountPaidCents : 0), cardCents: cur.cardCents + (o.provider === "mypos_terminal" ? o.amountPaidCents : 0) });
     }
     const items = new Map<string, { qty: number; cents: number }>();
     for (const l of lines.filter((l) => till.find((o) => o.id === l.orderId && kept(o)))) {
@@ -197,7 +200,7 @@ export async function openTabs(venue: Venue) {
 }
 
 /** Settles a tab: every open round on it is paid at once by cash, card or room. */
-export async function closeTab(venue: Venue, staff: Staff, tabId: string, input: { method: "cash" | "card" | "room"; tenderedCents?: number | null; roomNumber?: string | null }) {
+export async function closeTab(venue: Venue, staff: Staff, tabId: string, input: { method: "cash" | "card" | "room"; tenderedCents?: number | null; roomNumber?: string | null; drawer?: string | null }) {
   if (staff.venueId !== venue.id) throw new Forbidden("Not your venue");
   return withTenant(venue.tenantId, async (tx) => {
     const [tb] = await tx.select().from(t.tab).where(and(eq(t.tab.id, tabId), eq(t.tab.venueId, venue.id), isNull(t.tab.closedAt))).for("update");
@@ -208,7 +211,9 @@ export async function closeTab(venue: Venue, staff: Staff, tabId: string, input:
     const room = input.method === "room" ? String(input.roomNumber ?? "").trim() : null;
     if (input.method === "room" && (venue.kind !== "hotel" || !/^[A-Za-z0-9-]{1,12}$/.test(room ?? ""))) throw new CartError("Enter the room number");
     const provider = input.method === "cash" ? "cash" : input.method === "room" ? "room" : "mypos_terminal";
-    if (os.length) await tx.update(t.orders).set({ status: "paid", paidAt: new Date(), provider, roomNumber: room }).where(inArray(t.orders.id, os.map((o) => o.id)));
+    const drawer = input.method === "room" ? null : input.drawer ? pickDrawer(input.drawer, venue.drawers) : venue.drawers.length === 1 ? venue.drawers[0] : null;
+    // Whoever settles the tab takes the money, so the rounds count to them and their drawer.
+    if (os.length) await tx.update(t.orders).set({ status: "paid", paidAt: new Date(), provider, roomNumber: room, drawer, staffId: staff.id }).where(inArray(t.orders.id, os.map((o) => o.id)));
     await tx.update(t.tab).set({ closedAt: new Date(), method: input.method }).where(eq(t.tab.id, tb.id));
     return { totalCents: total, changeCents: input.method === "cash" && input.tenderedCents ? input.tenderedCents - total : 0, rounds: os.length };
   });
@@ -219,7 +224,7 @@ export async function closeTab(venue: Venue, staff: Staff, tabId: string, input:
 /** End of night, one drawer: kept for older callers. The day close counts each drawer with countDrawer. */
 export async function recordCashUp(venue: Venue, staff: Staff, date: string, input: { floatCents: number; countedCents: number; note?: string }) {
   const { countDrawer } = await import("./dayclose");
-  return countDrawer(venue, staff, date, { drawer: "Main", floatCents: input.floatCents, countedCents: input.countedCents, note: input.note });
+  return countDrawer(venue, staff, date, { drawer: venue.drawers[0], floatCents: input.floatCents, countedCents: input.countedCents, note: input.note });
 }
 
 export async function cashUps(venue: Venue, date: string) {

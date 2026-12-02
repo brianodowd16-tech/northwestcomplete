@@ -55,8 +55,49 @@ function writeQueue(q: string[]) {
   try { localStorage.setItem(QUEUE, JSON.stringify(q)); } catch { /* storage full or blocked */ }
 }
 
-export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [] }: { cats: Cat[]; recent: Sale[]; canRefundAll: boolean; hotel?: boolean; tabs?: TabView[] }) {
+const DRAWER_KEY = "complete-till-drawer";
+
+/** This till's drawer (set once per device) and cash in or out of it during the day: paid-outs, safe drops, pay-ins. */
+function DrawerBar({ drawers, drawer, setDrawer }: { drawers: string[]; drawer: string; setDrawer: (d: string) => void }) {
+  const [move, setMove] = useState<null | "paid_out" | "drop" | "pay_in">(null);
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  async function save() {
+    const res = await fetch("/api/staff/close", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "cash", drawer, kind: move, amount, note }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return toast(d.error ?? "Couldn't record that", { kind: "err" });
+    toast(d.message, { kind: "ok" });
+    setMove(null); setAmount(""); setNote("");
+  }
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <div className="row wrap" style={{ gap: 6, justifyContent: "flex-start", alignItems: "center" }}>
+        <span className="small muted">Drawer</span>
+        {drawers.length > 1 ? (
+          <select value={drawer} onChange={(e) => { setDrawer(e.target.value); try { localStorage.setItem(DRAWER_KEY, e.target.value); } catch { /* private mode */ } }} aria-label="This till's drawer" style={{ width: "auto" }}>
+            {!drawer && <option value="">Choose…</option>}
+            {drawers.map((d) => <option key={d}>{d}</option>)}
+          </select>
+        ) : <b className="small">{drawer}</b>}
+        {(["paid_out", "drop", "pay_in"] as const).map((k) => <button key={k} className={`btn sm ${move === k ? "" : "ghost"}`} disabled={!drawer} onClick={() => setMove(move === k ? null : k)}>{k === "paid_out" ? "Paid out" : k === "drop" ? "Safe drop" : "Pay in"}</button>)}
+      </div>
+      {move && (
+        <div className="row wrap" style={{ gap: 6, justifyContent: "flex-start" }}>
+          <input inputMode="decimal" placeholder="€" value={amount} onChange={(e) => setAmount(e.target.value)} style={{ width: 90 }} aria-label="Amount" />
+          <input placeholder={move === "paid_out" ? "What for (keep the receipt)" : move === "drop" ? "Bag or note (optional)" : "Why (e.g. change from the safe)"} value={note} onChange={(e) => setNote(e.target.value)} style={{ flex: 1, minWidth: 160 }} aria-label="Note" />
+          <button className="btn sm" onClick={save} disabled={!amount}>Record</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [], drawers = ["Bar"] }: { cats: Cat[]; recent: Sale[]; canRefundAll: boolean; hotel?: boolean; tabs?: TabView[]; drawers?: string[] }) {
   const router = useRouter();
+  const [drawer, setDrawer] = useState(drawers.length === 1 ? drawers[0] : "");
+  useEffect(() => {
+    try { const d = localStorage.getItem(DRAWER_KEY); if (d && drawers.includes(d)) setDrawer(d); } catch { /* private mode */ }
+  }, [drawers]);
   const [cat, setCat] = useState(cats[0]?.id);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [table, setTable] = useState("");
@@ -120,8 +161,9 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [] }: {
   };
 
   async function complete(method: "cash" | "card" | "room" | "tab", extra: { tenderedCents?: number; cardRef?: string; roomNumber?: string; tabId?: string; tabName?: string }) {
+    if ((method === "cash" || method === "card") && !drawer) return toast("Choose this till's drawer first (top of the screen)", { kind: "err" });
     setBusy(true);
-    const body = JSON.stringify({ key, method, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty })), tableNumber: food ? Number(table) : null, discountCents, discountReason: discount?.reason, ...extra });
+    const body = JSON.stringify({ key, method, drawer, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty })), tableNumber: food ? Number(table) : null, discountCents, discountReason: discount?.reason, ...extra });
     // No connection: cash and card-terminal sales are kept on this device and sent when it's back (each sale has its own key, so it's only ever recorded once).
     const offlineOk = method === "cash" || method === "card";
     if (offlineOk && typeof navigator !== "undefined" && !navigator.onLine) {
@@ -174,6 +216,7 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [] }: {
   return (
     <div className="till">
       <section className="stack" style={{ gap: 10, minWidth: 0 }}>
+        <DrawerBar drawers={drawers} drawer={drawer} setDrawer={setDrawer} />
         {pending > 0 && <div className="notice" role="status">{pending} sale{pending === 1 ? "" : "s"} saved offline: sending when the connection&apos;s back. Keep this screen open.</div>}
         <nav className="subtabs" aria-label="Menu sections">
           {cats.map((c) => (
@@ -220,7 +263,7 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [] }: {
                         if (m === "room" && !roomNumber) return;
                         if (m === "card" && !confirm(`Take ${eur(closing.totalCents)} on the myPOS terminal. Approved?`)) return;
                         setBusy(true);
-                        const res = await fetch("/api/staff/till", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "closeTab", tabId: closing.id, method: m, roomNumber }) });
+                        const res = await fetch("/api/staff/till", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "closeTab", tabId: closing.id, method: m, roomNumber, drawer }) });
                         const d = await res.json();
                         setBusy(false);
                         if (!res.ok) return toast(d.error, { kind: "err" });
@@ -260,7 +303,7 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [] }: {
                           className="btn sm ghost"
                           onClick={async () => {
                             if (!confirm(`Refund sale #${s.number} (${eur(s.amountPaidCents)})?${s.provider === "cash" ? " Give the cash back from the drawer." : " Refund the card on the myPOS terminal too."}`)) return;
-                            const res = await fetch("/api/staff/till", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "refund", orderId: s.id }) });
+                            const res = await fetch("/api/staff/till", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "refund", orderId: s.id, drawer }) });
                             const d = await res.json();
                             if (!res.ok) return toast(d.error, { kind: "err" });
                             toast(`Sale #${s.number} refunded`, { kind: "ok" });

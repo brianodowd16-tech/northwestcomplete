@@ -1,5 +1,5 @@
 import { DENOMS, parseEuro } from "@round/core";
-import { closeDay, countDrawer, reopenDay } from "@round/db/dayclose";
+import { closeDay, countDrawer, recordCashEvent, reopenDay, setDrawers } from "@round/db/dayclose";
 import { venueById } from "@round/db/services";
 import { currentStaff, errorJson, json } from "@/lib/server";
 
@@ -22,6 +22,15 @@ export async function POST(req: Request) {
       case "close": {
         const r = await closeDay(venue, staff, date, { terminalCents: s("terminal") ? parseEuro(s("terminal")) : null, nextFloatCents: money("nextFloat"), bagRef: s("bagRef"), cashReason: s("cashReason"), cardReason: s("cardReason"), note: s("note") });
         return json({ message: `Day closed. Lodge €${(r.lodgementCents / 100).toFixed(2)}${r.bagRef ? ` (bag ${r.bagRef})` : ""}` });
+      }
+      case "cash": {
+        const kind = s("kind") === "drop" ? "drop" : s("kind") === "pay_in" ? "pay_in" : "paid_out";
+        const r = await recordCashEvent(venue, staff, { drawer: s("drawer"), kind, cents: money("amount"), note: s("note") });
+        return json({ message: `${kind === "drop" ? "Safe drop" : kind === "pay_in" ? "Pay in" : "Paid out"} of €${(r.cents / 100).toFixed(2)} recorded on ${r.drawer}` });
+      }
+      case "drawers": {
+        const list = await setDrawers(venue, staff, s("list").split(","));
+        return json({ message: `Drawers: ${list.join(", ")}` });
       }
       case "reopen":
         await reopenDay(venue, staff, date, s("reason"));

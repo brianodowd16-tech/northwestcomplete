@@ -57,36 +57,56 @@ export async function DayCloseView({ venue, staff, date, base, office }: { venue
       <div className="kpis">
         <div className="kpi"><span className="label">Cash expected</span><b className="num">{eur(v.expectedCashCents)}</b></div>
         <div className="kpi"><span className="label">Cash counted</span><b className="num">{eur(v.facts.cash.countedCents)}</b></div>
+        {(v.facts.cash.dropsCents ?? 0) > 0 && <div className="kpi"><span className="label">In the safe</span><b className="num">{eur(v.facts.cash.dropsCents ?? 0)}</b></div>}
         <div className="kpi"><span className="label">Card on terminal</span><b className="num">{eur(r.till.cardCents)}</b></div>
         <div className="kpi"><span className="label">App (online)</span><b className="num">{eur(r.app.paidCents)}</b></div>
       </div>
 
       <section className="panel stack">
-        <h3>Drawers ({v.drawers.length})</h3>
-        {v.drawers.length > 0 && <table><tbody>{v.drawers.map(({ c, by }) => <tr key={c.id}><td><b>{c.drawer}</b><div className="muted small">{by ?? "—"} · float {eur(c.floatCents)}{c.paidOutCents ? ` · paid out ${eur(c.paidOutCents)} (${c.paidOutNote})` : ""}</div></td><td className="r num">{eur(c.countedCents)}</td></tr>)}</tbody></table>}
+        <h3>Drawers</h3>
+        {v.lines.length === 0 ? <div className="muted small">No cash yet today.</div> : (
+          <div style={{ overflowX: "auto" }}><table><thead><tr><th>Drawer</th><th className="r">Float</th><th className="r">Cash sales</th><th className="r">Out</th><th className="r">Expected</th><th className="r">Counted</th><th className="r">Difference</th></tr></thead><tbody>
+            {v.lines.map((l) => (
+              <tr key={l.drawer}><td><b>{l.drawer}</b></td><td className="r num">{eur(l.floatCents)}</td><td className="r num">{eur(l.salesCents - l.refundsCents)}</td>
+                <td className="r num" title="Paid-outs and safe drops, less pay-ins">{eur(l.paidOutCents + l.dropsCents - l.payInCents)}</td><td className="r num">{eur(l.expectedCents)}</td>
+                <td className="r num">{l.countedCents == null ? "—" : eur(l.countedCents)}</td>
+                <td className="r">{l.varianceCents == null ? <span className="chip warn">Count it</span> : Math.abs(l.varianceCents) <= TOLERANCE_CENTS ? <span className="chip ok">{l.varianceCents ? eur(l.varianceCents) : "✓"}</span> : <span className="chip bad">{eur(l.varianceCents)}</span>}</td></tr>
+            ))}
+          </tbody></table></div>
+        )}
+        {v.events.length > 0 && (
+          <details><summary className="small">Cash in and out today ({v.events.length})</summary>
+            <table><tbody>{v.events.map(({ e, by }) => <tr key={e.id}><td className="small num">{e.createdAt.toLocaleTimeString("en-IE", { hour: "2-digit", minute: "2-digit", timeZone: venue.timezone })}</td><td>{e.kind === "drop" ? "Safe drop" : e.kind === "pay_in" ? "Pay in" : "Paid out"} · {e.drawer}{e.note ? <div className="muted small">{e.note}</div> : null}</td><td className="small">{by}</td><td className="r num">{e.kind === "pay_in" ? "+" : "−"}{eur(e.cents)}</td></tr>)}</tbody></table>
+          </details>
+        )}
         {!v.closed && (
           <details open={v.drawers.length === 0}>
             <summary><b>{v.drawers.length ? "Count another drawer or recount" : "Count a drawer"}</b></summary>
             <ActionForm endpoint="/api/staff/close" action="count" reset okText="Counted" className="stack">
               <input type="hidden" name="date" value={date} />
               <div className="two">
-                <label className="field">Drawer<input name="drawer" list="drawers" defaultValue={v.drawers[0]?.c.drawer ?? "Bar"} /></label>
+                <label className="field">Drawer<select name="drawer" defaultValue={v.lines.find((l) => l.countedCents == null && venue.drawers.includes(l.drawer))?.drawer ?? venue.drawers[0]}>{venue.drawers.map((d) => <option key={d}>{d}</option>)}</select></label>
                 <label className="field">Float it started with (€)<input name="float" inputMode="decimal" defaultValue="150.00" /></label>
               </div>
-              <datalist id="drawers"><option value="Bar" /><option value="Restaurant" /><option value="Reception" /><option value="Spa" /><option value="Shop" /></datalist>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(104px, 1fr))", gap: 6 }}>
                 {DENOMS.map((d) => <label key={d} className="field small">{denomLabel(d)}<input name={`d${d}`} inputMode="numeric" placeholder="0" /></label>)}
               </div>
-              <div className="two">
-                <label className="field">Paid out of the drawer (€)<input name="paidOut" inputMode="decimal" placeholder="0.00" /></label>
-                <label className="field">What for<input name="paidOutNote" placeholder="e.g. milk from the shop (receipt in the drawer)" /></label>
-              </div>
               <button className="btn">Save count</button>
-              <span className="muted small">Count notes and coins; Complete adds them up. Recounting a drawer replaces its count.</span>
+              <span className="muted small">Count notes and coins; Complete adds them up. Paid-outs and safe drops are recorded on the Till as they happen.</span>
             </ActionForm>
           </details>
         )}
       </section>
+
+      {v.people.length > 0 && (
+        <section className="panel stack">
+          <h3>By staff</h3>
+          <div style={{ overflowX: "auto" }}><table><thead><tr><th>Who</th><th className="r">Cash</th><th className="r">Card</th><th className="r">Refunds</th><th className="r">Paid out</th><th className="r">Safe drops</th></tr></thead><tbody>
+            {v.people.map((p) => <tr key={p.name}><td>{p.name}</td><td className="r num">{eur(p.cashCents)}</td><td className="r num">{eur(p.cardCents)}</td><td className="r num">{p.refundCents ? `−${eur(p.refundCents)}` : "—"}</td><td className="r num">{p.paidOutCents ? eur(p.paidOutCents) : "—"}</td><td className="r num">{p.dropsCents ? eur(p.dropsCents) : "—"}</td></tr>)}
+          </tbody></table></div>
+          <span className="muted small">A tab counts to whoever settled it. Every sale, refund and cash movement keeps its drawer and staff member.</span>
+        </section>
+      )}
 
       {manager && !v.closed && (
         <ActionForm endpoint="/api/staff/close" action="close" className="panel stack" okText="Closed">
@@ -101,7 +121,7 @@ export async function DayCloseView({ venue, staff, date, base, office }: { venue
           {card?.status !== "ok" && <label className="field">Card difference: why?<input name="cardReason" placeholder="e.g. a sale keyed twice on the terminal, refunded" /></label>}
           <label className="field">Note for the books (optional)<input name="note" /></label>
           <button className="btn">Close the day</button>
-          <span className="muted small">Lodgement = cash counted less the float you keep. When the bank feed shows it, it&apos;s ticked here.</span>
+          <span className="muted small">Lodgement = cash counted plus safe drops, less the float you keep. When the bank feed shows it, it&apos;s ticked here.</span>
         </ActionForm>
       )}
       {!manager && !v.closed && <div className="notice">A manager enters the card terminal total and signs the day off.</div>}
@@ -139,8 +159,16 @@ export async function DayCloseView({ venue, staff, date, base, office }: { venue
           <tr><td>VAT 9% / 23% (till)</td><td className="r num">{eur(r.till.vat9Cents)} / {eur(r.till.vat23Cents)}</td></tr>
           {v.spa.bookings > 0 && <tr><td>Spa bookings ({v.spa.bookings}, paid to Trybe)</td><td className="r num">{eur(v.spa.cents)}</td></tr>}
         </tbody></table>
-        {r.byStaff.length > 0 && <><h3>By staff</h3><table><tbody>{r.byStaff.map((x) => <tr key={x.name}><td>{x.name}</td><td className="r num">{x.sales}</td><td className="r num">{eur(x.cents)}</td></tr>)}</tbody></table></>}
       </details>
+
+      {office && manager && (
+        <ActionForm endpoint="/api/staff/close" action="drawers" className="panel stack" okText="Saved">
+          <h3>Drawers</h3>
+          <input name="list" defaultValue={venue.drawers.join(", ")} placeholder="Bar, Restaurant, Reception" />
+          <span className="muted small">One per cash drawer, separated by commas. Each till device picks its drawer once.</span>
+          <button className="btn sm ghost" style={{ alignSelf: "flex-start" }}>Save drawers</button>
+        </ActionForm>
+      )}
 
       {history && (
         <section className="panel stack">

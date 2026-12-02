@@ -86,6 +86,8 @@ export const venue = pgTable("venue", {
   labourTargetPct: integer("labour_target_pct").notNull().default(30),
   /** where staff and guests gather when the fire alarm sounds (shown with the fire action steps) */
   fireAssembly: text("fire_assembly").notNull().default(""),
+  /** the venue's cash drawers, chosen on each till device (e.g. Bar, Restaurant, Reception) */
+  drawers: jsonb("drawers").$type<string[]>().notNull().default(["Bar"]),
   /** The venue's Fantasy Premier League mini-league invite code; guests join via /v/{slug}/fpl. */
   fplCode: text("fpl_code"),
   fplClicks: integer("fpl_clicks").notNull().default(0),
@@ -255,6 +257,9 @@ export const loyaltyLedger = pgTable(
 export const orders = pgTable(
   "orders",
   {
+    /** the till drawer the sale's cash or card went through (set per till device), and the one a refund came out of */
+    drawer: text("drawer"),
+    refundDrawer: text("refund_drawer"),
     id: id(),
     tenantId: tenantId(),
     venueId: uuid("venue_id").notNull().references(() => venue.id),
@@ -712,6 +717,25 @@ export const cashUp = pgTable("cash_up", {
   denoms: jsonb("denoms").$type<Record<string, number>>(),
   createdAt: createdAt(),
 });
+
+/** Cash moved in or out of a drawer during the day, live from the till: who, how much and why. */
+export const cashEvent = pgTable(
+  "cash_event",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    businessDate: date("business_date", { mode: "string" }).notNull(),
+    drawer: text("drawer").notNull(),
+    /** paid_out: small purchase from the drawer; drop: cash taken to the safe; pay_in: change or float added */
+    kind: text("kind", { enum: ["paid_out", "drop", "pay_in"] }).notNull(),
+    cents: integer("cents").notNull(),
+    note: text("note").notNull().default(""),
+    staffId: uuid("staff_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("cash_event_day").on(t.venueId, t.businessDate)],
+);
 
 /** A unit's trading day signed off by a manager: a snapshot of the checks, variances and the lodgement. */
 export const dayClose = pgTable(

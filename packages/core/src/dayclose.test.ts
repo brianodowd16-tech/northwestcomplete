@@ -49,3 +49,39 @@ describe("day close", () => {
     expect(closeAlerts("mj", { date: "2026-12-01", hadSales: false, closed: false }, 13)).toEqual([]);
   });
 });
+
+import { cleanDrawers, drawerLines, pickDrawer } from "./dayclose";
+describe("drawers", () => {
+  it("picks and cleans drawer names", () => {
+    expect(pickDrawer(" bar ", ["Bar", "Reception"])).toBe("Bar");
+    expect(() => pickDrawer("Safe", ["Bar"])).toThrow(/Bar/);
+    expect(cleanDrawers(["Bar", " bar", "Reception", ""])).toEqual(["Bar", "Reception"]);
+    expect(() => cleanDrawers([" "])).toThrow();
+  });
+  it("works out each drawer's expected cash and variance, and flags the one that's out", () => {
+    const lines = drawerLines({
+      drawers: ["Bar", "Reception"],
+      sales: [{ drawer: "Bar", cents: 30_000 }, { drawer: "Reception", cents: 5_000 }, { drawer: null, cents: 1_000 }],
+      refunds: [{ drawer: "Bar", cents: 500 }],
+      events: [{ drawer: "Bar", kind: "drop", cents: 20_000 }, { drawer: "Bar", kind: "paid_out", cents: 300 }, { drawer: "Reception", kind: "pay_in", cents: 2_000 }],
+      counts: [{ drawer: "Bar", floatCents: 15_000, countedCents: 24_200 }, { drawer: "Reception", floatCents: 10_000, countedCents: 17_000 }],
+    });
+    expect(lines.map((l) => [l.drawer, l.expectedCents, l.varianceCents])).toEqual([["Bar", 24_200, 0], ["Reception", 17_000, 0], ["Not tagged", 1_000, null]]);
+    const f = base();
+    f.cash.lines = lines;
+    expect(closeChecks(f).find((c) => c.key === "cash")).toMatchObject({ status: "block", detail: expect.stringContaining("Not tagged not counted") });
+    f.cash.lines = lines.slice(0, 2).map((l, i) => (i ? { ...l, countedCents: 16_000, varianceCents: -1_000 } : l));
+    expect(closeChecks(f).find((c) => c.key === "cash")!.detail).toMatch(/Reception short €10.00: give a reason/);
+    f.reasons.cash = "Change given wrong, logged";
+    expect(closeChecks(f).find((c) => c.key === "cash")!.status).toBe("warn");
+  });
+  it("puts untagged sales on the only drawer", () => {
+    const l = drawerLines({ drawers: ["Bar"], sales: [{ drawer: null, cents: 900 }], refunds: [], events: [], counts: [{ drawer: "Bar", floatCents: 0, countedCents: 900 }] });
+    expect(l).toEqual([expect.objectContaining({ drawer: "Bar", expectedCents: 900, varianceCents: 0 })]);
+  });
+  it("needs a count for a drawer that only had a safe drop", () => {
+    const f = base();
+    f.cash.lines = drawerLines({ drawers: ["Bar", "Spa"], sales: [], refunds: [], events: [{ drawer: "Spa", kind: "drop", cents: 2_000 }], counts: [] });
+    expect(closeChecks(f).find((c) => c.key === "cash")).toMatchObject({ status: "block", detail: expect.stringContaining("Spa not counted") });
+  });
+});

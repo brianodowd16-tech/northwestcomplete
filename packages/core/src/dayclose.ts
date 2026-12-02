@@ -25,7 +25,7 @@ export function countCash(count: Record<string, number | string | undefined>) {
 }
 
 export interface CloseFacts {
-  cash: { floatCents: number; salesCents: number; refundsCents: number; paidOutCents: number; countedCents: number; drawers: number };
+  cash: { floatCents: number; salesCents: number; refundsCents: number; paidOutCents: number; countedCents: number; drawers: number; dropsCents?: number; payInCents?: number; lines?: DrawerLine[] };
   /** till card sales Complete recorded, what the terminal (or myPOS's own report) says, null if not entered */
   card: { completeCents: number; terminalCents: number | null; fromReport: boolean };
   app: { orders: number; paidCents: number; tipsCents: number; providerCheck: "match" | "mismatch" | "not_checked" };
@@ -41,15 +41,66 @@ export interface CloseCheck { key: string; label: string; status: CheckStatus; d
 const eur = (c: number) => `${c < 0 ? "−" : ""}€${(Math.abs(c) / 100).toFixed(2)}`;
 const explained = (r?: string | null) => (r ?? "").trim().length >= 3;
 
-/** Expected cash in the drawers: floats plus cash taken, less cash refunds and paid-outs. */
-export const expectedCash = (c: CloseFacts["cash"]) => c.floatCents + c.salesCents - c.refundsCents - c.paidOutCents;
+/** Expected cash in the drawers: floats plus cash taken and paid in, less cash refunds, paid-outs and safe drops. */
+export const expectedCash = (c: CloseFacts["cash"]) => c.floatCents + c.salesCents + (c.payInCents ?? 0) - c.refundsCents - c.paidOutCents - (c.dropsCents ?? 0);
+
+export interface DrawerLine { drawer: string; floatCents: number; salesCents: number; refundsCents: number; paidOutCents: number; dropsCents: number; payInCents: number; expectedCents: number; countedCents: number | null; varianceCents: number | null }
+
+/** The drawer a till device uses must be one of the venue's drawers. */
+export function pickDrawer(name: unknown, drawers: string[]) {
+  const n = String(name ?? "").trim();
+  const hit = drawers.find((d) => d.toLowerCase() === n.toLowerCase());
+  if (!hit) throw new DayCloseError(drawers.length ? `Choose this till's drawer: ${drawers.join(", ")}` : "Add a drawer first (Books › Day close)");
+  return hit;
+}
+
+/** Cleans a manager's list of drawers: 1 to 12 short, unique names. */
+export function cleanDrawers(list: string[]) {
+  const out: string[] = [];
+  for (const x of list.map((v) => v.trim().slice(0, 30)).filter(Boolean)) if (!out.some((o) => o.toLowerCase() === x.toLowerCase())) out.push(x);
+  if (!out.length) throw new DayCloseError("Keep at least one drawer");
+  if (out.length > 12) throw new DayCloseError("Up to 12 drawers");
+  return out;
+}
+
+/**
+ * Each drawer's day: float (from its count) + cash sales + pay-ins − cash refunds − paid-outs − safe drops,
+ * against what was counted. Sales from before drawers were tagged go to the only drawer if there's one,
+ * otherwise to "Not tagged" so they still count in the total.
+ */
+export function drawerLines(input: {
+  drawers: string[];
+  sales: { drawer: string | null; cents: number }[];
+  refunds: { drawer: string | null; cents: number }[];
+  events: { drawer: string; kind: "paid_out" | "drop" | "pay_in"; cents: number }[];
+  counts: { drawer: string; floatCents: number; countedCents: number; paidOutCents?: number }[];
+}): DrawerLine[] {
+  const single = input.drawers.length === 1 ? input.drawers[0] : null;
+  const key = (d: string | null) => (d && input.drawers.includes(d) ? d : d || single || "Not tagged");
+  const names = [...new Set([...input.drawers, ...input.counts.map((c) => c.drawer), ...input.events.map((e) => e.drawer), ...input.sales.map((x) => key(x.drawer)), ...input.refunds.map((x) => key(x.drawer))])];
+  return names.map((drawer) => {
+    const count = input.counts.find((c) => c.drawer === drawer);
+    const sum = (xs: { drawer: string | null; cents: number }[]) => xs.filter((x) => key(x.drawer) === drawer).reduce((s, x) => s + x.cents, 0);
+    const ev = (k: "paid_out" | "drop" | "pay_in") => input.events.filter((e) => e.drawer === drawer && e.kind === k).reduce((s, e) => s + e.cents, 0);
+    const line = { drawer, floatCents: count?.floatCents ?? 0, salesCents: sum(input.sales), refundsCents: sum(input.refunds), paidOutCents: ev("paid_out") + (count?.paidOutCents ?? 0), dropsCents: ev("drop"), payInCents: ev("pay_in") };
+    const expectedCents = line.floatCents + line.salesCents + line.payInCents - line.refundsCents - line.paidOutCents - line.dropsCents;
+    return { ...line, expectedCents, countedCents: count ? count.countedCents : null, varianceCents: count ? count.countedCents - expectedCents : null };
+  }).filter((l) => l.countedCents != null || l.salesCents || l.refundsCents || l.paidOutCents || l.dropsCents || l.payInCents);
+}
 
 /** Every check for one unit's day, in the order staff do them. Blocks stop the close; warnings don't. */
 export function closeChecks(f: CloseFacts): CloseCheck[] {
   const out: CloseCheck[] = [];
   out.push(f.openTabs ? { key: "tabs", label: "Open tabs", status: "block", detail: `${f.openTabs} still open: settle or transfer them on the Till` } : { key: "tabs", label: "Open tabs", status: "ok", detail: "All tabs settled" });
   const exp = expectedCash(f.cash), varC = f.cash.countedCents - exp;
-  if (!f.cash.drawers) out.push({ key: "cash", label: "Cash drawers", status: f.cash.salesCents || f.cash.floatCents ? "block" : "ok", detail: f.cash.salesCents ? `Count the drawers: ${eur(exp)} expected` : "No cash taken today" });
+  const lines = f.cash.lines ?? [];
+  // Any drawer that took or moved cash today must be counted (lines only hold drawers with activity).
+  const uncounted = lines.filter((l) => l.countedCents == null);
+  const off = lines.filter((l) => l.varianceCents != null && Math.abs(l.varianceCents) > TOLERANCE_CENTS);
+  if (lines.length && (uncounted.length || off.length)) {
+    const parts = [...uncounted.map((l) => `${l.drawer} not counted (${eur(l.expectedCents)} expected)`), ...off.map((l) => `${l.drawer} ${l.varianceCents! > 0 ? "over" : "short"} ${eur(Math.abs(l.varianceCents!))}`)];
+    out.push({ key: "cash", label: "Cash drawers", status: !uncounted.length && explained(f.reasons.cash) ? "warn" : "block", detail: `${parts.join("; ")}${uncounted.length ? "" : explained(f.reasons.cash) ? `: ${f.reasons.cash!.trim()}` : ": give a reason"}` });
+  } else if (!f.cash.drawers) out.push({ key: "cash", label: "Cash drawers", status: f.cash.salesCents || f.cash.floatCents ? "block" : "ok", detail: f.cash.salesCents ? `Count the drawers: ${eur(exp)} expected` : "No cash taken today" });
   else if (Math.abs(varC) <= TOLERANCE_CENTS) out.push({ key: "cash", label: "Cash drawers", status: "ok", detail: `Counted ${eur(f.cash.countedCents)}, expected ${eur(exp)}${varC ? ` (${varC > 0 ? "over" : "short"} ${eur(Math.abs(varC))})` : ": spot on"}` });
   else out.push({ key: "cash", label: "Cash drawers", status: explained(f.reasons.cash) ? "warn" : "block", detail: `${varC > 0 ? "Over" : "Short"} by ${eur(Math.abs(varC))} (counted ${eur(f.cash.countedCents)}, expected ${eur(exp)})${explained(f.reasons.cash) ? `: ${f.reasons.cash!.trim()}` : ": give a reason"}` });
   if (f.card.terminalCents == null) out.push({ key: "card", label: "Card terminal", status: f.card.completeCents ? "block" : "ok", detail: f.card.completeCents ? `Enter the terminal's end-of-day total: Complete has ${eur(f.card.completeCents)}` : "No card sales on the till today" });

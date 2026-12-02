@@ -27,6 +27,7 @@ export default async function TillPage({ params }: { params: Promise<{ slug: str
         canRefundAll={staff.role === "admin"}
         hotel={venue.kind === "hotel"}
         tabs={JSON.parse(JSON.stringify(tabs))}
+        drawers={venue.drawers}
       />
     </div>
   );
