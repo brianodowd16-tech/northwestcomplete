@@ -1,13 +1,20 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addTillProducts, saveExternalFixTasks, saveMarketmanStock, saveTillDays } from "./feeds";
 import { profitReport, recipes, stockLevels } from "./inventory";
 import { completeTask, tasks } from "./maintenance";
 import { staffByEmail, venueBySlug, type Venue } from "./services";
+import { pool } from "./index";
+import { seed } from "./seed";
+import { resetDatabase } from "./setup";
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://round:round@localhost:5432/round_test";
 
 let venue: Venue;
 beforeAll(async () => {
+  await seed(await resetDatabase());
   venue = (await venueBySlug("mj-oconnors"))!;
 });
+afterAll(() => pool().end());
 
 describe("Revolut POS, MarketMan and Snapfix feeds", () => {
   it("adds unknown till products hidden, then imports a trading day with Revolut's takings and VAT", async () => {
