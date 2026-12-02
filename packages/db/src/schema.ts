@@ -84,6 +84,8 @@ export const venue = pgTable("venue", {
   meetingUrl: text("meeting_url"),
   /** Labour cost target as a % of net sales (rota and live warnings). */
   labourTargetPct: integer("labour_target_pct").notNull().default(30),
+  /** where staff and guests gather when the fire alarm sounds (shown with the fire action steps) */
+  fireAssembly: text("fire_assembly").notNull().default(""),
   /** The venue's Fantasy Premier League mini-league invite code; guests join via /v/{slug}/fpl. */
   fplCode: text("fpl_code"),
   fplClicks: integer("fpl_clicks").notNull().default(0),
@@ -1606,7 +1608,7 @@ export const safetyLog = pgTable(
     /** The venue's local trading date. */
     date: date("date", { mode: "string" }).notNull(),
     pointId: uuid("point_id").references(() => safetyPoint.id),
-    checklist: text("checklist", { enum: ["opening", "closing"] }),
+    checklist: text("checklist", { enum: ["opening", "closing", "fire"] }),
     tempTenths: integer("temp_tenths"),
     item: text("item"),
     ok: boolean("ok").notNull(),
@@ -1616,6 +1618,28 @@ export const safetyLog = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("safety_log_venue_date").on(t.venueId, t.date)],
+);
+
+/** The fire safety register and health and safety file: periodic tests, drills and service visits. */
+export const safetyRegister = pgTable(
+  "safety_register",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    kind: text("kind").notNull(),
+    /** the venue's local date it was done */
+    date: date("date", { mode: "string" }).notNull(),
+    ok: boolean("ok").notNull(),
+    /** fire drills: how long the evacuation took */
+    seconds: integer("seconds"),
+    /** where or who, e.g. "call point 3, bar" or the engineer's company */
+    note: text("note").notNull().default(""),
+    action: text("action"),
+    staffId: uuid("staff_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("safety_register_venue").on(t.venueId, t.kind, t.date)],
 );
 
 /** A course passed on Complete or a certificate from elsewhere (name and dates only, no files). */

@@ -33,7 +33,7 @@ describe("food safety logs", () => {
     await expect(s.logChecklist(mj, staff, { checklist: "opening", ticked: [] })).rejects.toThrow(/Say what you did/);
     await s.logChecklist(mj, staff, { checklist: "opening", ticked: [...CHECKLISTS.opening] });
     const day = await s.safetyDay(mj);
-    expect(day.due.map((d) => d.label)).toEqual(["Closing checks"]);
+    expect(day.due.map((d) => d.label)).toEqual(["Closing checks", "Fire safety walk"]);
     const csv = await s.safetyCsv(mj, day.date, day.date);
     expect(csv).toContain("Bar fridge 1");
     expect(csv).toContain("engineer called");
@@ -60,5 +60,25 @@ describe("training", () => {
   it("raises alerts for expired certificates", async () => {
     const alerts = await s.safetyHealth(mj);
     expect(alerts.map((a) => a.key)).toContain("training:expired");
+  });
+});
+
+describe("fire and health and safety", () => {
+  it("logs the fire walk, keeps the register and names fire wardens", async () => {
+    await s.logChecklist(mj, staff, { checklist: "fire", ticked: [...CHECKLISTS.fire] });
+    expect((await s.safetyDay(mj)).due.map((d) => d.label)).not.toContain("Fire safety walk");
+    let reg = await s.safetyRegisterView(mj);
+    expect(reg.started).toBe(false);
+    await expect(s.logRegister(mj, staff, { kind: "drill", ok: true })).rejects.toThrow(/evacuation/);
+    await s.logRegister(mj, staff, { kind: "drill", ok: true, seconds: 150, note: "Evening drill" });
+    await s.logRegister(mj, staff, { kind: "alarm_test", ok: false, date: "2026-01-05", action: "Call point 2 faulty, engineer booked" });
+    await s.setFireAssembly(mj, " Front car park ");
+    await s.addExternalCert(mj, staff, { staffId: staff.id, course: "Fire warden", passedOn: "2026-06-01", expiresOn: "2099-06-01" });
+    reg = await s.safetyRegisterView(await svc.venueBySlug("mj-oconnors"));
+    expect(reg).toMatchObject({ started: true, assembly: "Front car park", wardens: [staff.name] });
+    expect(reg.due.find((d) => d.kind === "drill")!.overdue).toBe(false);
+    expect(reg.due.find((d) => d.kind === "alarm_test")).toMatchObject({ last: "2026-01-05", overdue: true });
+    expect(reg.recent[0].r.seconds).toBe(150);
+    expect((await s.safetyHealth(mj)).map((a) => a.key)).toContain("safety:register");
   });
 });

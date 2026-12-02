@@ -7,7 +7,7 @@ import { unreadMentions } from "./chat";
 import { myRooms, openRequests } from "./rooms";
 import { documentsToAcknowledge, functionsToRead } from "./files";
 import { latestContract } from "./people";
-import { safetyDay, trainingMatrix } from "./safety";
+import { safetyDay, safetyRegisterView, trainingMatrix } from "./safety";
 import { sopsLeft } from "./knowhow";
 import * as t from "./schema";
 import type { Staff, Venue } from "./services";
@@ -37,7 +37,10 @@ export async function staffTodo(venue: Venue, staff: Staff, now = new Date()): P
   });
   if (on(venue, "safety")) {
     const due = (await safetyDay(venue)).due;
-    if (due.length) items.push({ key: "checks", text: `Food safety checks due: ${due.map((d) => d.label).slice(0, 3).join(", ")}${due.length > 3 ? "…" : ""}`, count: due.length, href: `${s}/safety`, tone: "warn" });
+    if (due.length) items.push({ key: "checks", text: `Checks due: ${due.map((d) => d.label).slice(0, 3).join(", ")}${due.length > 3 ? "…" : ""}`, count: due.length, href: `${s}/safety`, tone: "warn" });
+    const reg = await safetyRegisterView(venue, now);
+    const tests = reg.started ? reg.due.filter((d) => (d.overdue || d.dueOn === localDate(now, venue.timezone)) && ["alarm_test", "lighting_test", "extinguisher_check", "first_aid_kit"].includes(d.kind)) : [];
+    if (tests.length) items.push({ key: "register", text: `Safety register: ${tests.map((d) => d.name.split(" (")[0].toLowerCase()).join(", ")}`, count: tests.length, href: `${s}/safety`, tone: tests.some((d) => d.overdue) ? "warn" : "info" });
     const me = (await trainingMatrix(venue, now)).rows.find((r) => r.id === staff.id);
     const left = me ? (Object.keys(COURSES) as (keyof typeof COURSES)[]).filter((k) => me.courses[k].status === "missing" || me.courses[k].status === "expired").length : 0;
     if (left) items.push({ key: "courses", text: `${plural(left, "short course", "short courses")} to do`, count: left, href: `${s}/safety`, tone: "info" });

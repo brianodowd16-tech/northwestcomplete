@@ -1,5 +1,5 @@
-import { COURSES, EXTERNAL_CERTS, localDate, POINT_KINDS, type CourseKey } from "@round/core";
-import { safetyDay, safetyHistory, trainingMatrix } from "@round/db/safety";
+import { CHECKLIST_NAMES, COURSES, EXTERNAL_CERTS, localDate, POINT_KINDS, type CourseKey } from "@round/core";
+import { safetyDay, safetyHistory, safetyRegisterView, trainingMatrix } from "@round/db/safety";
 import { ActionButton } from "@/components/ActionButton";
 import { ActionForm } from "@/components/ActionForm";
 import { StaffNav } from "@/components/StaffNav";
@@ -9,11 +9,11 @@ import { requireStaffFor } from "@/lib/server";
 export const dynamic = "force-dynamic";
 const CHIP: Record<string, [string, string]> = { valid: ["ok", "✓"], expiring: ["warn", "Renew"], expired: ["bad", "Expired"], missing: ["", "—"] };
 
-/** Food safety and training for the manager: the last fortnight, check points, the training matrix, the inspector's record. */
+/** Safety for the manager: food safety checks, the fire and health and safety register, training, the inspector's record. */
 export default async function OfficeSafety({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { staff, venue } = await requireStaffFor(slug, { admin: true });
-  const [day, hist, m] = await Promise.all([safetyDay(venue), safetyHistory(venue, 14), trainingMatrix(venue)]);
+  const [day, hist, m, reg] = await Promise.all([safetyDay(venue), safetyHistory(venue, 14), trainingMatrix(venue), safetyRegisterView(venue)]);
   const today = localDate(new Date(), venue.timezone);
   const issues = hist.logs.filter((l) => !l.log.ok).slice(0, 10);
   return (
@@ -22,13 +22,14 @@ export default async function OfficeSafety({ params }: { params: Promise<{ slug:
       <div>
         <div className="label">{venue.name}</div>
         <StaffNav setup={venue.status === "setup"} slug={slug} current="compliance" admin={staff.role === "admin"} />
-        <h1 style={{ fontSize: 26 }}>Food safety and training</h1>
+        <h1 style={{ fontSize: 26 }}>Safety and training</h1>
       </div>
 
       <div className="kpis">
         <div className="kpi"><span className="label">Due today</span><b className="num">{day.due.length}</b></div>
         <div className="kpi"><span className="label">Days missed (14)</span><b className="num">{hist.days.slice(1).filter((d) => d.missed.length).length}</b></div>
         <div className="kpi"><span className="label">Out of range (14)</span><b className="num">{hist.days.reduce((s, d) => s + d.outOfRange, 0)}</b></div>
+        <div className="kpi"><span className="label">Register overdue</span><b className="num">{reg.due.filter((d) => d.overdue && d.last).length}</b></div>
         <div className="kpi"><span className="label">Training to do</span><b className="num">{m.missing + m.expired}</b></div>
       </div>
 
@@ -44,7 +45,7 @@ export default async function OfficeSafety({ params }: { params: Promise<{ slug:
         </div>
         {issues.length > 0 && (
           <table><thead><tr><th>Date</th><th>Check</th><th>Action taken</th></tr></thead><tbody>
-            {issues.map(({ log, point, staff: by }) => <tr key={log.id}><td className="small num">{log.date}</td><td>{log.checklist ? `${log.checklist} checks: ${(log.missed ?? []).join("; ")}` : `${point}: ${(log.tempTenths ?? 0) / 10} °C`}</td><td>{log.action}<div className="muted small">{by}</div></td></tr>)}
+            {issues.map(({ log, point, staff: by }) => <tr key={log.id}><td className="small num">{log.date}</td><td>{log.checklist ? `${CHECKLIST_NAMES[log.checklist]}: ${(log.missed ?? []).join("; ")}` : `${point}: ${(log.tempTenths ?? 0) / 10} °C`}</td><td>{log.action}<div className="muted small">{by}</div></td></tr>)}
           </tbody></table>
         )}
       </section>
@@ -64,6 +65,26 @@ export default async function OfficeSafety({ params }: { params: Promise<{ slug:
       </section>
 
       <section className="panel stack">
+        <h3>Fire and health and safety register</h3>
+        <table><thead><tr><th>Check</th><th>Last done</th><th>Next due</th></tr></thead><tbody>
+          {reg.due.map((d) => <tr key={d.kind}><td>{d.group === "fire" ? "🔥 " : ""}{d.name}</td><td className="small num">{d.last ?? "—"}</td>
+            <td><span className={`chip ${d.overdue ? "bad" : d.dueSoon ? "warn" : "ok"}`}>{d.last ? d.dueOn : "Due now"}</span></td></tr>)}
+        </tbody></table>
+        {reg.recent.length > 0 && (
+          <details><summary className="small">Recent entries</summary>
+            <table><tbody>{reg.recent.map(({ r, by }) => <tr key={r.id}><td className="small num">{r.date}</td><td>{reg.due.find((d) => d.kind === r.kind)?.name ?? r.kind}{r.seconds ? ` · ${Math.floor(r.seconds / 60)}m ${r.seconds % 60}s` : ""}{r.note ? ` · ${r.note}` : ""}{r.action && <div className="muted small">{r.action}</div>}</td>
+              <td className="r"><span className={`chip ${r.ok ? "ok" : "warn"}`}>{r.ok ? "OK" : "Action"}</span><div className="muted small">{by}</div></td></tr>)}</tbody></table>
+          </details>
+        )}
+        <span className="muted small">Staff record tests on their phone under Checks › Safety register; record service visits there too when the engineer leaves their report. Keep the engineer&apos;s certificates with your Safety Statement.</span>
+        <ActionForm endpoint="/api/staff/safety" action="assembly" className="row wrap" okText="Saved">
+          <label className="small" style={{ flex: 1 }}>Fire assembly point <input name="place" defaultValue={reg.assembly} placeholder="e.g. front car park, by the gate" style={{ width: "100%" }} /></label>
+          <button className="btn sm">Save</button>
+        </ActionForm>
+        <span className="muted small">Fire wardens: {reg.wardens.length ? reg.wardens.join(", ") : "none yet: record a Fire warden certificate under Training"}.</span>
+      </section>
+
+      <section className="panel stack">
         <h3>Training</h3>
         <div style={{ overflowX: "auto" }}>
           <table><thead><tr><th>Staff</th>{(Object.keys(COURSES) as CourseKey[]).map((k) => <th key={k}>{COURSES[k].name}</th>)}<th>Other certificates</th></tr></thead><tbody>
@@ -74,7 +95,7 @@ export default async function OfficeSafety({ params }: { params: Promise<{ slug:
             ))}
           </tbody></table>
         </div>
-        <span className="muted small">Staff take the courses on their phone under Food safety (4 to 6 minutes each, 80% to pass). Certificates done elsewhere: record them below. Only names and dates are kept.</span>
+        <span className="muted small">Staff take the courses on their phone under Checks (4 to 6 minutes each, 80% to pass; fire and health and safety every year). Certificates done elsewhere: record them below. Only names and dates are kept.</span>
         <ActionForm endpoint="/api/staff/safety" action="cert" reset className="row wrap" okText="Recorded">
           <select name="staffId" required>{m.rows.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
           <select name="course">{EXTERNAL_CERTS.map((c) => <option key={c} value={c}>{c}</option>)}<option value="other">Other…</option></select>

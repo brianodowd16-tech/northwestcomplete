@@ -1,5 +1,5 @@
 // Food safety (HACCP) logs and staff training records. Grading rules live in @round/core (safety.ts).
-import { addMonths, certStatus, checkChecklist, COURSES, dueToday, fmtTemp, localDate, parseTemp, POINT_KINDS, safetyAlerts, SafetyError, scoreQuiz, tempOk, type CertStatus, type ChecklistKind, type CourseKey, type PointKind } from "@round/core";
+import { addMonths, certStatus, checkChecklist, checkRegister, CHECKLIST_NAMES, CHECKLISTS, COURSES, REGISTER, registerAlerts, registerDue, type RegisterKind, dueToday, fmtTemp, localDate, parseTemp, POINT_KINDS, safetyAlerts, SafetyError, scoreQuiz, tempOk, type CertStatus, type ChecklistKind, type CourseKey, type PointKind } from "@round/core";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { withTenant } from "./index";
 import * as t from "./schema";
@@ -35,7 +35,7 @@ export async function logTemp(venue: Venue, staff: Staff, input: { pointId: stri
 }
 
 export async function logChecklist(venue: Venue, staff: Staff, input: { checklist: ChecklistKind; ticked: string[]; action?: string }) {
-  if (input.checklist !== "opening" && input.checklist !== "closing") throw new SafetyError("Opening or closing?");
+  if (!(input.checklist in CHECKLISTS)) throw new SafetyError("Which checks?");
   const r = checkChecklist(input.checklist, input.ticked, input.action);
   return withTenant(venue.tenantId, async (tx) => (await tx.insert(t.safetyLog).values({ tenantId: venue.tenantId, venueId: venue.id, date: today(venue), checklist: input.checklist, ok: r.ok, missed: r.missed, action: input.action?.trim().slice(0, 300) || null, staffId: staff.id }).returning())[0]);
 }
@@ -79,7 +79,7 @@ export async function safetyCsv(venue: Venue, from: string, to: string) {
   const logs = (await logsBetween(venue, from, to)).reverse();
   const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const rows = logs.map(({ log, point, kind, staff }) =>
-    [log.date, log.createdAt.toISOString().slice(11, 16), log.checklist ? `${log.checklist} checklist` : point, kind ? POINT_KINDS[kind].name : "", log.item, log.tempTenths == null ? "" : (log.tempTenths / 10).toFixed(1), log.ok ? "OK" : "Not OK", (log.missed ?? []).join("; "), log.action, staff].map(q).join(","),
+    [log.date, log.createdAt.toISOString().slice(11, 16), log.checklist ? CHECKLIST_NAMES[log.checklist] : point, kind ? POINT_KINDS[kind].name : "", log.item, log.tempTenths == null ? "" : (log.tempTenths / 10).toFixed(1), log.ok ? "OK" : "Not OK", (log.missed ?? []).join("; "), log.action, staff].map(q).join(","),
   );
   return ["Date,Time (UTC),Check,Type,Food,Temp °C,Result,Not ticked,Action taken,By", ...rows].join("\n") + "\n";
 }
@@ -134,12 +134,42 @@ export async function trainingMatrix(venue: Venue, now = new Date()) {
   return { rows, expired: cells.filter((c) => c.status === "expired").length, expiring: cells.filter((c) => c.status === "expiring").length, missing: cells.filter((c) => c.status === "missing").length };
 }
 
-/** For the hourly health job. Quiet until the venue has set up at least one check point. */
+// ---------------------------------------------------------------- fire and health and safety register
+
+/** Records a test, drill or service visit. Anyone on the team can; a failure needs what was done. */
+export async function logRegister(venue: Venue, staff: Staff, input: { kind: string; ok: boolean; date?: string; seconds?: number | null; note?: string; action?: string }) {
+  const kind = checkRegister(input.kind, input);
+  const date = input.date && /^\d{4}-\d{2}-\d{2}$/.test(input.date) && input.date <= today(venue) ? input.date : today(venue);
+  return withTenant(venue.tenantId, async (tx) => (await tx.insert(t.safetyRegister).values({ tenantId: venue.tenantId, venueId: venue.id, kind, date, ok: input.ok, seconds: kind === "drill" ? Math.round(Number(input.seconds)) : null, note: String(input.note ?? "").trim().slice(0, 120), action: input.action?.trim().slice(0, 300) || null, staffId: staff.id }).returning())[0]);
+}
+
+/** The register: each check's last date and next due date, recent entries, and who the fire wardens are. */
+export async function safetyRegisterView(venue: Venue, now = new Date()) {
+  const day = today(venue, now);
+  const [rows, m] = await Promise.all([
+    withTenant(venue.tenantId, (tx) =>
+      tx.select({ r: t.safetyRegister, by: t.staffUser.name }).from(t.safetyRegister).leftJoin(t.staffUser, eq(t.staffUser.id, t.safetyRegister.staffId)).where(eq(t.safetyRegister.venueId, venue.id)).orderBy(desc(t.safetyRegister.date), desc(t.safetyRegister.createdAt)).limit(200),
+    ),
+    trainingMatrix(venue, now),
+  ]);
+  const last: Partial<Record<RegisterKind, string>> = {};
+  for (const { r } of rows) if (r.kind in REGISTER && !last[r.kind as RegisterKind]) last[r.kind as RegisterKind] = r.date;
+  const wardens = m.rows.filter((s) => s.other.some((o) => /fire warden/i.test(o.course) && o.status !== "expired")).map((s) => s.name);
+  return { due: registerDue(last, day), recent: rows.slice(0, 20), started: rows.length > 0, wardens, assembly: venue.fireAssembly };
+}
+
+export async function setFireAssembly(venue: Venue, place: string) {
+  await withTenant(venue.tenantId, (tx) => tx.update(t.venue).set({ fireAssembly: place.trim().slice(0, 120) }).where(eq(t.venue.id, venue.id)));
+}
+
+/** For the hourly health job. Food safety stays quiet until a check point exists; the register until its first entry. */
 export async function safetyHealth(venue: Venue, now = new Date()) {
   const pts = await points(venue);
   const m = await trainingMatrix(venue, now);
-  if (!pts.length) return safetyAlerts(venue.slug, { missed: [], outOfRange: 0 }, m);
+  const reg = await safetyRegisterView(venue, now);
+  const fire = reg.started ? registerAlerts(venue.slug, reg.due) : [];
+  if (!pts.length) return [...safetyAlerts(venue.slug, { missed: [], outOfRange: 0 }, m), ...fire];
   const y = dayBefore(today(venue, now));
   const logs = (await logsBetween(venue, y, y)).map((l) => l.log);
-  return safetyAlerts(venue.slug, { missed: dueToday(pts, logs).map((d) => d.label), outOfRange: logs.filter((l) => !l.ok && l.pointId).length }, m);
+  return [...safetyAlerts(venue.slug, { missed: dueToday(pts, logs).map((d) => d.label), outOfRange: logs.filter((l) => !l.ok && l.pointId).length }, m), ...fire];
 }

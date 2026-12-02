@@ -347,3 +347,5 @@ tr.fresh td { animation: fadeIn .6s ease both; background: color-mix(in srgb, va
 .shiftchip.kitchen { border-left-color: #b86b1d; } .shiftchip.floor { border-left-color: #2f6fb0; } .shiftchip.manager { border-left-color: #8a4fb3; }
 .shiftchip.draft { border-style: dashed; opacity: .8; }
 .shiftchip .btn { padding: 0 6px; min-height: 0; }
+details.panel > summary { cursor: pointer; }
+details.panel[open] > summary { margin-bottom: 10px; }

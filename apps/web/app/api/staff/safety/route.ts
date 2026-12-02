@@ -37,6 +37,15 @@ export async function POST(req: Request) {
         const r = await S.completeCourse(venue, staff, str("course") as CourseKey, Array.isArray(b.answers) ? (b.answers as number[]) : []);
         return json({ ...r, message: r.passed ? `Passed: ${r.score}%` : `${r.score}%: you need 80% to pass` });
       }
+      case "register": {
+        const ok = str("result") !== "fail";
+        await S.logRegister(venue, staff, { kind: str("kind"), ok, date: str("date"), seconds: str("minutes") ? Math.round(Number(str("minutes").replace(",", ".")) * 60) : null, note: str("note"), action: str("fix") });
+        return json({ message: ok ? "Recorded in the register" : "Recorded with your action. Your manager will see it." });
+      }
+      case "assembly":
+        manager();
+        await S.setFireAssembly(venue, str("place"));
+        return json({ message: "Saved" });
       case "point-add":
         manager();
         await S.addPoint(venue, str("name"), str("kind") as PointKind);

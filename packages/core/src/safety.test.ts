@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, certStatus, checkChecklist, CHECKLISTS, COURSES, dueToday, parseTemp, safetyAlerts, scoreQuiz, tempOk } from "./safety";
+import { addMonths, certStatus, checkChecklist, checkRegister, CHECKLISTS, COURSES, dueToday, fireAction, parseTemp, registerAlerts, registerDue, safetyAlerts, scoreQuiz, tempOk } from "./safety";
 
 describe("food safety", () => {
   it("grades temperatures against FSAI limits", () => {
@@ -20,8 +20,8 @@ describe("food safety", () => {
   it("works out what's still due", () => {
     const pts = [{ id: "f1", name: "Bar fridge", kind: "fridge" as const }, { id: "c1", name: "Probe", kind: "cook" as const }];
     const due = dueToday(pts, [{ pointId: "f1", checklist: null }, { pointId: null, checklist: "opening" }]);
-    expect(due.map((d) => d.label)).toEqual(["Closing checks", "Bar fridge"]);
-    expect(due[1].left).toBe(1);
+    expect(due.map((d) => d.label)).toEqual(["Closing checks", "Fire safety walk", "Bar fridge"]);
+    expect(due[2].left).toBe(1);
     expect(safetyAlerts("mj", { missed: [], outOfRange: 0 }, { expired: 0, expiring: 2 })).toEqual([]);
     expect(safetyAlerts("mj", { missed: ["Bar fridge"], outOfRange: 1 }, { expired: 1, expiring: 0 })).toHaveLength(3);
   });
@@ -42,5 +42,34 @@ describe("training", () => {
     expect(certStatus("2026-11-29", "2026-11-30")).toBe("expired");
     expect(certStatus("2027-06-01", "2026-11-30")).toBe("valid");
     expect(certStatus(null, "2026-11-30", false)).toBe("missing");
+  });
+});
+
+describe("fire and health and safety", () => {
+  it("has full courses with valid answers, renewed yearly", () => {
+    for (const k of ["health_safety", "fire_safety"] as const) {
+      expect(COURSES[k].renewMonths).toBe(12);
+      for (const q of COURSES[k].quiz) expect(q.answer).toBeLessThan(q.options.length);
+      expect(scoreQuiz(k, COURSES[k].quiz.map((q) => q.answer)).passed).toBe(true);
+    }
+  });
+  it("needs an action for a failed test and a time for a drill", () => {
+    expect(() => checkRegister("nope", { ok: true })).toThrow(/Choose/);
+    expect(() => checkRegister("alarm_test", { ok: false })).toThrow(/say what was done/);
+    expect(checkRegister("alarm_test", { ok: false, action: "Engineer called" })).toBe("alarm_test");
+    expect(() => checkRegister("drill", { ok: true })).toThrow(/evacuation/);
+    expect(checkRegister("drill", { ok: true, seconds: 150 })).toBe("drill");
+  });
+  it("works out what's due, overdue and soon, and alerts only on lapsed checks", () => {
+    const due = registerDue({ alarm_test: "2026-11-20", drill: "2026-11-01", extinguisher_service: "2026-01-01" }, "2026-12-02");
+    const by = Object.fromEntries(due.map((d) => [d.kind, d]));
+    expect(by.alarm_test).toMatchObject({ dueOn: "2026-11-27", overdue: true });
+    expect(by.drill).toMatchObject({ dueOn: "2027-05-03", overdue: false, dueSoon: false });
+    expect(by.extinguisher_service).toMatchObject({ dueOn: "2027-01-02", overdue: false });
+    expect(by.first_aid_kit).toMatchObject({ last: null, dueOn: "2026-12-02", overdue: false, dueSoon: true });
+    const a = registerAlerts("mj", due);
+    expect(a).toHaveLength(1);
+    expect(a[0].title).toMatch(/1 fire or safety check is overdue/);
+    expect(fireAction("Front car park")[3]).toMatch(/Front car park/);
   });
 });
