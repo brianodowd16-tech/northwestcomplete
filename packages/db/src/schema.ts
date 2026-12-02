@@ -703,8 +703,44 @@ export const cashUp = pgTable("cash_up", {
   countedCents: integer("counted_cents").notNull(),
   varianceCents: integer("variance_cents").notNull(),
   note: text("note").notNull().default(""),
+  /** which drawer (Bar, Restaurant, Reception…): the latest count per drawer counts */
+  drawer: text("drawer").notNull().default("Main"),
+  /** cash taken out of the drawer for small purchases, with what for */
+  paidOutCents: integer("paid_out_cents").notNull().default(0),
+  paidOutNote: text("paid_out_note").notNull().default(""),
+  /** the count by note and coin, in cents per denomination */
+  denoms: jsonb("denoms").$type<Record<string, number>>(),
   createdAt: createdAt(),
 });
+
+/** A unit's trading day signed off by a manager: a snapshot of the checks, variances and the lodgement. */
+export const dayClose = pgTable(
+  "day_close",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    businessDate: date("business_date", { mode: "string" }).notNull(),
+    status: text("status", { enum: ["closed", "reopened"] }).notNull().default("closed"),
+    /** what the till card terminal said at the end of the day (null when myPOS's report was used) */
+    terminalCents: integer("terminal_cents"),
+    cashVarianceCents: integer("cash_variance_cents").notNull().default(0),
+    cardVarianceCents: integer("card_variance_cents").notNull().default(0),
+    cashReason: text("cash_reason"),
+    cardReason: text("card_reason"),
+    nextFloatCents: integer("next_float_cents").notNull().default(0),
+    lodgementCents: integer("lodgement_cents").notNull().default(0),
+    bagRef: text("bag_ref").notNull().default(""),
+    note: text("note").notNull().default(""),
+    /** every check and total as shown at sign-off */
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+    closedBy: uuid("closed_by").notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+    reopenedBy: uuid("reopened_by"),
+    reopenReason: text("reopen_reason"),
+  },
+  (t) => [uniqueIndex("day_close_unit").on(t.venueId, t.businessDate)],
+);
 
 // ---------------------------------------------------------------- rota
 

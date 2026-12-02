@@ -22,6 +22,8 @@ export interface BriefingFacts {
   songsWaiting: number;
   /** decisions waiting on the manager from HR, rota, reviews and complaints (counts only) */
   decisions?: { text: string; href: string; tone: "error" | "warn" | "info" }[];
+  /** hotels: today's arrivals (and rooms not ready), guests in house and spa bookings */
+  hotel?: { arriving: number; notReady: number; inHouse: number; spa: number; spaToCome: number };
   slug: string;
 }
 
@@ -49,6 +51,7 @@ export function buildBriefing(f: BriefingFacts): Briefing {
   if (f.today.topItem) today.push(`Best seller today: ${f.today.topItem.name} (${f.today.topItem.qty}).`);
   if (f.bookingsTonight.count) today.push(`${f.bookingsTonight.count} ${f.bookingsTonight.count === 1 ? "booking" : "bookings"} still to come today (${f.bookingsTonight.covers} people)${f.bookingsTonight.next ? `, next at ${f.bookingsTonight.next}` : ""}.`);
   today.push(f.staffOn.length ? `On shift now: ${list(f.staffOn)}.` : f.rotaToday ? `${f.rotaToday} ${f.rotaToday === 1 ? "person is" : "people are"} rostered today; nobody is clocked in yet.` : "Nobody is clocked in right now.");
+  if (f.hotel) today.push(`Hotel: ${f.hotel.arriving} arriving${f.hotel.arriving ? ` (${f.hotel.notReady ? `${f.hotel.notReady} ${f.hotel.notReady === 1 ? "room" : "rooms"} not ready yet` : "all rooms ready"})` : ""}, ${f.hotel.inHouse} in house${f.hotel.spa ? `, ${f.hotel.spa} spa ${f.hotel.spa === 1 ? "booking" : "bookings"} (${f.hotel.spaToCome} still to come)` : ""}.`);
   if (f.today.refundsCents > 0) today.push(`${formatEur(f.today.refundsCents)} refunded today.`);
 
   const week: string[] = [];

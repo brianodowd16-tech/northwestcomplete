@@ -31,4 +31,8 @@ describe("manager briefing", () => {
     expect(b.today).toEqual(["No sales yet today; by now last Tuesday you'd taken €1,100.", "3 people are rostered today; nobody is clocked in yet."]);
     expect(buildBriefing({ ...base, today: { ...base.today, salesCents: 0, orders: 0, sameTimeLastWeekCents: 0, topItem: null } }).today[0]).toBe("No sales yet today.");
   });
+  it("adds a hotel line with arrivals, rooms not ready and spa bookings", () => {
+    const b = buildBriefing({ ...base, hotel: { arriving: 3, notReady: 1, inHouse: 4, spa: 6, spaToCome: 2 } });
+    expect(b.today).toContain("Hotel: 3 arriving (1 room not ready yet), 4 in house, 6 spa bookings (2 still to come).");
+  });
 });

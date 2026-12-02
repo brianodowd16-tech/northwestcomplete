@@ -8,6 +8,8 @@ import { myRooms, openRequests } from "./rooms";
 import { documentsToAcknowledge, functionsToRead } from "./files";
 import { latestContract } from "./people";
 import { safetyDay, safetyRegisterView, trainingMatrix } from "./safety";
+import { board, frontDesk } from "./rooms";
+import { dayCloseView, yesterdayOf } from "./dayclose";
 import { sopsLeft } from "./knowhow";
 import * as t from "./schema";
 import type { Staff, Venue } from "./services";
@@ -101,6 +103,21 @@ export async function managerTodo(venue: Venue, now = new Date()): Promise<TodoI
   if (c.claims) items.push({ key: "claims", text: `${plural(c.claims, "shift swap or claim", "shift swaps or claims")} to approve`, count: c.claims, href: `${o}/timesheets`, tone: "info" });
   if (c.sheets) items.push({ key: "timesheets", text: `${plural(c.sheets, "timesheet", "timesheets")} to approve before payroll`, count: c.sheets, href: `${o}/timesheets`, tone: "info" });
   if (c.reviews) items.push({ key: "reviews", text: `${plural(c.reviews, "review", "reviews")} to reply to`, count: c.reviews, href: `${o}/reviews`, tone: "info" });
+  if (on(venue, "safety")) {
+    const reg = await safetyRegisterView(venue, now);
+    const over = reg.started ? reg.due.filter((d) => d.overdue).length : 0;
+    if (over) items.push({ key: "register", text: `${plural(over, "fire or safety check", "fire or safety checks")} overdue`, count: over, href: `${o}/safety`, tone: "warn" });
+  }
+  if (on(venue, "rooms") && venue.kind === "hotel") {
+    const nr = (await frontDesk(venue, localDate(now, venue.timezone))).arrivals.filter((a) => a.hk !== "inspected").length;
+    if (nr) items.push({ key: "arrivals", text: `${plural(nr, "arriving guest's room isn't", "arriving guests' rooms aren't")} ready yet`, count: nr, href: `${o}/frontdesk`, tone: "warn" });
+    const insp = (await board(venue, localDate(now, venue.timezone))).filter((r) => r.hkStatus === "clean").length;
+    if (insp) items.push({ key: "inspect", text: `${plural(insp, "room is", "rooms are")} waiting for inspection`, count: insp, href: `${o}/rooms`, tone: "info" });
+  }
+  if (venue.status === "live") {
+    const y = yesterdayOf(venue, now), v = await dayCloseView(venue, y);
+    if (!v.closed && (v.report.till.sales || v.report.app.orders)) items.push({ key: "close", text: "Yesterday's day close is waiting for sign-off", count: 1, href: `${o}/close?d=${y}`, tone: "warn" });
+  }
   if (c.applicants) items.push({ key: "applicants", text: `${plural(c.applicants, "new job applicant", "new job applicants")}`, count: c.applicants, href: `${o}/people`, tone: "info" });
   return items;
 }

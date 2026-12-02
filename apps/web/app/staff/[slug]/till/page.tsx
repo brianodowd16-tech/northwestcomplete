@@ -19,7 +19,7 @@ export default async function TillPage({ params }: { params: Promise<{ slug: str
       <StaffNav setup={venue.status === "setup"} slug={slug} current="till" admin={staff.role === "admin"} />
       <div className="row" style={{ marginBottom: 10 }}>
         <h1 style={{ fontSize: 24 }}>Till</h1>
-        <Link className="btn sm ghost" href={`/staff/${slug}/till/report`}>End of day</Link>
+        <Link className="btn sm ghost" href={`/staff/${slug}/close`}>Close day</Link>
       </div>
       <Till
         cats={cats.map((c) => ({ id: c.id, name: c.name, items: c.items.map((i) => ({ id: i.id, name: i.name, priceCents: i.priceCents, station: i.station, soldOut: i.soldOut })) }))}

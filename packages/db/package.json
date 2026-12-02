@@ -14,6 +14,7 @@
     "./push": "./src/push.ts",
     "./events": "./src/events.ts",
     "./till": "./src/till.ts",
+    "./dayclose": "./src/dayclose.ts",
     "./growth": "./src/growth.ts",
     "./privacy": "./src/privacy.ts",
     "./rota": "./src/rota.ts",

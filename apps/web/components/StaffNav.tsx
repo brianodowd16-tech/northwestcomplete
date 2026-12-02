@@ -12,7 +12,7 @@ const PAGE_FEATURE: Record<string, Feature> = {
 export async function StaffNav({ slug, current, admin, other, setup }: { slug: string; current: string; admin: boolean; other?: string; setup?: boolean }) {
   // The floor: six tabs. Bar, To do and Team open a short second row; everything else lives in one of those.
   const floorGroups: [string, string, [string, string, string][]][] = [
-    ["till", "Till", [["till", "Till", `/staff/${slug}/till`]]],
+    ["till", "Till", [["till", "Till", `/staff/${slug}/till`], ["close", "Close day", `/staff/${slug}/close`]]],
     ["bar", "Bar", [["bar", "Bar", `/staff/${slug}/bar`], ["menu", "Sold out", `/staff/${slug}/menu`], ["music", "Music", `/staff/${slug}/music`], ["controls", "Controls", `/staff/${slug}/controls`]]],
     ["kitchen", "Kitchen", [["kitchen", "Kitchen", `/staff/${slug}/kitchen`]]],
     ["bookings", "Bookings", [["bookings", "Bookings", `/staff/${slug}/bookings`], ["floor", "Floor plan", `/staff/${slug}/floor`], ["frontdesk", "PMS", `/staff/${slug}/frontdesk`], ["spa", "Spa", `/staff/${slug}/spa`], ["functions", "Functions", `/staff/${slug}/functions`]]],
@@ -22,7 +22,7 @@ export async function StaffNav({ slug, current, admin, other, setup }: { slug: s
   // The back office in seven groups; the group you're in shows its pages as a second row.
   const groups: [string, string, [string, string, string][]][] = [
     ["home", "Today", [...(setup ? ([["setup", "Get started", `/office/${slug}/setup`]] as [string, string, string][]) : []), ["office", "Briefing", `/office/${slug}`], ["reports", "Reports", `/office/${slug}/reports`]]],
-    ["books", "Books", [["books", "Books", `/office/${slug}/books`]]],
+    ["books", "Books", [["books", "Books", `/office/${slug}/books`], ["close-office", "Day close", `/office/${slug}/close`]]],
     ["menu", "Menu & stock", [["menuedit", "Menu", `/office/${slug}/menu`], ["stock", "Stock", `/office/${slug}/stock`], ["planner", "Planner", `/office/${slug}/planner`]]],
     ["people", "People", [["rota", "Rota", `/office/${slug}/rota`], ["timesheets", "Timesheets", `/office/${slug}/timesheets`], ["team", "Team", `/office/${slug}/team`], ["hr", "HR", `/office/${slug}/people`]]],
     ["ops", "Operations", [["frontdesk-office", "PMS", `/office/${slug}/frontdesk`], ["spa-office", "Spa", `/office/${slug}/spa`], ["rooms-office", "Rooms", `/office/${slug}/rooms`], ["functions-office", "Functions", `/office/${slug}/functions`], ["compliance", "Safety", `/office/${slug}/safety`], ["maintenance", "Maintenance", `/office/${slug}/maintenance`], ["sops", "SOPs and audits", `/office/${slug}/knowhow`]]],

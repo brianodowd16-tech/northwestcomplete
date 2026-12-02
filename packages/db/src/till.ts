@@ -216,17 +216,10 @@ export async function closeTab(venue: Venue, staff: Staff, tabId: string, input:
 
 // ---------------------------------------------------------------- cash-up
 
-/** End of night: count the drawer against what the till says should be there. */
+/** End of night, one drawer: kept for older callers. The day close counts each drawer with countDrawer. */
 export async function recordCashUp(venue: Venue, staff: Staff, date: string, input: { floatCents: number; countedCents: number; note?: string }) {
-  const r = await dayReport(venue, date);
-  const expected = input.floatCents + r.till.cashCents - r.till.cashRefundedCents;
-  return withTenant(venue.tenantId, async (tx) => {
-    const [row] = await tx
-      .insert(t.cashUp)
-      .values({ tenantId: venue.tenantId, venueId: venue.id, businessDate: date, staffId: staff.id, floatCents: input.floatCents, expectedCents: expected, countedCents: input.countedCents, varianceCents: input.countedCents - expected, note: String(input.note ?? "").slice(0, 200) })
-      .returning();
-    return row;
-  });
+  const { countDrawer } = await import("./dayclose");
+  return countDrawer(venue, staff, date, { drawer: "Main", floatCents: input.floatCents, countedCents: input.countedCents, note: input.note });
 }
 
 export async function cashUps(venue: Venue, date: string) {

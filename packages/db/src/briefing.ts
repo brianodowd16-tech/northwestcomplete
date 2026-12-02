@@ -9,6 +9,9 @@ import { openAlerts } from "./platform";
 import * as t from "./schema";
 import { type Staff, type Venue } from "./services";
 import { venuePosts } from "./social";
+import { frontDesk } from "./rooms";
+import { partnerBookings } from "./connect";
+import { featureOn } from "@round/core";
 
 const DAY = 86_400_000;
 
@@ -53,6 +56,10 @@ export async function briefingFacts(venue: Venue, staff: Staff, now = new Date()
   const refundsToday = data.orders.filter((o) => o.refundedAt && o.refundedAt >= dayStart).reduce((s, o) => s + o.refundedCents, 0);
   const tonight = data.bookings.filter((b) => b.startsAt < new Date(dayStart.getTime() + DAY + 4 * 3_600_000));
   const [stock, alerts, posts] = await Promise.all([stockLevels(venue), openAlerts(venue), venuePosts(venue)]);
+  const hotel = venue.kind === "hotel" && featureOn(venue.features, "rooms") ? await (async () => {
+    const [fd, spa] = await Promise.all([frontDesk(venue, today), partnerBookings(venue, dayStart, new Date(dayStart.getTime() + DAY))]);
+    return { arriving: fd.arrivals.length, notReady: fd.arrivals.filter((a) => a.hk !== "inspected").length, inHouse: fd.inHouse.length, spa: spa.length, spaToCome: spa.filter((b) => b.startsAt && b.startsAt > now).length };
+  })() : undefined;
   return {
     venue: venue.name,
     firstName: staff.name.split(" ")[0],
@@ -72,6 +79,7 @@ export async function briefingFacts(venue: Venue, staff: Staff, now = new Date()
     socialToApprove: posts.filter((p) => p.status === "draft").length,
     songsWaiting: data.songs.length,
     decisions: (await managerTodo(venue, now)).map((d) => ({ text: d.text, href: d.href, tone: d.tone })),
+    hotel,
   };
 }
 
