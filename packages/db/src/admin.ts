@@ -1,4 +1,4 @@
-import { OnboardingError, checkPassword, checkPasswordStrength, cleanAllergens, hashPassword, normaliseEmail } from "@round/core";
+import { OnboardingError, checkPassword, parseOptions, checkPasswordStrength, cleanAllergens, hashPassword, normaliseEmail } from "@round/core";
 import { and, asc, count, eq, max } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { publish, topics, withTenant } from "./index";
@@ -57,6 +57,8 @@ export interface ItemInput {
   availableForCollect: boolean;
   active: boolean;
   allergens?: string[];
+  /** options as typed: one group per line ("Milk: Oat +0.40, Soy +0.40"); left out keeps what's there */
+  optionsText?: string;
 }
 
 /** Adds or edits an item. Food goes to the kitchen and is never collect-at-bar. */
@@ -78,6 +80,7 @@ export async function saveItem(venue: Venue, input: ItemInput) {
     active: input.active !== false,
     categoryId: input.categoryId,
     allergens: cleanAllergens(input.allergens),
+    ...(input.optionsText !== undefined ? { options: parseOptions(input.optionsText) } : {}),
   };
   const saved = await withTenant(venue.tenantId, async (tx) => {
     const [cat] = await tx.select().from(t.menuCategory).where(and(eq(t.menuCategory.id, input.categoryId), eq(t.menuCategory.venueId, venue.id)));

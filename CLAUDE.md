@@ -7,7 +7,7 @@ Complete is a white-label ordering, payments and loyalty platform for Irish bars
 ## Non-negotiables
 
 - **Tenancy:** every row has `tenant_id`; most have `venue_id`. Enforce with Postgres RLS plus a scoped repository. Never trust a venue ID, table ID or price from the client.
-- **Money:** integer cents everywhere. Prices are VAT-inclusive. VAT is calculated per line and rounded half-up; order VAT is the sum of lines. Only the server prices a cart.
+- **Money:** integer cents everywhere. Prices are VAT-inclusive. VAT is calculated per line and rounded half-up; order VAT is the sum of lines. Only the server prices a cart, options included (`priceOptions`: chosen as "Group: Choice", checked against `menu_item.options`).
 - **Payments:** release dockets only on a verified payment notification (myPOS signed `IPCPurchaseNotify` checked over every field received, store ID, venue and amount; Revolut `ORDER_COMPLETED`). Store raw events; handlers are idempotent. Refund at the provider before marking an order refunded. Never store card data. Venue keys and Xero tokens are stored only encrypted (`venue_integration.secret_enc`) and never returned to the browser.
 - **Ledgers:** loyalty balances (points, credit, gift cards) are sums of `loyalty_ledger`. Never store or edit a balance directly. Refunds reverse ledger lines.
 - **Loyalty:** only card-paid app orders earn. Revolut POS counter sales, credit-funded amounts and gift card purchases earn nothing.

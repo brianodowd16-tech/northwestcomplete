@@ -56,4 +56,12 @@ describe("till", () => {
     expect(z.byStaff[0]).toMatchObject({ sales: 2 });
     expect(z.topItems[0]).toMatchObject({ name: "Pint of stout", qty: 2 });
   });
+
+  it("prices options on the server and writes them on the line", async () => {
+    const r = await till.ringUpSale(mj, staff, { key: "sale-opt-01", lines: [{ menuItemId: ids["Flat white"], qty: 2, options: ["Milk: Oat", "Extras: Extra shot"] }, { menuItemId: ids["Flat white"], qty: 1 }], method: "card" });
+    expect(r.order.amountPaidCents).toBe(2 * (380 + 40 + 50) + 380);
+    const sale = (await till.recentTillSales(mj, 1))[0];
+    expect(sale.lines.map((l) => [l.name, l.qty, l.unitPriceCents]).sort()).toEqual([["Flat white (Oat, Extra shot)", 2, 470], ["Flat white", 1, 380]]);
+    await expect(till.ringUpSale(mj, staff, { key: "sale-opt-02", lines: [{ menuItemId: ids["Flat white"], qty: 1, options: ["Milk: Goat"] }], method: "card" })).rejects.toThrow(/isn't available/);
+  });
 });

@@ -16,6 +16,7 @@ interface Item {
   availableForCollect: boolean;
   active: boolean;
   allergens: string[];
+  optionsText?: string;
 }
 const ALLERGENS: [string, string][] = [["gluten", "Gluten"], ["crustaceans", "Crustaceans"], ["eggs", "Eggs"], ["fish", "Fish"], ["peanuts", "Peanuts"], ["soya", "Soya"], ["milk", "Milk"], ["nuts", "Tree nuts"], ["celery", "Celery"], ["mustard", "Mustard"], ["sesame", "Sesame"], ["sulphites", "Sulphites"], ["lupin", "Lupin"], ["molluscs", "Molluscs"]];
 interface Cat {
@@ -65,6 +66,7 @@ export function MenuEditor({ slug, cats }: { slug: string; cats: Cat[] }) {
           availableForCollect: f.get("availableForCollect") === "on",
           active: f.get("active") === "on",
           allergens: f.getAll("allergen"),
+          optionsText: String(f.get("optionsText") ?? ""),
         });
         if (ok) {
           toast(it ? "Saved" : "Added to the menu", { kind: "ok" });
@@ -121,6 +123,11 @@ export function MenuEditor({ slug, cats }: { slug: string; cats: Cat[] }) {
           <input type="checkbox" name="active" defaultChecked={it ? it.active : true} /> On the menu
         </label>
       </div>
+      <label className="field small">
+        Options (one group per line; leave empty for none)
+        <textarea name="optionsText" rows={3} defaultValue={it?.optionsText ?? ""} placeholder={"Milk: Oat +0.40, Soy +0.40\nCooking*: Rare, Medium, Well done\nExtras (up to 3): Extra shot +0.50, Syrup +0.50"} />
+        <span className="muted">* means guests must choose one. Prices are extra and include VAT, like the item.</span>
+      </label>
       <fieldset className="allergen-pick">
         <legend className="small">Contains (EU allergens: the law requires you to declare these)</legend>
         {ALLERGENS.map(([k, l]) => (

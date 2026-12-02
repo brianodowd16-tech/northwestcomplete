@@ -18,7 +18,12 @@ export interface MenuItemView {
   availableForCollect: boolean;
   soldOut: boolean;
   allergens: string[];
+  options?: { name: string; required?: boolean; max?: number; choices: { name: string; priceCents: number }[] }[];
 }
+
+/** A basket line's key: the item id, plus its options ("Milk: Oat") when it has any. */
+const keyOf = (id: string, options: string[] = []) => [id, ...[...options].sort()].join("|");
+const parseKey = (k: string) => { const [id, ...options] = k.split("|"); return { id, options }; };
 
 /** EU allergen names (labels for the codes stored on items). */
 const ALLERGEN_LABEL: Record<string, string> = { gluten: "Gluten", crustaceans: "Crustaceans", eggs: "Eggs", fish: "Fish", peanuts: "Peanuts", soya: "Soya", milk: "Milk", nuts: "Tree nuts", celery: "Celery", mustard: "Mustard", sesame: "Sesame", sulphites: "Sulphites", lupin: "Lupin", molluscs: "Molluscs" };
@@ -115,16 +120,25 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
 
   const items = useMemo(() => new Map(categories.flatMap((c) => c.items).map((i) => [i.id, i])), [categories]);
   const lines = Object.entries(cart)
-    .map(([id, qty]) => ({ item: items.get(id), qty }))
-    .filter((l): l is { item: MenuItemView; qty: number } => !!l.item && l.qty > 0);
+    .map(([key, qty]) => {
+      const { id, options } = parseKey(key);
+      const item = items.get(id);
+      const gi = (o: string) => (item?.options ?? []).findIndex((g) => g.name === o.split(": ")[0]);
+      const picked = [...options].sort((a, b) => gi(a) - gi(b)).map((o) => { const [g, c] = o.split(": "); return item?.options?.find((x) => x.name === g)?.choices.find((x) => x.name === c); });
+      return { key, item, qty, options, label: picked.map((p) => p?.name).filter(Boolean).join(", "), unit: (item?.priceCents ?? 0) + picked.reduce((s, p) => s + (p?.priceCents ?? 0), 0) };
+    })
+    .filter((l): l is typeof l & { item: MenuItemView } => !!l.item && l.qty > 0);
+  const [picking, setPicking] = useState<MenuItemView | null>(null);
+  const [picks, setPicks] = useState<string[]>([]);
 
   // Something in the basket just sold out (live update): take it out and say so.
-  const soldOutInCart = lines.filter((l) => l.item.soldOut).map((l) => l.item.id).join(",");
+  const soldOutInCart = [...new Set(lines.filter((l) => l.item.soldOut).map((l) => l.item.id))].join(",");
   useEffect(() => {
     if (!soldOutInCart) return;
     const next = { ...cart };
     const names = soldOutInCart.split(",").map((id) => items.get(id)?.name);
-    soldOutInCart.split(",").forEach((id) => delete next[id]);
+    const gone = soldOutInCart.split(",");
+    Object.keys(next).forEach((k) => { if (gone.includes(parseKey(k).id)) delete next[k]; });
     save(next);
     toast(`${names.join(", ")} just sold out and was removed`, { kind: "err" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -149,10 +163,10 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
     chipsRef.current?.querySelector<HTMLElement>(`[data-cat="${activeCat}"]`)?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
   }, [activeCat]);
 
-  const gross = lines.reduce((s, l) => s + l.item.priceCents * l.qty, 0);
-  const vat = (rate: 9 | 23) => lines.filter((l) => l.item.vatRate === rate).reduce((s, l) => s + vatFromGross(l.item.priceCents * l.qty, rate), 0);
+  const gross = lines.reduce((s, l) => s + l.unit * l.qty, 0);
+  const vat = (rate: 9 | 23) => lines.filter((l) => l.item.vatRate === rate).reduce((s, l) => s + vatFromGross(l.unit * l.qty, rate), 0);
   // Irish law: no loyalty credit or points on alcohol.
-  const nonAlcohol = lines.filter((l) => !l.item.containsAlcohol).reduce((s, l) => s + l.item.priceCents * l.qty, 0);
+  const nonAlcohol = lines.filter((l) => !l.item.containsAlcohol).reduce((s, l) => s + l.unit * l.qty, 0);
   const credit = member && useCredit ? Math.min(member.creditCents, nonAlcohol) : 0;
   const tipCents = service.tips ? Math.floor(((gross - credit) * tipPct * 2) / 100 + 1) >> 1 : 0;
   // Complete Points: bonus points never on alcohol, bought points on anything; tips stay on the card.
@@ -164,12 +178,21 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const hasAlcohol = lines.some((l) => l.item.containsAlcohol);
 
+  /** On the menu: an item with options opens its picker; minus takes off the most recent line of that item. */
   const add = (id: string, d: number) => {
-    const it = categories.flatMap((c) => c.items).find((x) => x.id === id);
+    const it = items.get(id);
+    if (d > 0 && it?.options?.length) { if (!service[it.station].open) return toast(service[it.station].reason ?? "Not taking orders right now", { kind: "err" }); setPicks([]); return setPicking(it); }
+    const key = d < 0 ? (Object.keys(cart).filter((k) => parseKey(k).id === id).pop() ?? id) : id;
+    addKey(key, d);
+  };
+  const qtyOf = (id: string) => Object.entries(cart).filter(([k]) => parseKey(k).id === id).reduce((s, [, q]) => s + q, 0);
+  const addKey = (key: string, d: number) => {
+    const id = parseKey(key).id;
+    const it = items.get(id);
     if (d > 0 && it && !service[it.station].open) return toast(service[it.station].reason ?? "Not taking orders right now", { kind: "err" });
-    const q = Math.max(0, Math.min(20, (cart[id] ?? 0) + d));
-    const next = { ...cart, [id]: q };
-    if (!q) delete next[id];
+    const q = Math.max(0, Math.min(20, (cart[key] ?? 0) + d));
+    const next = { ...cart, [key]: q };
+    if (!q) delete next[key];
     save(next);
     if (d > 0) {
       setFlash(id);
@@ -181,7 +204,7 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
   };
 
   // Suggestions follow the basket: your usual, what goes with it, what's popular here.
-  const basketKey = Object.keys(cart).sort().join(",");
+  const basketKey = [...new Set(Object.keys(cart).map((k) => parseKey(k).id))].sort().join(",");
   useEffect(() => {
     const t = setTimeout(async () => {
       try {
@@ -219,7 +242,7 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
       const res = await fetch(`/api/v/${slug}/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channel: mode, qrToken, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty, note: notes[l.item.id] || undefined })), useCredit, useWallet, useDouble, tipCents, idempotencyKey: key, expenseVenueId: forBiz || undefined, expenseUnit: bizUnit || undefined }),
+        body: JSON.stringify({ channel: mode, qrToken, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty, options: l.options.length ? l.options : undefined, note: notes[l.key] || undefined })), useCredit, useWallet, useDouble, tipCents, idempotencyKey: key, expenseVenueId: forBiz || undefined, expenseUnit: bizUnit || undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't place the order");
@@ -316,7 +339,7 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
           <section key={c.id} id={`c-${c.id}`} style={{ scrollMarginTop: 120 }}>
             <h3 style={{ fontSize: 18 }}>{c.name}</h3>
             {c.items.map((i) => {
-              const qn = cart[i.id] ?? 0;
+              const qn = qtyOf(i.id);
               return (
                 <div className={`item${flash === i.id ? " added" : ""}${i.soldOut ? " out" : ""}`} key={i.id}>
                   <div className="meta">
@@ -362,6 +385,46 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
         </div>
       )}
 
+      {picking && (
+        <div className="sheetbg" onClick={() => setPicking(null)}>
+          <div className="sheet" role="dialog" aria-label={`Choose for ${picking.name}`} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: 0 }}>{picking.name}</h3>
+            {(picking.options ?? []).map((g) => {
+              const n = picks.filter((p) => p.startsWith(`${g.name}: `)).length, max = g.max ?? 1;
+              return (
+                <fieldset key={g.name} className="stack" style={{ gap: 4, border: 0, padding: 0, margin: 0 }}>
+                  <legend className="small"><b>{g.name}</b> <span className="muted">{g.required ? "choose one" : max > 1 ? `up to ${max}, optional` : "optional"}</span></legend>
+                  {g.choices.map((c) => {
+                    const k = `${g.name}: ${c.name}`, on = picks.includes(k);
+                    return (
+                      <label key={k} className="toggle small">
+                        <input
+                          type={max > 1 ? "checkbox" : "radio"}
+                          name={g.name}
+                          checked={on}
+                          disabled={!on && max > 1 && n >= max}
+                          onChange={() => setPicks((ps) => (max > 1 ? (on ? ps.filter((x) => x !== k) : [...ps, k]) : [...ps.filter((x) => !x.startsWith(`${g.name}: `)), k]))}
+                          onClick={() => { if (max === 1 && on && !g.required) setPicks((ps) => ps.filter((x) => x !== k)); }}
+                        />{" "}
+                        {c.name}{c.priceCents ? <span className="muted"> +{eur(c.priceCents)}</span> : null}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              );
+            })}
+            {(() => {
+              const missing = (picking.options ?? []).filter((g) => g.required && !picks.some((p) => p.startsWith(`${g.name}: `))).map((g) => g.name.toLowerCase());
+              const extra = picks.reduce((s, k) => { const [g, c] = k.split(": "); return s + (picking.options?.find((x) => x.name === g)?.choices.find((x) => x.name === c)?.priceCents ?? 0); }, 0);
+              return (
+                <button className="btn block" disabled={missing.length > 0} onClick={() => { addKey(keyOf(picking.id, picks), 1); setPicking(null); }}>
+                  {missing.length ? `Choose ${missing.join(" and ")}` : `Add · ${eur(picking.priceCents + extra)}`}
+                </button>
+              );
+            })()}
+          </div>
+        </div>
+      )}
       {sheet === "review" && (
         <div className="sheetbg" onClick={() => !busy && setSheet(null)}>
           <div className="sheet" role="dialog" aria-label="Your order" onClick={(e) => e.stopPropagation()}>
@@ -374,29 +437,30 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
             </div>
             <div style={{ maxHeight: "32vh", overflowY: "auto" }}>
               {lines.map((l) => (
-                <div className="item" key={l.item.id}>
+                <div className="item" key={l.key}>
                   <div className="meta">
                     <b>{l.item.name}</b>
+                    {l.label && <small>{l.label}</small>}
                     <small className="muted">{l.item.station === "bar" ? "Collect at bar" : "Served to table"}</small>
                     <input
                       className="note-in"
-                      value={notes[l.item.id] ?? ""}
-                      onChange={(e) => setNotes((n) => ({ ...n, [l.item.id]: e.target.value.slice(0, 140) }))}
+                      value={notes[l.key] ?? ""}
+                      onChange={(e) => setNotes((n) => ({ ...n, [l.key]: e.target.value.slice(0, 140) }))}
                       placeholder={l.item.station === "kitchen" ? "Add a note (allergy, no onions…)" : "Add a note (no ice…)"}
                       aria-label={`Note for ${l.item.name}`}
                     />
                   </div>
                   <div className="qty">
-                    <button onClick={() => add(l.item.id, -1)} aria-label={`Remove one ${l.item.name}`}>
+                    <button onClick={() => addKey(l.key, -1)} aria-label={`Remove one ${l.item.name}`}>
                       −
                     </button>
                     <b className="num">{l.qty}</b>
-                    <button onClick={() => add(l.item.id, 1)} aria-label={`Add one ${l.item.name}`}>
+                    <button onClick={() => addKey(l.key, 1)} aria-label={`Add one ${l.item.name}`}>
                       +
                     </button>
                   </div>
                   <span className="num" style={{ minWidth: 64, textAlign: "right" }}>
-                    {eur(l.item.priceCents * l.qty)}
+                    {eur(l.unit * l.qty)}
                   </span>
                 </div>
               ))}

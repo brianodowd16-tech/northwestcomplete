@@ -1,4 +1,4 @@
-import { hashPassword, zonedToUtc } from "@round/core";
+import { hashPassword, parseOptions, zonedToUtc } from "@round/core";
 import { randomBytes } from "node:crypto";
 import type { Db } from "./index";
 import * as t from "./schema";
@@ -35,6 +35,13 @@ const ALLERGENS_BY_ITEM: Record<string, string[]> = {
   "Toasted special": ["gluten", "milk", "mustard"],
   "Wood-fired margherita": ["gluten", "milk"],
   "Campfire s'mores kit": ["gluten", "milk", "eggs", "soya"],
+};
+
+// Example priced options (typed the same way managers type them in the menu editor).
+const OPTIONS_BY_ITEM: Record<string, string> = {
+  "Flat white": "Milk: Oat +0.40, Soy +0.40, Lactose-free +0.40\nExtras (up to 2): Extra shot +0.50, Vanilla syrup +0.50",
+  "Fish & chips": "Sides (up to 2): Mushy peas +2.00, Side salad +3.00",
+  "Toasted special": "Bread: White, Brown",
 };
 
 const CATEGORIES = ["Pints", "Spirits", "Soft & hot", "Food"];
@@ -237,6 +244,7 @@ export async function seed(db: Db, opts: { stock?: boolean } = {}) {
         containsAlcohol,
         availableForCollect: station === "bar",
         allergens: ALLERGENS_BY_ITEM[name] ?? [],
+        options: OPTIONS_BY_ITEM[name] ? parseOptions(OPTIONS_BY_ITEM[name]) : [],
         sort,
       })),
     ).returning();

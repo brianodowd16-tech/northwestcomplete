@@ -32,7 +32,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         customer: guest,
         channel,
         tableId: table?.id ?? null,
-        lines: b.lines.map((l) => ({ menuItemId: String(l.menuItemId), qty: Number(l.qty), note: typeof l.note === "string" ? l.note : null })),
+        lines: b.lines.map((l) => ({ menuItemId: String(l.menuItemId), qty: Number(l.qty), note: typeof l.note === "string" ? l.note : null, options: Array.isArray((l as unknown as { options?: unknown }).options) ? ((l as unknown as { options: unknown[] }).options).slice(0, 10).map(String) : undefined })),
         tipCents: Number(b.tipCents ?? 0) || 0,
         creditRequestedCents: b.useCredit ? Number.MAX_SAFE_INTEGER : 0,
         useDouble: b.useDouble === true,

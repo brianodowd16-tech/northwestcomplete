@@ -10,7 +10,10 @@ interface Item {
   priceCents: number;
   station: "bar" | "kitchen";
   soldOut: boolean;
+  options?: { name: string; required?: boolean; max?: number; choices: { name: string; priceCents: number }[] }[];
 }
+const keyOf = (id: string, options: string[] = []) => [id, ...[...options].sort()].join("|");
+const parseKey = (k: string) => { const [id, ...options] = k.split("|"); return { id, options }; };
 interface Cat {
   id: string;
   name: string;
@@ -143,8 +146,16 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [], dra
     setPending(readQueue().length);
   }
   const items = useMemo(() => new Map(cats.flatMap((c) => c.items).map((i) => [i.id, i])), [cats]);
-  const lines = Object.entries(cart).filter(([, q]) => q > 0).map(([id, qty]) => ({ item: items.get(id)!, qty }));
-  const subtotal = lines.reduce((s, l) => s + l.item.priceCents * l.qty, 0);
+  const lines = Object.entries(cart).filter(([k, q]) => q > 0 && items.has(parseKey(k).id)).map(([key, qty]) => {
+    const { id, options } = parseKey(key), item = items.get(id)!;
+    const gi = (o: string) => (item.options ?? []).findIndex((g) => g.name === o.split(": ")[0]);
+      const picked = [...options].sort((a, b) => gi(a) - gi(b)).map((o) => { const [g, c] = o.split(": "); return item.options?.find((x) => x.name === g)?.choices.find((x) => x.name === c); });
+    return { key, item, qty, options, label: picked.map((p) => p?.name).filter(Boolean).join(", "), unit: item.priceCents + picked.reduce((sum, p) => sum + (p?.priceCents ?? 0), 0) };
+  });
+  const qtyOf = (id: string) => Object.entries(cart).filter(([k]) => parseKey(k).id === id).reduce((sum, [, q]) => sum + q, 0);
+  const [picking, setPicking] = useState<Item | null>(null);
+  const [picks, setPicks] = useState<string[]>([]);
+  const subtotal = lines.reduce((s, l) => s + l.unit * l.qty, 0);
   const discountCents = discount ? Math.round((subtotal * discount.pct) / 100) : 0;
   const total = subtotal - discountCents;
   const food = lines.some((l) => l.item.station === "kitchen");
@@ -163,7 +174,7 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [], dra
   async function complete(method: "cash" | "card" | "room" | "tab", extra: { tenderedCents?: number; cardRef?: string; roomNumber?: string; tabId?: string; tabName?: string }) {
     if ((method === "cash" || method === "card") && !drawer) return toast("Choose this till's drawer first (top of the screen)", { kind: "err" });
     setBusy(true);
-    const body = JSON.stringify({ key, method, drawer, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty })), tableNumber: food ? Number(table) : null, discountCents, discountReason: discount?.reason, ...extra });
+    const body = JSON.stringify({ key, method, drawer, lines: lines.map((l) => ({ menuItemId: l.item.id, qty: l.qty, options: l.options.length ? l.options : undefined })), tableNumber: food ? Number(table) : null, discountCents, discountReason: discount?.reason, ...extra });
     // No connection: cash and card-terminal sales are kept on this device and sent when it's back (each sale has its own key, so it's only ever recorded once).
     const offlineOk = method === "cash" || method === "card";
     if (offlineOk && typeof navigator !== "undefined" && !navigator.onLine) {
@@ -229,10 +240,10 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [], dra
           {cats
             .find((c) => c.id === cat)
             ?.items.map((i) => (
-              <button key={i.id} className={`tillbtn ${i.station}`} disabled={i.soldOut || busy} onClick={() => add(i.id, 1)}>
+              <button key={i.id} className={`tillbtn ${i.station}`} disabled={i.soldOut || busy} onClick={() => (i.options?.length ? (setPicks([]), setPicking(i)) : add(i.id, 1))}>
                 <b>{i.name}</b>
                 <span className="num">{i.soldOut ? "Sold out" : eur(i.priceCents)}</span>
-                {!!cart[i.id] && <span className="badge num">{cart[i.id]}</span>}
+                {!!qtyOf(i.id) && <span className="badge num">{qtyOf(i.id)}</span>}
               </button>
             ))}
         </div>
@@ -325,18 +336,41 @@ export function Till({ cats, recent, canRefundAll, hotel = false, tabs = [], dra
 
       <aside className="panel stack tillcart">
         <h3>Current sale</h3>
+          {picking && (
+            <div className="panel stack" style={{ gap: 6, background: "var(--sunk)" }}>
+              <b>{picking.name}</b>
+              {(picking.options ?? []).map((g) => {
+                const max = g.max ?? 1, n = picks.filter((p) => p.startsWith(`${g.name}: `)).length;
+                return (
+                  <div key={g.name} className="stack" style={{ gap: 4 }}>
+                    <span className="small"><b>{g.name}</b>{g.required ? " *" : ""}</span>
+                    <div className="row wrap" style={{ gap: 4, justifyContent: "flex-start" }}>
+                      {g.choices.map((c) => {
+                        const k = `${g.name}: ${c.name}`, on = picks.includes(k);
+                        return <button key={k} className={`btn sm ${on ? "" : "ghost"}`} disabled={!on && max > 1 && n >= max} onClick={() => setPicks((ps) => (on ? ps.filter((x) => x !== k) : max > 1 ? [...ps, k] : [...ps.filter((x) => !x.startsWith(`${g.name}: `)), k]))}>{c.name}{c.priceCents ? ` +${eur(c.priceCents)}` : ""}</button>;
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+              <div className="row" style={{ gap: 6, justifyContent: "flex-start" }}>
+                <button className="btn sm" disabled={(picking.options ?? []).some((g) => g.required && !picks.some((p) => p.startsWith(`${g.name}: `)))} onClick={() => { add(keyOf(picking.id, picks), 1); setPicking(null); }}>Add</button>
+                <button className="btn sm ghost" onClick={() => setPicking(null)}>Cancel</button>
+              </div>
+            </div>
+          )}
         {lines.length === 0 ? (
           <div className="empty">Tap items to add them.</div>
         ) : (
           <div className="stack" style={{ gap: 4 }}>
             {lines.map((l) => (
-              <div key={l.item.id} className="row">
+              <div key={l.key} className="row">
                 <span style={{ minWidth: 0 }}>
-                  {l.qty} × {l.item.name}
+                  {l.qty} × {l.item.name}{l.label ? ` (${l.label})` : ""}
                 </span>
                 <span className="row" style={{ gap: 6 }}>
-                  <span className="num">{eur(l.item.priceCents * l.qty)}</span>
-                  <button className="btn sm ghost" aria-label={`Remove one ${l.item.name}`} onClick={() => add(l.item.id, -1)}>
+                  <span className="num">{eur(l.unit * l.qty)}</span>
+                  <button className="btn sm ghost" aria-label={`Remove one ${l.item.name}`} onClick={() => add(l.key, -1)}>
                     −
                   </button>
                 </span>

@@ -99,6 +99,7 @@ export function toPriced(m: typeof t.menuItem.$inferSelect): PricedMenuItem {
     active: m.active,
     soldOut: m.soldOut,
     externalItemId: m.externalItemId,
+    options: m.options ?? [],
   };
 }
 
@@ -395,7 +396,7 @@ export async function createOrder(input: CreateOrderInput, provider: PaymentProv
         tenantId: venue.tenantId,
         orderId: order.id,
         menuItemId: l.menuItem.id,
-        name: l.menuItem.name,
+        name: l.name ?? l.menuItem.name,
         qty: l.qty,
         unitPriceCents: l.unitPriceCents,
         grossCents: l.grossCents,

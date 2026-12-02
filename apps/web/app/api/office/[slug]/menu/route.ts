@@ -27,6 +27,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         availableForCollect: b.availableForCollect === true,
         active: b.active !== false,
         allergens: Array.isArray(b.allergens) ? (b.allergens as unknown[]).map(String) : [],
+        optionsText: typeof b.optionsText === "string" ? b.optionsText.slice(0, 2000) : undefined,
       });
       return json({ item });
     }

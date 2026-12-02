@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     }
     const r = await ringUpSale(venue, staff, {
       key: String(b.key ?? ""),
-      lines: Array.isArray(b.lines) ? (b.lines as { menuItemId: string; qty: number }[]).map((l) => ({ menuItemId: String(l.menuItemId), qty: Number(l.qty) })) : [],
+      lines: Array.isArray(b.lines) ? (b.lines as { menuItemId: string; qty: number }[]).map((l) => ({ menuItemId: String(l.menuItemId), qty: Number(l.qty), options: Array.isArray((l as unknown as { options?: unknown }).options) ? ((l as unknown as { options: unknown[] }).options).slice(0, 10).map(String) : undefined })) : [],
       method: b.method === "card" ? "card" : b.method === "room" ? "room" : b.method === "tab" ? "tab" : "cash",
       discountCents: Number(b.discountCents ?? 0) || 0,
       discountReason: b.discountReason ? String(b.discountReason) : null,

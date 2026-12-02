@@ -1,3 +1,4 @@
+import type { OptionGroup } from "@round/core";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -185,6 +186,8 @@ export const menuItem = pgTable("menu_item", {
   containsAlcohol: boolean("contains_alcohol").notNull().default(false),
   /** EU allergens (FIC 1169/2011) this item contains. */
   allergens: jsonb("allergens").notNull().default([]).$type<string[]>(),
+  /** priced options: [{ name: "Milk", required?, max?, choices: [{ name: "Oat", priceCents: 40 }] }] */
+  options: jsonb("options").notNull().default([]).$type<OptionGroup[]>(),
   availableForCollect: boolean("available_for_collect").notNull().default(false),
   active: boolean("active").notNull().default(true),
   soldOut: boolean("sold_out").notNull().default(false),

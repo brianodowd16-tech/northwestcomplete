@@ -190,7 +190,7 @@ export async function ringUpDelivery(venue: Venue, input: { platform: string; ex
         provider: platform, externalRef: String(input.externalId).slice(0, 80), idempotencyKey: key, paidAt: new Date(),
       })
       .returning();
-    await tx.insert(t.orderLine).values(cart.lines.map((l) => ({ tenantId: venue.tenantId, orderId: order.id, menuItemId: l.menuItem.id, name: l.menuItem.name, qty: l.qty, unitPriceCents: l.unitPriceCents, grossCents: l.grossCents, vatRate: l.vatRate, vatCents: l.vatCents, station: l.menuItem.station, containsAlcohol: l.menuItem.containsAlcohol })));
+    await tx.insert(t.orderLine).values(cart.lines.map((l) => ({ tenantId: venue.tenantId, orderId: order.id, menuItemId: l.menuItem.id, name: l.name ?? l.menuItem.name, qty: l.qty, unitPriceCents: l.unitPriceCents, grossCents: l.grossCents, vatRate: l.vatRate, vatCents: l.vatCents, station: l.menuItem.station, containsAlcohol: l.menuItem.containsAlcohol })));
     for (const st of [...new Set(cart.lines.map((l) => l.menuItem.station))]) await tx.insert(t.docket).values({ tenantId: venue.tenantId, venueId: venue.id, orderId: order.id, station: st });
     await depleteForOrder(tx, venue.tenantId, venue.id, order.id);
     await publish(tx, topics.venue(venue.id), { kind: "dockets" });

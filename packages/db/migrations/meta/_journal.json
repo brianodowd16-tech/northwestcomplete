@@ -309,6 +309,13 @@
       "when": 1796204283011,
       "tag": "0043_flowery_iron_patriot",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796206470967,
+      "tag": "0044_bumpy_omega_sentinel",
+      "breakpoints": true
     }
   ]
 }

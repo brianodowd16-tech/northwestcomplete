@@ -15,7 +15,7 @@ export const TILL_REFUND_MINUTES = 15;
 export async function ringUpSale(
   venue: Venue,
   staff: Staff,
-  input: { key: string; lines: { menuItemId: string; qty: number }[]; method: TillMethod; tableNumber?: number | null; tenderedCents?: number | null; cardRef?: string | null; roomNumber?: string | null; discountCents?: number; discountReason?: string | null; tabId?: string | null; tabName?: string | null; drawer?: string | null },
+  input: { key: string; lines: { menuItemId: string; qty: number; options?: string[] }[]; method: TillMethod; tableNumber?: number | null; tenderedCents?: number | null; cardRef?: string | null; roomNumber?: string | null; discountCents?: number; discountReason?: string | null; tabId?: string | null; tabName?: string | null; drawer?: string | null },
 ) {
   if (staff.venueId !== venue.id) throw new Forbidden("Not your venue");
   if (!["cash", "card", "room", "tab"].includes(input.method)) throw new CartError("Choose cash, card, room or tab");
@@ -47,7 +47,7 @@ export async function ringUpSale(
     if (discount > discountable.reduce((s, l) => s + l.grossCents, 0))
       throw new CartError(discountable.length ? "Discounts can only cover the food and soft drinks on this bill, not alcohol" : "Alcohol can't be discounted or comped. Log a replaced drink as waste instead.");
     const discounted = discount ? discountLines(discountable, discount) : discountable;
-    const lines = priced.lines.map((l) => discounted.find((d) => d.menuItem.id === l.menuItem.id) ?? l);
+    const lines = priced.lines.map((l) => discounted.find((d) => d.menuItem.id === l.menuItem.id && d.name === l.name) ?? l);
     const cart = {
       lines,
       grossCents: lines.reduce((s, l) => s + l.grossCents, 0),
@@ -104,7 +104,7 @@ export async function ringUpSale(
         tenantId: venue.tenantId,
         orderId: order.id,
         menuItemId: l.menuItem.id,
-        name: l.menuItem.name,
+        name: l.name ?? l.menuItem.name,
         qty: l.qty,
         unitPriceCents: l.unitPriceCents,
         grossCents: l.grossCents,

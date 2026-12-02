@@ -1,3 +1,4 @@
+import { optionsText } from "@round/core";
 import { menuAdmin } from "@round/db/admin";
 import { ActionForm } from "@/components/ActionForm";
 import { MenuEditor } from "@/components/MenuEditor";
@@ -28,7 +29,7 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
         <input type="file" name="file" accept=".csv,text/csv,text/plain" required />
         <button className="btn sm" style={{ alignSelf: "flex-start" }}>Import</button>
       </ActionForm>
-      <MenuEditor slug={slug} cats={JSON.parse(JSON.stringify(cats))} />
+      <MenuEditor slug={slug} cats={JSON.parse(JSON.stringify(cats.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i, optionsText: optionsText(i.options) })) }))))} />
     </div>
   );
 }
