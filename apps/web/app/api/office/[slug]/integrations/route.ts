@@ -3,7 +3,7 @@ import { saveBizimply, saveDeel, saveIntegration, savePayrollSync, saveSageMappi
 import { setBookingCapacity, setBrandSharing } from "@round/db/growth";
 import { randomBytes } from "node:crypto";
 import { checkStoreUrl, saveConnection } from "@round/db/connect";
-import { backfillWoo, pullTrybe, pushHubspot, reconcileMypos, reconcileRevolutBusiness, testConnection } from "@/lib/connect";
+import { backfillWoo, pullMarketman, pullRevolutPos, pullSnapfix, pullTrybe, pushHubspot, reconcileMypos, reconcileRevolutBusiness, testConnection } from "@/lib/connect";
 import { managerFor } from "@/lib/office";
 import { bizimplyFile, uploadBizimply, yesterday } from "@/lib/bizimply";
 import { sendDeel } from "@/lib/deelsync";
@@ -77,8 +77,37 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
         if (!key) return json({ error: "SECRETS_KEY isn't set on the server" }, 500);
         await saveConnection(m.venue, "mypos_reports", { env: b.env === "production" ? "production" : "sandbox" }, { clientId: b.clientId ?? "", clientSecret: b.clientSecret ?? "", apiKey: b.apiKey ?? "" }, key);
         return json({ message: "myPOS reports connected" });
+      case "revolut-pos": {
+        if (!key) return json({ error: "SECRETS_KEY isn't set on the server" }, 500);
+        const sk = String(b.secretKey ?? "").trim();
+        if (sk && !/^sk_/.test(sk)) return json({ error: "That isn't a Revolut Merchant secret key (it starts with sk_)" }, 400);
+        await saveConnection(m.venue, "revolut_pos", {}, { secretKey: sk }, key);
+        return json({ message: "Revolut POS connected: counter sales come in each night" });
+      }
+      case "revolut-pos-sync": {
+        const r = await pullRevolutPos(m.venue, Math.min(35, Math.max(1, Number(b.days) || 3)));
+        return r.result === "error" ? json({ error: r.error }, 502) : json({ message: r.result === "done" ? `${r.days} trading days imported, ${r.added} new till products` : "Not set up" });
+      }
+      case "marketman": {
+        if (!key) return json({ error: "SECRETS_KEY isn't set on the server" }, 500);
+        await saveConnection(m.venue, "marketman", { buyer: String(b.buyer ?? "").trim().slice(0, 80) }, { apiKey: String(b.apiKey ?? "").trim().slice(0, 32), apiPassword: String(b.apiPassword ?? "").trim() }, key);
+        return json({ message: "MarketMan connected: costs come in each night" });
+      }
+      case "marketman-sync": {
+        const r = await pullMarketman(m.venue);
+        return r.result === "error" ? json({ error: r.error }, 502) : json({ message: r.result === "done" ? `${r.created} new stock items, ${r.updated} new prices, ${r.recipes} recipes suggested` : "Not set up" });
+      }
+      case "snapfix": {
+        if (!key) return json({ error: "SECRETS_KEY isn't set on the server" }, 500);
+        await saveConnection(m.venue, "snapfix", { groups: String(b.groups ?? "").trim().slice(0, 300) }, { apiKey: String(b.apiKey ?? "").trim() }, key);
+        return json({ message: "Snapfix connected: tasks come in every 30 minutes" });
+      }
+      case "snapfix-sync": {
+        const r = await pullSnapfix(m.venue);
+        return r.result === "error" ? json({ error: r.error }, 502) : json({ message: r.result === "done" ? `${r.added} new tasks, ${r.updated} updated` : "Not set up" });
+      }
       case "test": {
-        const kinds = ["woocommerce", "trybe", "mews", "revolut_business", "mypos_reports", "hubspot"] as const;
+        const kinds = ["woocommerce", "trybe", "mews", "revolut_business", "mypos_reports", "hubspot", "revolut_pos", "marketman", "snapfix"] as const;
         const kind = kinds.find((k) => k === b.kind);
         if (!kind) return json({ error: "Unknown connection" }, 400);
         const r = await testConnection(m.venue, kind);

@@ -34,6 +34,13 @@ export async function PayrollSoftware({ venue }: { venue: Venue }) {
         </div>
         <button className="btn sm" style={{ alignSelf: "flex-start" }}>Add pay run</button>
       </ActionForm>
+      <ActionForm endpoint={api} action="payruns-csv" className="stack" okText="Added to Books" reset>
+        <b>Or paste many pay runs at once (from a payroll bureau)</b>
+        <span className="muted small">One row per run, amounts in cents, columns: period_start, period_end, pay_date, gross_cents, paye_cents, usc_cents, employee_prsi_cents, other_deductions_cents, net_cents, employer_prsi_cents (tips_cents optional). Totals only: no names or PPS numbers. A run for a period already in Books replaces it. Negative PAYE or USC (a refund week) is fine.</span>
+        <input type="hidden" name="provider" value="bureau" />
+        <textarea name="csv" rows={5} required placeholder="period_start,period_end,pay_date,gross_cents,…" />
+        <button className="btn sm" style={{ alignSelf: "flex-start" }}>Add pay runs</button>
+      </ActionForm>
     </section>
   );
 }

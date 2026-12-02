@@ -125,7 +125,7 @@ export const venueIntegration = pgTable(
     id: id(),
     tenantId: tenantId(),
     venueId: uuid("venue_id").notNull().references(() => venue.id),
-    kind: text("kind", { enum: ["revolut", "mypos", "xero", "delivery", "pms", "sage", "payroll", "deel", "bizimply", "meta", "google_business", "social", "homeassistant", "lifx", "controls_webhook", "woocommerce", "trybe", "mews", "revolut_business", "mypos_reports", "hubspot"] }).notNull(),
+    kind: text("kind", { enum: ["revolut", "mypos", "xero", "delivery", "pms", "sage", "payroll", "deel", "bizimply", "meta", "google_business", "social", "homeassistant", "lifx", "controls_webhook", "woocommerce", "trybe", "mews", "revolut_business", "mypos_reports", "hubspot", "revolut_pos", "marketman", "snapfix"] }).notNull(),
     config: jsonb("config").notNull().$type<Record<string, unknown>>(),
     secretEnc: text("secret_enc"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -381,7 +381,7 @@ export const xeroSync = pgTable(
     tenantId: tenantId(),
     venueId: uuid("venue_id").notNull().references(() => venue.id),
     /** which system the day (or pay period, keyed by its first day) was sent to */
-    target: text("target", { enum: ["xero", "sage", "payroll", "deel", "bizimply", "woocommerce", "trybe", "mews", "revolut_business", "mypos", "hubspot"] }).notNull().default("xero"),
+    target: text("target", { enum: ["xero", "sage", "payroll", "deel", "bizimply", "woocommerce", "trybe", "mews", "revolut_business", "mypos", "hubspot", "revolut_pos", "marketman", "snapfix"] }).notNull().default("xero"),
     businessDate: date("business_date").notNull(),
     status: text("status", { enum: ["done", "nothing", "error"] }).notNull(),
     invoiceId: text("invoice_id"),
@@ -594,7 +594,10 @@ export const tillImport = pgTable(
     tenantId: tenantId(),
     venueId: uuid("venue_id").notNull().references(() => venue.id),
     businessDate: date("business_date").notNull(),
-    lines: jsonb("lines").notNull().$type<{ name: string; qty: number; menuItemId: string | null }[]>(),
+    /** grossCents and vatRate come with imports from a till API (Revolut POS); CSV imports price at the menu price. */
+    lines: jsonb("lines").notNull().$type<{ name: string; qty: number; menuItemId: string | null; grossCents?: number; vatRate?: 9 | 23 }[]>(),
+    /** "csv" (staff upload) or the till it was pulled from */
+    source: text("source").notNull().default("csv"),
     staffId: uuid("staff_id"),
     createdAt: createdAt(),
   },
@@ -1961,10 +1964,12 @@ export const fixTask = pgTable(
     doneAt: timestamp("done_at", { withTimezone: true }),
     doneBy: text("done_by").notNull().default(""),
     doneNote: text("done_note").notNull().default(""),
+    /** set when the task came from another system ("snapfix:{uuid}"); that system stays the source of its status */
+    externalId: text("external_id"),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("fix_task_venue").on(t.venueId, t.status), uniqueIndex("fix_task_plan_due").on(t.planId, t.dueOn), index("fix_task_token").on(t.contractorTokenHash)],
+  (t) => [index("fix_task_venue").on(t.venueId, t.status), uniqueIndex("fix_task_plan_due").on(t.planId, t.dueOn), index("fix_task_token").on(t.contractorTokenHash), uniqueIndex("fix_task_external").on(t.venueId, t.externalId)],
 );
 
 /** Before and after photos, shrunk in the browser. Pruned 18 months after the task is done. */

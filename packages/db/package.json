@@ -29,6 +29,7 @@
     "./briefing": "./src/briefing.ts",
     "./songs": "./src/songs.ts",
     "./connect": "./src/connect.ts",
+    "./feeds": "./src/feeds.ts",
     "./parties": "./src/parties.ts",
     "./membership": "./src/membership.ts",
     "./sponsors": "./src/sponsors.ts",

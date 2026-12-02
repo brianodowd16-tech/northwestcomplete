@@ -28,6 +28,7 @@ export * from "./controls";
 export * from "./totp";
 export * from "./briefing";
 export * from "./connect";
+export * from "./feeds";
 export * from "./membership";
 export * from "./books";
 export * from "./ledger";

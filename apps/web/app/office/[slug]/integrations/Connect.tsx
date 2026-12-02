@@ -17,13 +17,56 @@ async function log(venue: Venue, target: SyncTarget) {
 /** HubSpot, WooCommerce, Trybe, Mews, Revolut Business and myPOS reports. Keys are stored encrypted and never shown again. */
 export async function ConnectSections({ venue, api }: { venue: Venue; api: string }) {
   const st = await connectionStatus(venue, secretsKey());
-  const hs = st.hubspot, woo = st.woocommerce, trybe = st.trybe, mews = st.mews, rb = st.revolut_business, mp = st.mypos_reports;
+  const rp = st.revolut_pos, mm = st.marketman, sf = st.snapfix, hs = st.hubspot, woo = st.woocommerce, trybe = st.trybe, mews = st.mews, rb = st.revolut_business, mp = st.mypos_reports;
   const cfg = <T,>(x: { config: Record<string, unknown> } | undefined) => (x?.config ?? {}) as Partial<T>;
   const wc = cfg<{ store: string; inAccounts: boolean }>(woo), tc = cfg<{ siteId: string; playground: boolean }>(trybe), mc = cfg<{ platform: string; serviceId: string; taxCodes: { "9": string; "23": string }; accountingCategoryId: string }>(mews);
   const rc = cfg<{ env: string; clientId: string; issuer: string; maxFeePct: number }>(rb), pc = cfg<{ env: string }>(mp);
   const on = (x: unknown, label: string) => (x ? <span className="chip ok">{label}</span> : <span className="chip plain">Not set up</span>);
+  const mmc = cfg<{ buyer: string }>(mm), sfc = cfg<{ groups: string }>(sf);
   return (
     <>
+      <section className="panel stack">
+        <div className="row wrap"><h3>Revolut POS (counter sales)</h3>{on(rp, "Connected")}</div>
+        <p className="muted small" style={{ margin: 0 }}>
+          If your bar or café uses Revolut&apos;s own till, each night Complete reads the day&apos;s sales (read-only) as a till import: stock comes off through recipes and the takings and VAT Revolut charged go into Profit. Products that aren&apos;t on your menu are added hidden under &quot;Till products&quot; so they&apos;re costed too; declare allergens before showing one to guests. &quot;Custom amount&quot; sales are left out, as on a hotel card machine they&apos;re usually room payments already in your PMS. In Revolut Business, Merchant, APIs: copy the Production secret key.
+        </p>
+        <SecretForm endpoint={api} action="revolut-pos" button={rp ? "Save" : "Connect Revolut POS"}>
+          <label className="field">Merchant secret key{saved(rp?.has, "secretKey")}<input name="secretKey" type="password" autoComplete="off" placeholder="sk_…" /></label>
+        </SecretForm>
+        {rp && <ActionForm endpoint={api} action="revolut-pos-sync" className="row" okText="Done"><input type="hidden" name="days" value="35" /><button className="btn sm ghost">Import the last 35 days now</button></ActionForm>}
+        {rp && <ActionButton url={api} body={{ action: "test", kind: "revolut_pos" }} label="Test connection" ghost />}
+        {await log(venue, "revolut_pos")}
+      </section>
+
+      <section className="panel stack">
+        <div className="row wrap"><h3>MarketMan (stock costs)</h3>{on(mm, "Connected")}</div>
+        <p className="muted small" style={{ margin: 0 }}>
+          Each night, MarketMan inventory items come in as stock items with their latest cost (ex VAT); kegs and bottles are tracked in ml so a pint or a measure is costed. Any menu item without a recipe gets one suggested (a pint, a 35 ml measure, a bottle); check them under Recipes. Recipes you set are never changed. In MarketMan, Settings, API: copy the API key and password.
+        </p>
+        <SecretForm endpoint={api} action="marketman" button={mm ? "Save" : "Connect MarketMan"}>
+          <label className="field">API key{saved(mm?.has, "apiKey")}<input name="apiKey" type="password" autoComplete="off" /></label>
+          <label className="field">API password{saved(mm?.has, "apiPassword")}<input name="apiPassword" type="password" autoComplete="off" /></label>
+          <label className="field">Account name (if the key sees more than one)<input name="buyer" defaultValue={mmc.buyer ?? ""} placeholder={venue.name} /></label>
+        </SecretForm>
+        {mm && <ActionForm endpoint={api} action="marketman-sync" className="row" okText="Done"><button className="btn sm ghost">Bring in costs now</button></ActionForm>}
+        {mm && <ActionButton url={api} body={{ action: "test", kind: "marketman" }} label="Test connection" ghost />}
+        {await log(venue, "marketman")}
+      </section>
+
+      <section className="panel stack">
+        <div className="row wrap"><h3>Snapfix (maintenance)</h3>{on(sf, "Connected")}</div>
+        <p className="muted small" style={{ margin: 0 }}>
+          Every 30 minutes, Snapfix tasks changed in the last month come into Fix: red is to do, amber in progress, green done. Snapfix stays in charge of them; finish them there. Pick the groups by name (comma separated, e.g. &quot;maintenance, electrical, grounds&quot;), or leave blank for all. In Snapfix, Settings, API: copy the API key.
+        </p>
+        <SecretForm endpoint={api} action="snapfix" button={sf ? "Save" : "Connect Snapfix"}>
+          <label className="field">API key{saved(sf?.has, "apiKey")}<input name="apiKey" type="password" autoComplete="off" placeholder="sklive_…" /></label>
+          <label className="field">Groups to bring in<input name="groups" defaultValue={sfc.groups ?? ""} placeholder="maintenance, electrical, grounds" /></label>
+        </SecretForm>
+        {sf && <ActionForm endpoint={api} action="snapfix-sync" className="row" okText="Done"><button className="btn sm ghost">Bring in tasks now</button></ActionForm>}
+        {sf && <ActionButton url={api} body={{ action: "test", kind: "snapfix" }} label="Test connection" ghost />}
+        {await log(venue, "snapfix")}
+      </section>
+
       <section className="panel stack">
         <div className="row wrap"><h3>HubSpot CRM</h3>{on(hs, "Connected")}</div>
         <p className="muted small" style={{ margin: 0 }}>

@@ -7,7 +7,7 @@ import { reconcilePending, venueById } from "@round/db/services";
 import PgBoss from "pg-boss";
 import { refreshTopGames } from "./lib/sportsfeed";
 import { uploadBizimply } from "./lib/bizimply";
-import { backfillWoo, feedRevolutBusiness, pullMewsStays, pushHubspot, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "./lib/connect";
+import { backfillWoo, feedRevolutBusiness, pullMarketman, pullMewsStays, pullRevolutPos, pullSnapfix, pushHubspot, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "./lib/connect";
 import { grantMonthlyBonuses } from "@round/db/membership";
 import { invoiceAutomation } from "@round/db/ledger";
 import { sendDeel } from "./lib/deelsync";
@@ -142,6 +142,9 @@ const SCHEDULE: [string, string, () => Promise<unknown>, { tz: string }?][] = [
   [PARTNERS, "23 * * * *", partnersHourly],
   ["mews-stays", "*/15 * * * *", mewsStaysTick],
   ["hubspot", "25 2 * * *", async () => { let n = 0; for (const v of await venuesWith("hubspot")) { const r = await pushHubspot(v); if (r.result === "done") n += r.contacts; } return `hubspot contacts: ${n}`; }, DUBLIN],
+  ["revolut-pos", "40 4 * * *", async () => { let n = 0; for (const v of await venuesWith("revolut_pos")) { const r = await pullRevolutPos(v, 3); if (r.result === "done") n += r.days; } return `revolut pos days ${n}`; }],
+  ["marketman", "10 5 * * *", async () => { let n = 0; for (const v of await venuesWith("marketman")) { const r = await pullMarketman(v); if (r.result === "done") n += r.updated + r.created; } return `marketman items ${n}`; }],
+  ["snapfix", "*/30 * * * *", async () => { let n = 0; for (const v of await venuesWith("snapfix")) { const r = await pullSnapfix(v); if (r.result === "done") n += r.added + r.updated; } return `snapfix tasks ${n}`; }],
   [MONEY_CHECK, "45 7 * * *", moneyDaily, DUBLIN], // after overnight settlements land
   [INVOICES, "17 9 * * *", async () => { let n = 0; for (const v of await liveVenueList()) n += (await invoiceAutomation(v, appUrl())).made; return `repeating invoices: ${n}`; }, DUBLIN],
   [MEMBER_BONUS, "12 6 * * *", async () => `memberships: ${await grantMonthlyBonuses()} checked`, DUBLIN],

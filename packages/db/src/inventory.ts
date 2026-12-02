@@ -335,18 +335,18 @@ export async function recentDeliveries(venue: Venue, limit = 15) {
  * Counter sales from the till (one CSV per trading day) take stock out through the same recipes.
  * Importing the same day again replaces the earlier import, so nothing is counted twice.
  */
-export async function importTillSales(venue: Venue, staff: Staff, businessDate: string, rows: { name: string; qty: number }[]) {
+export async function importTillSales(venue: Venue, staff: Staff | null, businessDate: string, rows: { name: string; qty: number; grossCents?: number; vatRate?: 9 | 23 }[], source = "csv") {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(businessDate)) throw new InventoryError("Choose the trading day");
   return withTenant(venue.tenantId, async (tx) => {
     const menu = await tx.select().from(t.menuItem).where(eq(t.menuItem.venueId, venue.id));
     const byName = new Map(menu.flatMap((m) => [[m.name.toLowerCase(), m] as const, ...(m.externalItemId ? [[m.externalItemId.toLowerCase(), m] as const] : [])]));
-    const lines = rows.map((r) => ({ name: r.name, qty: r.qty, menuItemId: byName.get(r.name.trim().toLowerCase())?.id ?? null }));
+    const lines = rows.map((r) => ({ name: r.name, qty: r.qty, menuItemId: byName.get(r.name.trim().toLowerCase())?.id ?? null, ...(r.grossCents !== undefined ? { grossCents: r.grossCents, vatRate: r.vatRate ?? 23 } : {}) }));
     const [prev] = await tx.select().from(t.tillImport).where(and(eq(t.tillImport.venueId, venue.id), eq(t.tillImport.businessDate, businessDate)));
     if (prev) {
       await tx.delete(t.stockMovement).where(eq(t.stockMovement.refId, prev.id));
       await tx.delete(t.tillImport).where(eq(t.tillImport.id, prev.id));
     }
-    const [imp] = await tx.insert(t.tillImport).values({ tenantId: venue.tenantId, venueId: venue.id, businessDate, lines, staffId: staff.id }).returning();
+    const [imp] = await tx.insert(t.tillImport).values({ tenantId: venue.tenantId, venueId: venue.id, businessDate, lines, staffId: staff?.id ?? null, source }).returning();
     const matched = lines.filter((l) => l.menuItemId);
     const recipe = matched.length ? await tx.select().from(t.recipeLine).where(inArray(t.recipeLine.menuItemId, matched.map((l) => l.menuItemId!))) : [];
     const stock = new Map((recipe.length ? await tx.select().from(t.stockItem).where(inArray(t.stockItem.id, [...new Set(recipe.map((r) => r.stockItemId))])) : []).map((s) => [s.id, s]));
@@ -359,7 +359,7 @@ export async function importTillSales(venue: Venue, staff: Staff, businessDate: 
           .map((r) => {
             const s = stock.get(r.stockItemId)!;
             const qty = -r.qty * l.qty;
-            return { tenantId: venue.tenantId, venueId: venue.id, stockItemId: r.stockItemId, kind: "till_sale" as const, qty, costCents: valueAtCost(qty, s.packSize, s.packCostCents), menuItemId: l.menuItemId, refId: imp.id, staffId: staff.id, createdAt: at };
+            return { tenantId: venue.tenantId, venueId: venue.id, stockItemId: r.stockItemId, kind: "till_sale" as const, qty, costCents: valueAtCost(qty, s.packSize, s.packCostCents), menuItemId: l.menuItemId, refId: imp.id, staffId: staff?.id ?? null, createdAt: at };
           }),
       ),
     );
@@ -455,8 +455,14 @@ export async function profitReport(venue: Venue, from: Date, to: Date) {
       .select()
       .from(t.tillImport)
       .where(and(eq(t.tillImport.venueId, venue.id), gte(t.tillImport.businessDate, fromDay), lt(t.tillImport.businessDate, toDay)));
-    const tillQty = new Map<string, number>();
-    for (const imp of tills) for (const l of imp.lines) if (l.menuItemId) tillQty.set(l.menuItemId, (tillQty.get(l.menuItemId) ?? 0) + l.qty);
+    const tillQty = new Map<string, number>(), tillNet = new Map<string, number>();
+    for (const imp of tills)
+      for (const l of imp.lines)
+        if (l.menuItemId) {
+          tillQty.set(l.menuItemId, (tillQty.get(l.menuItemId) ?? 0) + l.qty);
+          // a till API gives what was actually taken (discounts, price changes) and the VAT rate charged
+          if (l.grossCents !== undefined) tillNet.set(l.menuItemId, (tillNet.get(l.menuItemId) ?? 0) + l.grossCents - vatFromGross(l.grossCents, l.vatRate ?? 23));
+        }
     const losses = await tx
       .select({ kind: t.stockMovement.kind, cost: sql<number>`coalesce(sum(${t.stockMovement.costCents}),0)::int` })
       .from(t.stockMovement)
@@ -467,7 +473,7 @@ export async function profitReport(venue: Venue, from: Date, to: Date) {
       const tq = tillQty.get(r.menuItem.id) ?? 0;
       const tillGross = tq * r.menuItem.priceCents;
       const qty = (a?.qty ?? 0) + tq;
-      const netCents = (a ? a.gross - a.vat : 0) + (tillGross - vatFromGross(tillGross, r.menuItem.vatRate));
+      const netCents = (a ? a.gross - a.vat : 0) + (tillNet.get(r.menuItem.id) ?? tillGross - vatFromGross(tillGross, r.menuItem.vatRate));
       const costCents = qty * r.costCents;
       return { id: r.menuItem.id, name: r.menuItem.name, station: r.menuItem.station, hasRecipe: r.hasRecipe, appQty: a?.qty ?? 0, tillQty: tq, qty, netCents, costCents, profitCents: netCents - costCents, gpCents: r.gpCents, gpPct: r.gpPct, unitCostCents: r.costCents };
     });

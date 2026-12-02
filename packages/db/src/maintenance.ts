@@ -68,6 +68,8 @@ export async function reportTask(venue: Venue, by: { staff?: Staff; name?: strin
 export async function updateTask(venue: Venue, staff: Staff, id: string, input: { status?: FixStatus; priority?: Priority; assignedTo?: string | null; contractor?: string }) {
   return withTenant(venue.tenantId, async (tx) => {
     const set: Partial<typeof t.fixTask.$inferInsert> = { updatedAt: new Date() };
+    const [ext] = await tx.select({ e: t.fixTask.externalId }).from(t.fixTask).where(and(eq(t.fixTask.id, id), eq(t.fixTask.venueId, venue.id)));
+    if (ext?.e && (input.status || input.priority)) throw new FixError("This task comes from Snapfix: change it in Snapfix and it updates here");
     if (input.status) {
       if (!(input.status in FIX_STATUS) || input.status === "done") throw new FixError("Use Done to close a task");
       set.status = input.status;
@@ -107,6 +109,7 @@ export async function completeTask(venue: Venue, staff: Staff, id: string, input
   return withTenant(venue.tenantId, async (tx) => {
     const [task] = await tx.select().from(t.fixTask).where(and(eq(t.fixTask.id, id), eq(t.fixTask.venueId, venue.id)));
     if (!task) throw new FixError("Task not found");
+    if (task.externalId) throw new FixError("This task comes from Snapfix: close it in Snapfix and it updates here");
     return close(tx, venue, task, staff.name, input);
   });
 }

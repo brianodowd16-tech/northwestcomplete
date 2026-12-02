@@ -10,7 +10,7 @@ import type { Venue } from "./services";
  * Partner connections: WooCommerce, Trybe, Mews, Revolut Business, myPOS reports.
  * Each stores its keys as one encrypted JSON secret (never returned to the browser) and plain config.
  */
-export type ConnectKind = Extract<IntegrationKind, "woocommerce" | "trybe" | "mews" | "revolut_business" | "mypos_reports" | "hubspot">;
+export type ConnectKind = Extract<IntegrationKind, "woocommerce" | "trybe" | "mews" | "revolut_business" | "mypos_reports" | "hubspot" | "revolut_pos" | "marketman" | "snapfix">;
 
 /** Saves a connection. Blank secret fields keep what's stored, so managers can change config without re-entering keys. */
 export async function saveConnection(venue: Venue, kind: ConnectKind, config: Record<string, unknown>, secrets: Record<string, string>, secretsKey: string) {
@@ -37,7 +37,7 @@ export async function connection<C = Record<string, unknown>>(venue: Venue, kind
 /** Which secret fields are stored (names only), for the settings form. */
 export async function connectionStatus(venue: Venue, secretsKey: string | undefined) {
   const out: Partial<Record<ConnectKind, { config: Record<string, unknown>; has: string[] }>> = {};
-  for (const k of ["woocommerce", "trybe", "mews", "revolut_business", "mypos_reports", "hubspot"] as ConnectKind[]) {
+  for (const k of ["woocommerce", "trybe", "mews", "revolut_business", "mypos_reports", "hubspot", "revolut_pos", "marketman", "snapfix"] as ConnectKind[]) {
     const c = await connection(venue, k, secretsKey);
     if (c) out[k] = { config: c.config, has: Object.keys(c.secrets) };
   }

@@ -1,4 +1,4 @@
-import { BANKS, journalCsv, localDate, parseStatement, type BankKind } from "@round/core";
+import { BANKS, journalCsv, localDate, parsePayRunsCsv, parseStatement, PAYROLL_DIRECTORY, type BankKind } from "@round/core";
 import { addBill, deleteBill, fileVatReturn, markBillPaid, venueJournals } from "@round/db/books";
 import * as L from "@round/db/ledger";
 import * as P from "@round/db/payroll";
@@ -157,6 +157,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
           grossCents: euros(b.gross), tipsCents: euros(b.tips), employerPrsiCents: euros(b.erPrsi), payeCents: euros(b.paye), uscCents: euros(b.usc), employeePrsiCents: euros(b.eePrsi), otherDeductionsCents: euros(b.other), netCents: euros(b.net),
         });
         return json({ message: "Pay run added to the books" });
+      case "payruns-csv": {
+        const runs = parsePayRunsCsv(String(b.csv ?? ""));
+        if (!runs.length) return json({ error: "Paste the pay run totals" }, 400);
+        for (const r of runs) await L.addPayrollRun(staff, venue, { provider: PAYROLL_DIRECTORY.some((p) => p.id === b.provider) ? b.provider : "bureau", ...r });
+        return json({ message: `${runs.length} pay runs added to the books` });
+      }
       case "lock":
         await L.setLockDate(venue, b.date || null);
         return json({ message: b.date ? `Locked up to ${b.date}` : "Unlocked" });

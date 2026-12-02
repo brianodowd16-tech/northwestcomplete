@@ -184,6 +184,7 @@ export const PAYROLL_DIRECTORY = [
   { id: "sage", name: "Sage Payroll (Ireland)", sends: "Payments import file", how: "Payroll page: Sage file", site: "https://www.sage.com/en-ie/" },
   { id: "collsoft", name: "Collsoft Payroll", sends: "Generic CSV (hours and pay)", how: "Payroll page: generic file", site: "https://www.collsoft.ie" },
   { id: "deel", name: "Deel", sends: "Timesheets and tips, straight through Deel's API", how: "Integrations → Deel", site: "https://www.deel.com" },
+  { id: "bureau", name: "Payroll bureau (e.g. Bubble)", sends: "Hours and pay by employee (generic CSV)", how: "Books: paste the bureau's pay run totals (CSV)", site: "https://www.bubble.ie" },
   { id: "bizimply", name: "Bizimply", sends: "Daily sales by SFTP (hours stay in Bizimply)", how: "Integrations → Bizimply", site: "https://www.bizimply.com" },
 ] as const;
 export type PayrollProviderId = (typeof PAYROLL_DIRECTORY)[number]["id"];
@@ -193,10 +194,42 @@ export interface PayrollRun { id: string; periodEnd: string; payDate: string; gr
 /** Checks a run's figures add up: gross = net + PAYE + USC + employee PRSI + other deductions. */
 export function checkPayrollRun(r: Omit<PayrollRun, "id" | "periodEnd" | "payDate">) {
   const vals = [r.grossCents, r.tipsCents, r.employerPrsiCents, r.payeCents, r.uscCents, r.employeePrsiCents, r.otherDeductionsCents, r.netCents];
-  if (vals.some((v) => !Number.isInteger(v) || (v as number) < 0)) throw new BooksError("Amounts can't be negative");
+  if (vals.some((v) => !Number.isInteger(v))) throw new BooksError("Amounts must be in cents");
+  // PAYE, USC and employee PRSI can be refunds in a week (a cumulative basis catching up); everything else can't go below zero
+  if ([r.grossCents, r.tipsCents, r.employerPrsiCents, r.otherDeductionsCents, r.netCents].some((v) => v < 0)) throw new BooksError("Amounts can't be negative");
   if (r.tipsCents > r.grossCents) throw new BooksError("Tips can't be more than gross pay");
   const diff = r.grossCents - (r.netCents + r.payeCents + r.uscCents + r.employeePrsiCents + r.otherDeductionsCents);
   if (diff !== 0) throw new BooksError(`Gross pay doesn't equal net pay plus deductions (out by €${(diff / 100).toFixed(2)}): check the run summary`);
+}
+
+const PAYRUN_COLUMNS = ["period_start", "period_end", "pay_date", "gross_cents", "paye_cents", "usc_cents", "employee_prsi_cents", "other_deductions_cents", "net_cents", "employer_prsi_cents"] as const;
+
+/**
+ * Pay run totals from a payroll bureau, one row per run (header row first; amounts in cents; an optional
+ * tips_cents column). Totals only: never names or PPS numbers. Each row is checked like a hand-entered run.
+ */
+export function parsePayRunsCsv(text: string) {
+  const rows = text.trim().split(/\r?\n/).map((l) => l.split(",").map((c) => c.trim().replace(/^"|"$/g, "")));
+  const head = (rows.shift() ?? []).map((h) => h.toLowerCase());
+  const miss = PAYRUN_COLUMNS.filter((c) => !head.includes(c));
+  if (miss.length) throw new BooksError(`The file needs these columns: ${miss.join(", ")}`);
+  if (head.some((h) => /pps|name|iban/.test(h))) throw new BooksError("Totals only, please: leave names, PPS numbers and bank details out");
+  const at = (r: string[], c: string) => r[head.indexOf(c)] ?? "";
+  const int = (v: string, what: string) => {
+    if (!/^-?\d+$/.test(v)) throw new BooksError(`${what} must be whole cents (got "${v.slice(0, 20)}")`);
+    return Number(v);
+  };
+  return rows.filter((r) => r.some((c) => c)).map((r, i) => {
+    const run = {
+      periodStart: at(r, "period_start"), periodEnd: at(r, "period_end"), payDate: at(r, "pay_date") || at(r, "period_end"),
+      grossCents: int(at(r, "gross_cents"), `Row ${i + 2} gross`), tipsCents: head.includes("tips_cents") ? int(at(r, "tips_cents") || "0", `Row ${i + 2} tips`) : 0,
+      payeCents: int(at(r, "paye_cents"), `Row ${i + 2} PAYE`), uscCents: int(at(r, "usc_cents"), `Row ${i + 2} USC`), employeePrsiCents: int(at(r, "employee_prsi_cents"), `Row ${i + 2} employee PRSI`),
+      otherDeductionsCents: int(at(r, "other_deductions_cents"), `Row ${i + 2} other deductions`), netCents: int(at(r, "net_cents"), `Row ${i + 2} net`), employerPrsiCents: int(at(r, "employer_prsi_cents"), `Row ${i + 2} employer PRSI`),
+    };
+    for (const d of [run.periodStart, run.periodEnd, run.payDate]) if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new BooksError(`Row ${i + 2}: dates as YYYY-MM-DD`);
+    checkPayrollRun(run);
+    return run;
+  });
 }
 
 /** A pay run from the payroll software: wages and employer PRSI as costs; net pay, Revenue and other deductions owed until paid. Tips paid through payroll clear the tips owed. */

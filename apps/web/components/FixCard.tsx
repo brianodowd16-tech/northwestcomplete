@@ -2,7 +2,7 @@ import { FIX_STATUS, PRIORITIES, type FixStatus, type Priority } from "@round/co
 import { ActionButton } from "./ActionButton";
 import { ContractorLink, FixDone } from "./Fix";
 
-type Row = { task: { id: string; title: string; note: string; priority: Priority; status: FixStatus; dueOn: string | null; planId: string | null; contractor: string; reporterName: string; createdAt: Date; doneAt: Date | null; doneBy: string; doneNote: string }; location: string | null; assignee: string | null; photos: { id: string; kind: string }[] };
+type Row = { task: { id: string; title: string; note: string; priority: Priority; status: FixStatus; dueOn: string | null; planId: string | null; contractor: string; reporterName: string; externalId?: string | null; createdAt: Date; doneAt: Date | null; doneBy: string; doneNote: string }; location: string | null; assignee: string | null; photos: { id: string; kind: string }[] };
 const CHIP: Record<Priority, string> = { urgent: "bad", normal: "warn", low: "" };
 
 /** One task: photo, what and where, priority, who has it, and the next action. */
@@ -26,9 +26,10 @@ export function FixCard({ r, today, manager, proof }: { r: Row; today: string; m
           <span className={`chip ${CHIP[t.priority]}`}>{PRIORITIES[t.priority].name}</span>
           <span className={`chip ${t.status === "done" ? "ok" : ""}`}>{FIX_STATUS[t.status]}</span>
           {late && <span className="chip bad">Overdue</span>}
-          {t.status === "open" && <ActionButton url="/api/staff/fix" body={{ action: "update", id: t.id, status: "doing", assignedTo: "me" }} label="I'll do it" ghost />}
-          {t.status !== "done" && <FixDone endpoint="/api/staff/fix" body={{ action: "done", id: t.id }} proof={proof} />}
-          {manager && t.status !== "done" && <ContractorLink id={t.id} contractor={t.contractor} />}
+          {t.externalId && <span className="chip plain">Update in Snapfix</span>}
+          {!t.externalId && t.status === "open" && <ActionButton url="/api/staff/fix" body={{ action: "update", id: t.id, status: "doing", assignedTo: "me" }} label="I'll do it" ghost />}
+          {!t.externalId && t.status !== "done" && <FixDone endpoint="/api/staff/fix" body={{ action: "done", id: t.id }} proof={proof} />}
+          {manager && !t.externalId && t.status !== "done" && <ContractorLink id={t.id} contractor={t.contractor} />}
         </div>
       </div>
     </article>

@@ -1,7 +1,8 @@
 import "server-only";
-import { bankCredits, compareTakings, localDate, matchPayouts, HubspotClient, mewsItems, MewsClient, mewsStays, myposDayTotals, MyposReportsClient, RevolutBusinessClient, TRYBE_BASE, TrybeClient, trybeBooking, WooClient, type MewsConfig, type PayoutMatch } from "@round/core";
+import { MarketmanClient, revolutPosDays, revolutProducts, RevolutMerchantClient, SnapfixClient, snapfixGroupsFor, snapfixTask, bankCredits, compareTakings, localDate, matchPayouts, HubspotClient, mewsItems, MewsClient, mewsStays, myposDayTotals, MyposReportsClient, RevolutBusinessClient, TRYBE_BASE, TrybeClient, trybeBooking, WooClient, type MewsConfig, type PayoutMatch } from "@round/core";
 import { connection, dayCardTakings, importWooOrder, orderWithLines, savePartnerBooking } from "@round/db/connect";
 import { recordSync } from "@round/db/integrations";
+import { addTillProducts, saveExternalFixTasks, saveMarketmanStock, saveTillDays } from "@round/db/feeds";
 import { syncStays } from "@round/db/rooms";
 import { crmContacts, guestCrmVenues } from "@round/db/experience";
 import { importLines } from "@round/db/ledger";
@@ -177,8 +178,79 @@ export async function forgetInHubspot(customerId: string) {
   }
 }
 
+
+const fail = async (venue: Venue, target: "revolut_pos" | "marketman" | "snapfix", day: string, e: unknown) => {
+  const error = String(e instanceof Error ? e.message : e).slice(0, 500);
+  await recordSync(venue, target, day, "error", null, error);
+  return { result: "error" as const, error };
+};
+
+/**
+ * Nightly: counter sales from Revolut's own till for the last `days` days, one till import per trading
+ * day (replacing that day). New products are added to the menu hidden, so stock and profit cover them.
+ * Read-only: the secret key is only used to list orders.
+ */
+export async function pullRevolutPos(venue: Venue, days = 3) {
+  const c = await connection(venue, "revolut_pos", secretsKey());
+  if (!c?.secrets.secretKey) return { result: "not_set_up" as const };
+  const today = localDate(new Date(), venue.timezone);
+  try {
+    const orders = await new RevolutMerchantClient(c.secrets.secretKey).orders(new Date(Date.now() - days * 86_400_000));
+    const menu = await addTillProducts(venue, revolutProducts(orders));
+    const r = revolutPosDays(orders, venue.timezone);
+    const saved = await saveTillDays(venue, r.days, "revolut_pos");
+    const note = `${saved.days} days, ${menu.added} new products${r.skipped ? `, ${r.skipped} custom amounts left out` : ""}`;
+    await recordSync(venue, "revolut_pos", today, saved.days ? "done" : "nothing", note, null);
+    return { result: "done" as const, ...saved, added: menu.added, skipped: r.skipped, skippedCents: r.skippedCents };
+  } catch (e) {
+    return fail(venue, "revolut_pos", today, e);
+  }
+}
+
+/** Nightly: MarketMan pack costs into stock items, and suggested recipes for menu items without one. */
+export async function pullMarketman(venue: Venue) {
+  const c = await connection<{ buyer?: string }>(venue, "marketman", secretsKey());
+  if (!c?.secrets.apiKey || !c.secrets.apiPassword) return { result: "not_set_up" as const };
+  const today = localDate(new Date(), venue.timezone);
+  try {
+    const mm = new MarketmanClient(c.secrets.apiKey, c.secrets.apiPassword);
+    const buyers = await mm.buyers();
+    const b = buyers.find((x) => c.config.buyer && x.BuyerName.toLowerCase().includes(String(c.config.buyer).toLowerCase())) ?? (buyers.length === 1 ? buyers[0] : null);
+    if (!b) throw new Error(buyers.length ? `Choose the MarketMan account: ${buyers.map((x) => x.BuyerName).join(", ")}` : "No MarketMan account visible to this key");
+    const r = await saveMarketmanStock(venue, await mm.items(b.Guid));
+    await recordSync(venue, "marketman", today, r.created + r.updated + r.recipes ? "done" : "nothing", `${r.created} new, ${r.updated} new prices, ${r.recipes} recipes suggested`, null);
+    return { result: "done" as const, ...r };
+  } catch (e) {
+    return fail(venue, "marketman", today, e);
+  }
+}
+
+/** Every 30 minutes: Snapfix tasks changed in the last month, from the groups this venue picked. */
+export async function pullSnapfix(venue: Venue) {
+  const c = await connection<{ groups?: string }>(venue, "snapfix", secretsKey());
+  if (!c?.secrets.apiKey) return { result: "not_set_up" as const };
+  const today = localDate(new Date(), venue.timezone);
+  try {
+    const api = new SnapfixClient(c.secrets.apiKey);
+    const since = localDate(new Date(Date.now() - 31 * 86_400_000), venue.timezone);
+    const groups = snapfixGroupsFor(await api.groups(), String(c.config.groups ?? "").split(","));
+    const tasks = [];
+    for (const g of groups)
+      for (let page = 0; page < 5; page++) {
+        const batch = await api.tasks(g.uuid, since, page);
+        tasks.push(...batch.map((x) => snapfixTask(x, g.name)).filter((x): x is NonNullable<typeof x> => !!x));
+        if (batch.length < 100) break;
+      }
+    const r = await saveExternalFixTasks(venue, tasks);
+    await recordSync(venue, "snapfix", today, r.added + r.updated ? "done" : "nothing", `${r.added} new, ${r.updated} updated`, null);
+    return { result: "done" as const, ...r };
+  } catch (e) {
+    return fail(venue, "snapfix", today, e);
+  }
+}
+
 /** Tries a connection with the venue's saved keys, without changing anything. */
-export async function testConnection(venue: Venue, kind: "woocommerce" | "trybe" | "mews" | "revolut_business" | "mypos_reports" | "hubspot"): Promise<{ ok: boolean; detail: string }> {
+export async function testConnection(venue: Venue, kind: "woocommerce" | "trybe" | "mews" | "revolut_business" | "mypos_reports" | "hubspot" | "revolut_pos" | "marketman" | "snapfix"): Promise<{ ok: boolean; detail: string }> {
   const key = secretsKey();
   const c = await connection<Record<string, unknown>>(venue, kind, key);
   if (!c) return { ok: false, detail: "Not set up yet" };
@@ -187,6 +259,18 @@ export async function testConnection(venue: Venue, kind: "woocommerce" | "trybe"
     if (kind === "woocommerce") {
       const n = (await new WooClient(String(cfg.store), s.consumerKey, s.consumerSecret).paidOrders(new Date(Date.now() - 86_400_000).toISOString())).length;
       return { ok: true, detail: `Shop reached: ${n} paid orders in the last day` };
+    }
+    if (kind === "revolut_pos") {
+      const n = (await new RevolutMerchantClient(s.secretKey).orders(new Date(Date.now() - 86_400_000), 100)).length;
+      return { ok: true, detail: `Revolut accepted the key: ${n} orders in the last day` };
+    }
+    if (kind === "marketman") {
+      const b = await new MarketmanClient(s.apiKey, s.apiPassword).buyers();
+      return { ok: true, detail: `MarketMan: ${b.map((x) => x.BuyerName).join(", ") || "no accounts"}` };
+    }
+    if (kind === "snapfix") {
+      const g = await new SnapfixClient(s.apiKey).groups();
+      return { ok: true, detail: `Snapfix: ${g.length} groups` };
     }
     if (kind === "hubspot") {
       await new HubspotClient(s.token).ping();
