@@ -99,6 +99,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       case "xero-sync": {
         const app = xeroApp();
         if (!app || !key) return json({ error: "Xero isn't configured on the server." }, 400);
+        if (app.readOnly) return json({ error: "Xero is connected read-only: Complete doesn't post sales to it." }, 400);
         const day = /^\d{4}-\d{2}-\d{2}$/.test(str(b.date)) ? str(b.date) : localDate(new Date(Date.now() - 86_400_000), venue.timezone);
         return json({ result: await syncXeroDay(venue, day, app, key), day });
       }

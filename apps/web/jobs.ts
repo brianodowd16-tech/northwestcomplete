@@ -63,7 +63,7 @@ async function accountsNightly() {
   const key = secretsKey();
   if (!key) return;
   const xero = xeroApp(), sage = sageApp();
-  if (xero)
+  if (xero && !xero.readOnly)
     for (const venue of await venuesWith("xero"))
       for (const day of await daysToPush(venue, "xero")) {
         const result = await syncXeroDay(venue, day, xero, key);

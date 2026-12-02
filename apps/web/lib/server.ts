@@ -1,5 +1,5 @@
 import "server-only";
-import { signSession, verifySession, type OAuthApp, type PaymentProvider, type SageApp, type XeroApp } from "@round/core";
+import { signSession, verifySession, type OAuthApp, type PaymentProvider, type SageApp, type XeroApp, READ_ONLY_XERO_SCOPES } from "@round/core";
 import { providerForVenue } from "@round/db/integrations";
 import { customerById, staffById, venueById, venueBySlug, NotFound, type Customer, type Staff, type Venue } from "@round/db/services";
 import { cookies } from "next/headers";
@@ -29,7 +29,8 @@ export function providerFor(venue: Venue): Promise<PaymentProvider> {
 export function xeroApp(): XeroApp | null {
   const { XERO_CLIENT_ID: clientId, XERO_CLIENT_SECRET: clientSecret } = process.env;
   if (!clientId || !clientSecret) return null;
-  return { clientId, clientSecret, redirectUri: `${appUrl()}/api/xero/callback`, scopes: process.env.XERO_SCOPES };
+  const readOnly = process.env.XERO_READ_ONLY === "1";
+  return { clientId, clientSecret, redirectUri: `${appUrl()}/api/xero/callback`, scopes: readOnly ? READ_ONLY_XERO_SCOPES : process.env.XERO_SCOPES, readOnly };
 }
 
 /** Complete's Sage developer app (developerselfservice.sageone.com). Null until SAGE_CLIENT_ID/SECRET are set. */
