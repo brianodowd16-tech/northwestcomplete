@@ -7,7 +7,7 @@ import { reconcilePending, venueById } from "@round/db/services";
 import PgBoss from "pg-boss";
 import { refreshTopGames } from "./lib/sportsfeed";
 import { uploadBizimply } from "./lib/bizimply";
-import { backfillWoo, feedRevolutBusiness, pullMewsStays, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "./lib/connect";
+import { backfillWoo, feedRevolutBusiness, pullMewsStays, pushHubspot, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "./lib/connect";
 import { grantMonthlyBonuses } from "@round/db/membership";
 import { invoiceAutomation } from "@round/db/ledger";
 import { sendDeel } from "./lib/deelsync";
@@ -140,6 +140,7 @@ const SCHEDULE: [string, string, () => Promise<unknown>, { tz: string }?][] = [
   [BIZIMPLY, "35 4 * * *", bizimplyDaily, DUBLIN], // before Bizimply's 6.30am pick-up
   [PARTNERS, "23 * * * *", partnersHourly],
   ["mews-stays", "*/15 * * * *", mewsStaysTick],
+  ["hubspot", "25 2 * * *", async () => { let n = 0; for (const v of await venuesWith("hubspot")) { const r = await pushHubspot(v); if (r.result === "done") n += r.contacts; } return `hubspot contacts: ${n}`; }, DUBLIN],
   [MONEY_CHECK, "45 7 * * *", moneyDaily, DUBLIN], // after overnight settlements land
   [INVOICES, "17 9 * * *", async () => { let n = 0; for (const v of await liveVenueList()) n += (await invoiceAutomation(v, appUrl())).made; return `repeating invoices: ${n}`; }, DUBLIN],
   [MEMBER_BONUS, "12 6 * * *", async () => `memberships: ${await grantMonthlyBonuses()} checked`, DUBLIN],

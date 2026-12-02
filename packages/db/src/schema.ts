@@ -122,7 +122,7 @@ export const venueIntegration = pgTable(
     id: id(),
     tenantId: tenantId(),
     venueId: uuid("venue_id").notNull().references(() => venue.id),
-    kind: text("kind", { enum: ["revolut", "mypos", "xero", "delivery", "pms", "sage", "payroll", "deel", "bizimply", "meta", "google_business", "social", "homeassistant", "lifx", "controls_webhook", "woocommerce", "trybe", "mews", "revolut_business", "mypos_reports"] }).notNull(),
+    kind: text("kind", { enum: ["revolut", "mypos", "xero", "delivery", "pms", "sage", "payroll", "deel", "bizimply", "meta", "google_business", "social", "homeassistant", "lifx", "controls_webhook", "woocommerce", "trybe", "mews", "revolut_business", "mypos_reports", "hubspot"] }).notNull(),
     config: jsonb("config").notNull().$type<Record<string, unknown>>(),
     secretEnc: text("secret_enc"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -369,7 +369,7 @@ export const xeroSync = pgTable(
     tenantId: tenantId(),
     venueId: uuid("venue_id").notNull().references(() => venue.id),
     /** which system the day (or pay period, keyed by its first day) was sent to */
-    target: text("target", { enum: ["xero", "sage", "payroll", "deel", "bizimply", "woocommerce", "trybe", "mews", "revolut_business", "mypos"] }).notNull().default("xero"),
+    target: text("target", { enum: ["xero", "sage", "payroll", "deel", "bizimply", "woocommerce", "trybe", "mews", "revolut_business", "mypos", "hubspot"] }).notNull().default("xero"),
     businessDate: date("business_date").notNull(),
     status: text("status", { enum: ["done", "nothing", "error"] }).notNull(),
     invoiceId: text("invoice_id"),

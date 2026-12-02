@@ -1,7 +1,7 @@
 // Guest experience: private feedback and NPS, reviews in one inbox, complaint cases, segments and campaigns.
 // Rules live in @round/core (experience.ts).
-import { checkCampaign, checkFeedback, checkResolution, COMPLAINT_CATEGORIES, COMPLAINT_SOURCES, complaintSeverity, ExperienceError, inSegment, nps, RESPONSE_HOURS, REVIEW_SOURCES, reviewStats, SEGMENTS, type AlertSpec, type ComplaintCategory, type ComplaintSource, type ComplaintStatus, type Gesture, type ReviewSource, type Segment } from "@round/core";
-import { and, desc, eq, gte, isNull, ne, sql } from "drizzle-orm";
+import { checkCampaign, checkFeedback, checkResolution, COMPLAINT_CATEGORIES, COMPLAINT_SOURCES, complaintSeverity, ExperienceError, inSegment, nps, RESPONSE_HOURS, REVIEW_SOURCES, reviewStats, SEGMENTS, type AlertSpec, type ComplaintCategory, type ComplaintSource, type ComplaintStatus, type Gesture, type ReviewSource, type Segment, localDate, type CrmContact } from "@round/core";
+import { and, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { systemDb, withTenant } from "./index";
 import * as t from "./schema";
 import type { Staff, Venue } from "./services";
@@ -169,7 +169,7 @@ export async function reviews(venue: Venue, now = new Date()) {
 // ---------------------------------------------------------------- segments and campaigns
 
 /** Guests at this venue who said yes to marketing, with what each segment needs. Deleted guests never appear. */
-async function optedIn(venue: Venue, now = new Date()) {
+export async function optedIn(venue: Venue, now = new Date()) {
   const since90 = new Date(now.getTime() - 90 * 86_400_000);
   return withTenant(venue.tenantId, (tx) =>
     tx
@@ -217,3 +217,22 @@ export async function unsubscribe(customerId: string) {
   await systemDb().update(t.customer).set({ marketingConsent: false }).where(eq(t.customer.id, customerId));
 }
 
+
+/**
+ * Who goes to the venue's CRM (HubSpot): guests who said yes to marketing, and wedding or event enquiries
+ * made with consent. Nobody else, and nothing about what they drank or spent.
+ */
+export async function crmContacts(venue: Venue, now = new Date()): Promise<CrmContact[]> {
+  const guests = (await optedIn(venue, now)).map((g) => ({ email: g.email, name: g.name, venue: venue.name, visits: g.visits90, lastVisit: g.lastVisit ? localDate(new Date(g.lastVisit), venue.timezone) : null }));
+  const leads = await withTenant(venue.tenantId, (tx) => tx.select().from(t.sponsorLead).where(and(eq(t.sponsorLead.venueId, venue.id), ne(t.sponsorLead.email, ""))));
+  return [...guests, ...leads.map((l) => ({ email: l.email, name: l.name, phone: l.phone || undefined, venue: venue.name, lead: [l.eventDate ? `event ${l.eventDate}` : "", l.guests ? `${l.guests} guests` : "", l.message].filter(Boolean).join(", ").slice(0, 300) || "event enquiry" }))];
+}
+
+/** The venues a guest belongs to, with their email, so they can be removed from each venue's CRM. */
+export async function guestCrmVenues(customerId: string) {
+  const [c] = await systemDb().select({ email: t.customer.email }).from(t.customer).where(eq(t.customer.id, customerId));
+  if (!c?.email) return { email: "", venues: [] as Venue[] };
+  const progs = await systemDb().select({ p: t.membership.programmeId }).from(t.membership).where(eq(t.membership.customerId, customerId));
+  const venues = progs.length ? await systemDb().select().from(t.venue).where(inArray(t.venue.programmeId, progs.map((x) => x.p))) : [];
+  return { email: c.email, venues };
+}

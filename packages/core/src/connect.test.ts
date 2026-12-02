@@ -1,6 +1,6 @@
 import { createHmac, createVerify, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { bankCredits, compareTakings, matchPayouts, mewsItems, MewsClient, mewsStays, myposDayTotals, revolutBusinessAssertion, trybeBooking, verifyTrybeSignature, verifyWooSignature, wooItems, wooPaid, type WooOrder } from "./connect";
+import { bankCredits, compareTakings, matchPayouts, HubspotClient, hubspotProps, mewsItems, MewsClient, mewsStays, myposDayTotals, revolutBusinessAssertion, trybeBooking, verifyTrybeSignature, verifyWooSignature, wooItems, wooPaid, type WooOrder } from "./connect";
 
 describe("WooCommerce", () => {
   const body = '{"id":42}';
@@ -137,5 +137,24 @@ describe("reconciliation", () => {
     expect([...d.entries()]).toEqual([["2026-07-26", 1250], ["2026-11-25", -400]]);
     expect(compareTakings(1000, 1050)).toEqual({ ok: true, diffCents: 50 });
     expect(compareTakings(1000, 1250).ok).toBe(false);
+  });
+});
+
+describe("HubSpot", () => {
+  it("maps guests and leads to built-in properties without downgrading stages", async () => {
+    expect(hubspotProps({ email: " Mary@X.ie ", name: "Mary Ann Byrne", venue: "MJ's", visits: 3, lastVisit: "2026-11-30" })).toMatchObject({ email: "mary@x.ie", firstname: "Mary", lastname: "Ann Byrne", lifecyclestage: "subscriber", message: "Complete guest at MJ's: 3 visits, last 2026-11-30" });
+    expect(hubspotProps({ email: "a@b.ie", name: "Aoife", venue: "Drumhierny", lead: "event 2027-06-12, 120 guests" })).toMatchObject({ lifecyclestage: "lead", hs_lead_status: "NEW", lastname: "" });
+    const calls: { url: string; init: RequestInit }[] = [];
+    const f = (async (url: string, init: RequestInit) => { calls.push({ url, init }); return new Response(url.includes("missing") ? "not found" : "{}", { status: url.includes("missing") ? 404 : 200 }); }) as typeof fetch;
+    const hs = new HubspotClient("pat-1", f);
+    const many = Array.from({ length: 150 }, (_, i) => ({ email: `g${i}@x.ie`, name: "G", venue: "MJ's" }));
+    expect(await hs.upsert([...many, { email: "not-an-email", name: "X", venue: "MJ's" }])).toBe(150);
+    expect(calls).toHaveLength(2);
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body.inputs[0]).toMatchObject({ id: "g0@x.ie", idProperty: "email" });
+    expect(body.inputs[0].properties.lifecyclestage).toBeUndefined();
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe("Bearer pat-1");
+    await hs.remove("missing@x.ie"); // a contact that isn't there is fine
+    expect(calls[2].init.method).toBe("DELETE");
   });
 });

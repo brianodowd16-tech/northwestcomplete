@@ -416,3 +416,57 @@ export function compareTakings(completeCents: number, providerCents: number, tol
   const diff = providerCents - completeCents;
   return { ok: Math.abs(diff) <= toleranceCents, diffCents: diff };
 }
+
+// ---------------------------------------------------------------- HubSpot (CRM)
+
+export const HUBSPOT_BASE = "https://api.hubapi.com";
+
+/** A contact Complete sends: only guests who opted in to marketing, and enquiries made with consent. */
+export interface CrmContact { email: string; name: string; phone?: string; venue: string; visits?: number; lastVisit?: string | null; lead?: string }
+
+/** HubSpot properties for a contact. Only built-in properties, so nothing has to be set up in HubSpot first. */
+export function hubspotProps(c: CrmContact) {
+  const [first, ...rest] = c.name.trim().split(/\s+/);
+  const note = c.lead ? `Enquiry via Complete (${c.venue}): ${c.lead}` : `Complete guest at ${c.venue}${c.visits ? `: ${c.visits} visit${c.visits > 1 ? "s" : ""}` : ""}${c.lastVisit ? `, last ${c.lastVisit}` : ""}`;
+  return {
+    email: c.email.trim().toLowerCase(),
+    firstname: first ?? "",
+    lastname: rest.join(" "),
+    ...(c.phone ? { phone: c.phone } : {}),
+    lifecyclestage: c.lead ? "lead" : "subscriber",
+    hs_lead_status: c.lead ? "NEW" : undefined,
+    message: note.slice(0, 500),
+  };
+}
+
+/** HubSpot private app (Bearer token, scopes crm.objects.contacts.read and .write). */
+export class HubspotClient {
+  constructor(private token: string, private f: Fetch = fetch) {}
+  private req<T>(path: string, init: RequestInit = {}) {
+    return call<T>(this.f, `${HUBSPOT_BASE}${path}`, { ...init, headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" } }, "HubSpot");
+  }
+  /** Creates or updates contacts by email, 100 per request. Leads never downgrade an existing stage. */
+  async upsert(contacts: CrmContact[]) {
+    const valid = contacts.filter((c) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email));
+    for (let i = 0; i < valid.length; i += 100) {
+      const inputs = valid.slice(i, i + 100).map((c) => {
+        const p = Object.fromEntries(Object.entries(hubspotProps(c)).filter(([, v]) => v !== undefined)) as Record<string, string>;
+        if (!c.lead) delete p.lifecyclestage; // never move an existing lead or customer back to subscriber
+        return { id: p.email, idProperty: "email", properties: p };
+      });
+      await this.req("/crm/v3/objects/contacts/batch/upsert", { method: "POST", body: JSON.stringify({ inputs }) });
+    }
+    return valid.length;
+  }
+  /** Removes a contact (consent withdrawn or account deleted). Missing contacts are fine. */
+  async remove(email: string) {
+    try {
+      await this.req(`/crm/v3/objects/contacts/${encodeURIComponent(email.trim().toLowerCase())}?idProperty=email`, { method: "DELETE" });
+    } catch (e) {
+      if (!/404/.test(String(e))) throw e;
+    }
+  }
+  async ping() {
+    await this.req("/crm/v3/objects/contacts?limit=1");
+  }
+}

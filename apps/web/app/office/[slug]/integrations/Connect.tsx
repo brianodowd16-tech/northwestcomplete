@@ -14,16 +14,29 @@ async function log(venue: Venue, target: SyncTarget) {
   return <table><tbody>{rows.map((h) => <tr key={h.id}><td>{h.businessDate}</td><td><span className={`chip ${h.status === "done" ? "ok" : h.status === "error" ? "warn" : "plain"}`}>{h.status === "done" ? "OK" : h.status === "nothing" ? "Nothing new" : "Problem"}</span></td><td className="small muted">{h.error ?? h.invoiceId ?? ""}</td></tr>)}</tbody></table>;
 }
 
-/** WooCommerce, Trybe, Mews, Revolut Business and myPOS reports. Keys are stored encrypted and never shown again. */
+/** HubSpot, WooCommerce, Trybe, Mews, Revolut Business and myPOS reports. Keys are stored encrypted and never shown again. */
 export async function ConnectSections({ venue, api }: { venue: Venue; api: string }) {
   const st = await connectionStatus(venue, secretsKey());
-  const woo = st.woocommerce, trybe = st.trybe, mews = st.mews, rb = st.revolut_business, mp = st.mypos_reports;
+  const hs = st.hubspot, woo = st.woocommerce, trybe = st.trybe, mews = st.mews, rb = st.revolut_business, mp = st.mypos_reports;
   const cfg = <T,>(x: { config: Record<string, unknown> } | undefined) => (x?.config ?? {}) as Partial<T>;
   const wc = cfg<{ store: string; inAccounts: boolean }>(woo), tc = cfg<{ siteId: string; playground: boolean }>(trybe), mc = cfg<{ platform: string; serviceId: string; taxCodes: { "9": string; "23": string }; accountingCategoryId: string }>(mews);
   const rc = cfg<{ env: string; clientId: string; issuer: string; maxFeePct: number }>(rb), pc = cfg<{ env: string }>(mp);
   const on = (x: unknown, label: string) => (x ? <span className="chip ok">{label}</span> : <span className="chip plain">Not set up</span>);
   return (
     <>
+      <section className="panel stack">
+        <div className="row wrap"><h3>HubSpot CRM</h3>{on(hs, "Connected")}</div>
+        <p className="muted small" style={{ margin: 0 }}>
+          Each night, guests who said yes to marketing go to HubSpot as contacts (name, email, visits in the last 90 days, last visit), and wedding and event enquiries go in as leads. Nothing about what anyone drank or spent, and nobody who didn&apos;t opt in. A guest who unsubscribes or deletes their account is removed from HubSpot straight away. In HubSpot, Settings, Integrations, Private apps: create an app with the scopes crm.objects.contacts.read and crm.objects.contacts.write and paste its access token.
+        </p>
+        <SecretForm endpoint={api} action="hubspot" button={hs ? "Save" : "Connect HubSpot"}>
+          <label className="field">Private app access token{saved(hs?.has, "token")}<input name="token" type="password" autoComplete="off" placeholder="pat-eu1-…" /></label>
+        </SecretForm>
+        {hs && <ActionForm endpoint={api} action="hubspot-sync" className="row" okText="Done"><button className="btn sm ghost">Send contacts now</button></ActionForm>}
+        {hs && <ActionButton url={api} body={{ action: "test", kind: "hubspot" }} label="Test connection" ghost />}
+        {await log(venue, "hubspot")}
+      </section>
+
       <section className="panel stack">
         <div className="row wrap"><h3>WooCommerce shop</h3>{on(woo, "Connected")}</div>
         <p className="muted small" style={{ margin: 0 }}>

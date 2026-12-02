@@ -1,8 +1,9 @@
 import "server-only";
-import { bankCredits, compareTakings, localDate, matchPayouts, mewsItems, MewsClient, mewsStays, myposDayTotals, MyposReportsClient, RevolutBusinessClient, TRYBE_BASE, TrybeClient, trybeBooking, WooClient, type MewsConfig, type PayoutMatch } from "@round/core";
+import { bankCredits, compareTakings, localDate, matchPayouts, HubspotClient, mewsItems, MewsClient, mewsStays, myposDayTotals, MyposReportsClient, RevolutBusinessClient, TRYBE_BASE, TrybeClient, trybeBooking, WooClient, type MewsConfig, type PayoutMatch } from "@round/core";
 import { connection, dayCardTakings, importWooOrder, orderWithLines, savePartnerBooking } from "@round/db/connect";
 import { recordSync } from "@round/db/integrations";
 import { syncStays } from "@round/db/rooms";
+import { crmContacts, guestCrmVenues } from "@round/db/experience";
 import { importLines } from "@round/db/ledger";
 import type { Venue } from "@round/db/services";
 import { secretsKey } from "./server";
@@ -152,8 +153,32 @@ export async function feedRevolutBusiness(venue: Venue) {
   return { result: "done" as const, ...r };
 }
 
+/** Nightly: opted-in guests and consented enquiries to the venue's HubSpot, upserted by email. */
+export async function pushHubspot(venue: Venue) {
+  const c = await connection(venue, "hubspot", secretsKey());
+  if (!c?.secrets.token) return { result: "not_set_up" as const };
+  const day = localDate(new Date(), venue.timezone);
+  try {
+    const n = await new HubspotClient(c.secrets.token).upsert(await crmContacts(venue));
+    await recordSync(venue, "hubspot", day, n ? "done" : "nothing", n ? `${n} contacts` : null, null);
+    return { result: "done" as const, contacts: n };
+  } catch (e) {
+    await recordSync(venue, "hubspot", day, "error", null, String(e instanceof Error ? e.message : e).slice(0, 500));
+    return { result: "error" as const, error: String(e) };
+  }
+}
+
+/** Takes a guest out of every venue CRM they were sent to (consent withdrawn or account deleted). Call before wiping their email. */
+export async function forgetInHubspot(customerId: string) {
+  const { email, venues } = await guestCrmVenues(customerId);
+  for (const v of email ? venues : []) {
+    const c = await connection(v, "hubspot", secretsKey()).catch(() => null);
+    if (c?.secrets.token) await new HubspotClient(c.secrets.token).remove(email).catch((e) => console.warn(`hubspot forget ${v.slug}`, e instanceof Error ? e.message : e));
+  }
+}
+
 /** Tries a connection with the venue's saved keys, without changing anything. */
-export async function testConnection(venue: Venue, kind: "woocommerce" | "trybe" | "mews" | "revolut_business" | "mypos_reports"): Promise<{ ok: boolean; detail: string }> {
+export async function testConnection(venue: Venue, kind: "woocommerce" | "trybe" | "mews" | "revolut_business" | "mypos_reports" | "hubspot"): Promise<{ ok: boolean; detail: string }> {
   const key = secretsKey();
   const c = await connection<Record<string, unknown>>(venue, kind, key);
   if (!c) return { ok: false, detail: "Not set up yet" };
@@ -162,6 +187,10 @@ export async function testConnection(venue: Venue, kind: "woocommerce" | "trybe"
     if (kind === "woocommerce") {
       const n = (await new WooClient(String(cfg.store), s.consumerKey, s.consumerSecret).paidOrders(new Date(Date.now() - 86_400_000).toISOString())).length;
       return { ok: true, detail: `Shop reached: ${n} paid orders in the last day` };
+    }
+    if (kind === "hubspot") {
+      await new HubspotClient(s.token).ping();
+      return { ok: true, detail: "HubSpot accepted the token" };
     }
     if (kind === "trybe") {
       await new TrybeClient(s.token, cfg.playground ? TRYBE_BASE.playground : TRYBE_BASE.production).tokenInfo();

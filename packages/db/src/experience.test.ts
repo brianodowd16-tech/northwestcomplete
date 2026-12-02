@@ -88,10 +88,14 @@ describe("guest experience", () => {
     expect(counts.birthday).toBeGreaterThanOrEqual(1);
     await expect(E.saveCampaign(mj, staff, { name: "x", segment: "all", subject: "Happy hour", body: "x" })).rejects.toThrow(/Alcohol/);
     const c = await E.saveCampaign(mj, staff, { name: "Roast", segment: "birthday", subject: "Happy birthday {first_name}", body: "Dessert's on us" });
+    const crm = await E.crmContacts(mj);
+    expect(crm.find((x) => x.email === "niamh@x.ie")).toMatchObject({ name: "Niamh Kelly", venue: mj.name });
+    expect((await E.guestCrmVenues(g.id)).venues.map((v) => v.id)).toContain(mj.id);
     const { recipients } = await E.claimCampaign(mj, c.id);
     expect(recipients.map((r) => r.email)).toContain("niamh@x.ie");
     await expect(E.claimCampaign(mj, c.id)).rejects.toThrow(/Already/);
     await E.unsubscribe(g.id);
     expect((await E.segmentCounts(mj)).all).toBe(counts.all - 1);
+    expect((await E.crmContacts(mj)).some((x) => x.email === "niamh@x.ie")).toBe(false);
   });
 });
