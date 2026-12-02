@@ -7,7 +7,7 @@ import { reconcilePending, venueById } from "@round/db/services";
 import PgBoss from "pg-boss";
 import { refreshTopGames } from "./lib/sportsfeed";
 import { uploadBizimply } from "./lib/bizimply";
-import { backfillWoo, feedRevolutBusiness, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "./lib/connect";
+import { backfillWoo, feedRevolutBusiness, pullMewsStays, pullTrybe, reconcileMypos, reconcileRevolutBusiness } from "./lib/connect";
 import { grantMonthlyBonuses } from "@round/db/membership";
 import { invoiceAutomation } from "@round/db/ledger";
 import { sendDeel } from "./lib/deelsync";
@@ -103,6 +103,18 @@ async function partnersHourly() {
   for (const venue of await venuesWith("trybe")) await pullTrybe(venue);
 }
 
+/** Mews bookings into each hotel's front desk. One hotel failing never stops the others. */
+async function mewsStaysTick() {
+  const failed: string[] = [];
+  let n = 0;
+  for (const venue of await venuesWith("mews")) {
+    const r = await pullMewsStays(venue).catch((e) => { failed.push(`${venue.slug}: ${e instanceof Error ? e.message : e}`); return null; });
+    if (r?.result === "done") n += r.added + r.updated;
+  }
+  if (failed.length) throw new Error(`Mews bookings: ${failed.join("; ").slice(0, 500)}`);
+  return `mews bookings: ${n} changed`;
+}
+
 /** Card money against myPOS's own report and the payouts in Revolut Business. Mismatches alert managers. */
 async function moneyDaily() {
   for (const venue of await venuesWith("mypos_reports")) await reconcileMypos(venue);
@@ -127,6 +139,7 @@ const SCHEDULE: [string, string, () => Promise<unknown>, { tz: string }?][] = [
   [XERO_NIGHTLY, "15 3 * * *", accountsNightly, DUBLIN],
   [BIZIMPLY, "35 4 * * *", bizimplyDaily, DUBLIN], // before Bizimply's 6.30am pick-up
   [PARTNERS, "23 * * * *", partnersHourly],
+  ["mews-stays", "*/15 * * * *", mewsStaysTick],
   [MONEY_CHECK, "45 7 * * *", moneyDaily, DUBLIN], // after overnight settlements land
   [INVOICES, "17 9 * * *", async () => { let n = 0; for (const v of await liveVenueList()) n += (await invoiceAutomation(v, appUrl())).made; return `repeating invoices: ${n}`; }, DUBLIN],
   [MEMBER_BONUS, "12 6 * * *", async () => `memberships: ${await grantMonthlyBonuses()} checked`, DUBLIN],

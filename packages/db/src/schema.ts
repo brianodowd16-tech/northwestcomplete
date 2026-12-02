@@ -2260,9 +2260,13 @@ export const stay = pgTable(
     status: text("status", { enum: ["booked", "in_house", "checked_out", "cancelled"] }).notNull().default("booked"),
     checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
     checkedOutAt: timestamp("checked_out_at", { withTimezone: true }),
+    /** where the booking came from: entered at the desk, or synced from the hotel's PMS (Mews) */
+    source: text("source", { enum: ["manual", "mews"] }).notNull().default("manual"),
+    /** the PMS reservation id, for idempotent syncing */
+    externalId: text("external_id"),
     createdAt: createdAt(),
   },
-  (t) => [index("stay_venue_dates").on(t.venueId, t.arrival, t.departure)],
+  (t) => [index("stay_venue_dates").on(t.venueId, t.arrival, t.departure), uniqueIndex("stay_external").on(t.venueId, t.source, t.externalId)],
 );
 
 export const hkTask = pgTable(

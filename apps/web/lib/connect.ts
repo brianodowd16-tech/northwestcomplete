@@ -1,7 +1,8 @@
 import "server-only";
-import { bankCredits, compareTakings, localDate, matchPayouts, mewsItems, MewsClient, myposDayTotals, MyposReportsClient, RevolutBusinessClient, TRYBE_BASE, TrybeClient, trybeBooking, WooClient, type MewsConfig, type PayoutMatch } from "@round/core";
+import { bankCredits, compareTakings, localDate, matchPayouts, mewsItems, MewsClient, mewsStays, myposDayTotals, MyposReportsClient, RevolutBusinessClient, TRYBE_BASE, TrybeClient, trybeBooking, WooClient, type MewsConfig, type PayoutMatch } from "@round/core";
 import { connection, dayCardTakings, importWooOrder, orderWithLines, savePartnerBooking } from "@round/db/connect";
 import { recordSync } from "@round/db/integrations";
+import { syncStays } from "@round/db/rooms";
 import { importLines } from "@round/db/ledger";
 import type { Venue } from "@round/db/services";
 import { secretsKey } from "./server";
@@ -52,6 +53,20 @@ export async function pullTrybe(venue: Venue) {
     await recordSync(venue, "trybe", today, "error", null, String(e instanceof Error ? e.message : e).slice(0, 500));
     return { result: "error" as const, error: String(e) };
   }
+}
+
+/**
+ * Brings Mews bookings from yesterday to four weeks ahead into the front desk (every 15 minutes, or
+ * "Sync from Mews"). Only for hotels; rooms are matched by name.
+ */
+export async function pullMewsStays(venue: Venue) {
+  if (venue.kind !== "hotel") return { result: "not_set_up" as const };
+  const c = await connection<MewsConfig>(venue, "mews", secretsKey());
+  if (!c?.secrets.clientToken || !c.secrets.accessToken) return { result: "not_set_up" as const };
+  const api = new MewsClient({ platform: c.config.platform, clientToken: c.secrets.clientToken, accessToken: c.secrets.accessToken });
+  const data = await api.reservations(new Date(Date.now() - 86_400_000), new Date(Date.now() + 28 * 86_400_000));
+  const { stays, unassigned } = mewsStays(data, venue.timezone);
+  return { result: "done" as const, unassigned, ...(await syncStays(venue, "mews", stays)) };
 }
 
 /**

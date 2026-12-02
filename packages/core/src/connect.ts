@@ -173,6 +173,83 @@ export class MewsClient {
     const r = await this.post<{ OrderId: string }>("orders/add", { ServiceId: input.serviceId, AccountId: input.accountId, LinkedReservationId: input.reservationId, Items: input.items, Notes: input.notes.slice(0, 200) });
     return r.OrderId;
   }
+  /**
+   * Room bookings overlapping a window, with the room names and guests they need. Pages through
+   * reservations (up to 1,000), then looks up only the rooms and customers those reservations use.
+   */
+  async reservations(fromUtc: Date, toUtc: Date): Promise<{ reservations: MewsReservation[]; rooms: Record<string, string>; guests: Record<string, MewsGuest> }> {
+    const reservations: MewsReservation[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page++) {
+      const r = await this.post<{ Reservations: MewsReservation[]; Cursor?: string | null }>("reservations/getAll/2023-06-06", {
+        CollidingUtc: { StartUtc: fromUtc.toISOString(), EndUtc: toUtc.toISOString() },
+        States: ["Confirmed", "Started", "Processed", "Canceled"],
+        Limitation: { Count: 100, ...(cursor ? { Cursor: cursor } : {}) },
+      });
+      reservations.push(...(r.Reservations ?? []));
+      if (!r.Cursor || (r.Reservations ?? []).length < 100) break;
+      cursor = r.Cursor;
+    }
+    const roomIds = [...new Set(reservations.map((r) => r.AssignedResourceId).filter((x): x is string => !!x))];
+    const guestIds = [...new Set(reservations.map((r) => r.AccountId).filter(Boolean))];
+    const rooms: Record<string, string> = {}, guests: Record<string, MewsGuest> = {};
+    for (let i = 0; i < roomIds.length; i += 100) {
+      const r = await this.post<{ Resources: { Id: string; Name: string }[] }>("resources/getAll", { ResourceIds: roomIds.slice(i, i + 100), Extent: { Resources: true }, Limitation: { Count: 100 } });
+      for (const x of r.Resources ?? []) rooms[x.Id] = x.Name;
+    }
+    for (let i = 0; i < guestIds.length; i += 100) {
+      const r = await this.post<{ Customers: MewsGuest[] }>("customers/getAll", { CustomerIds: guestIds.slice(i, i + 100), Extent: { Customers: true }, Limitation: { Count: 100 } });
+      for (const x of r.Customers ?? []) guests[x.Id] = x;
+    }
+    return { reservations, rooms, guests };
+  }
+}
+
+export interface MewsReservation {
+  Id: string;
+  AccountId: string;
+  State: string;
+  ScheduledStartUtc: string;
+  ScheduledEndUtc: string;
+  AssignedResourceId?: string | null;
+  PersonCounts?: { Count: number }[];
+}
+export interface MewsGuest { Id: string; FirstName?: string | null; LastName?: string | null }
+
+export interface PmsStay {
+  externalId: string;
+  room: string;
+  guestName: string;
+  arrival: string;
+  departure: string;
+  adults: number;
+  status: "booked" | "in_house" | "checked_out" | "cancelled";
+}
+
+const MEWS_STATE: Record<string, PmsStay["status"]> = { Confirmed: "booked", Started: "in_house", Processed: "checked_out", Canceled: "cancelled" };
+
+/**
+ * Mews reservations as front desk stays: dates in the hotel's own time, the guest as "M. Murphy" (only
+ * what the desk needs), skipping enquiries, options and bookings without a room assigned yet.
+ */
+export function mewsStays(data: { reservations: MewsReservation[]; rooms: Record<string, string>; guests: Record<string, MewsGuest> }, timezone = "Europe/Dublin"): { stays: PmsStay[]; unassigned: number } {
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: timezone });
+  const stays: PmsStay[] = [];
+  let unassigned = 0;
+  for (const r of data.reservations) {
+    const status = MEWS_STATE[r.State];
+    if (!status) continue;
+    const room = r.AssignedResourceId ? data.rooms[r.AssignedResourceId] : undefined;
+    if (!room) { if (status !== "cancelled") unassigned++; continue; }
+    const arrival = day(r.ScheduledStartUtc), departure = day(r.ScheduledEndUtc);
+    if (departure <= arrival) continue;
+    const g = data.guests[r.AccountId];
+    const first = (g?.FirstName ?? "").trim(), last = (g?.LastName ?? "").trim();
+    const guestName = (last ? `${first ? first[0].toUpperCase() + ". " : ""}${last}` : first || "Guest").slice(0, 80);
+    const adults = Math.max(1, Math.min(12, (r.PersonCounts ?? []).reduce((s, p) => s + (Number(p.Count) || 0), 0) || 2));
+    stays.push({ externalId: r.Id, room: room.trim(), guestName, arrival, departure, adults, status });
+  }
+  return { stays, unassigned };
 }
 
 // ---------------------------------------------------------------- Revolut Business

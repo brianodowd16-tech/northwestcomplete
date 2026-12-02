@@ -2,6 +2,7 @@ import { featureOn, type RequestType } from "@round/core";
 import { reportTask } from "@round/db/maintenance";
 import * as R from "@round/db/rooms";
 import { venueById } from "@round/db/services";
+import { pullMewsStays } from "@/lib/connect";
 import { currentStaff, errorJson, json } from "@/lib/server";
 
 /** Hotel operations: rooms, front desk, housekeeping, guest requests and lost property. */
@@ -32,6 +33,14 @@ export async function POST(req: Request) {
       case "checkout":
         await R.checkOut(venue, staff, s("id"));
         return json({ message: "Checked out: the room is on the housekeeping list" });
+      case "mews-sync": {
+        const r = await pullMewsStays(venue);
+        if (r.result !== "done") return json({ error: "Mews isn't connected: add it in Set-up, Connections" }, 400);
+        const parts = [`${r.added} new, ${r.updated} updated`];
+        if (r.unknownRooms.length) parts.push(`no room here called ${r.unknownRooms.slice(0, 3).join(", ")}${r.unknownRooms.length > 3 ? "…" : ""} (name rooms as in Mews)`);
+        if (r.unassigned) parts.push(`${r.unassigned} without a room in Mews yet`);
+        return json({ message: `Synced from Mews: ${parts.join("; ")}` });
+      }
       case "cancel":
         await R.cancelStay(venue, staff, s("id"));
         return json({ message: "Cancelled" });

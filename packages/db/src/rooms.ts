@@ -1,6 +1,6 @@
 // Hotel operations: rooms, stays (front desk), housekeeping tasks and inspection, guest requests,
 // lost property, and the live table floor plan. Rules live in @round/core (rooms.ts).
-import { autoAssign, checkInWarning, localDate, LOST_KEEP_DAYS, nextRoomStatus, REQUEST_SLA_MIN, REQUEST_TYPES, roomTask, RoomsError, STAY_NAME_DAYS, tableState, type HkStatus, type RequestType, type TaskKind } from "@round/core";
+import { autoAssign, checkInWarning, localDate, LOST_KEEP_DAYS, nextRoomStatus, REQUEST_SLA_MIN, REQUEST_TYPES, roomTask, RoomsError, STAY_NAME_DAYS, tableState, type HkStatus, type PmsStay, type RequestType, type TaskKind } from "@round/core";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { systemDb, withTenant } from "./index";
 import * as t from "./schema";
@@ -66,6 +66,7 @@ export async function addStay(venue: Venue, staff: Staff, input: { roomId: strin
 async function stayOf(tx: Tx, venue: Venue, id: string) {
   const [s] = await tx.select().from(t.stay).where(and(eq(t.stay.id, id), eq(t.stay.venueId, venue.id)));
   if (!s) throw new RoomsError("Stay not found");
+  if (s.source === "mews") throw new RoomsError("This booking comes from Mews: check in, out or cancel it in Mews and it updates here");
   return s;
 }
 
@@ -97,6 +98,51 @@ export async function cancelStay(venue: Venue, staff: Staff, stayId: string) {
     const s = await stayOf(tx, venue, stayId);
     if (s.status !== "booked") throw new RoomsError("Only a booking not yet checked in can be cancelled");
     await tx.update(t.stay).set({ status: "cancelled" }).where(eq(t.stay.id, s.id));
+  });
+}
+
+/**
+ * Brings the hotel's PMS bookings (Mews) into the front desk, idempotent by reservation id. Rooms are
+ * matched by name; bookings for rooms Complete doesn't know are skipped and reported. Mews is the record:
+ * its check-ins and check-outs set occupancy here (a check-out leaves the room dirty for housekeeping),
+ * and a status only moves forward, so a late or repeated sync never undoes anything.
+ */
+export async function syncStays(venue: Venue, source: "mews", stays: PmsStay[]) {
+  const rank = { booked: 0, in_house: 1, checked_out: 2, cancelled: 2 } as const;
+  return withTenant(venue.tenantId, async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"pms:" + venue.id}))`);
+    const rooms = await tx.select().from(t.room).where(and(eq(t.room.venueId, venue.id), eq(t.room.active, true)));
+    const byName = new Map(rooms.map((r) => [r.name.trim().toLowerCase(), r]));
+    const ids = stays.map((x) => x.externalId).slice(0, 2000);
+    const have = new Map(ids.length ? (await tx.select().from(t.stay).where(and(eq(t.stay.venueId, venue.id), eq(t.stay.source, source), inArray(t.stay.externalId, ids)))).map((x) => [x.externalId!, x]) : []);
+    const unknownRooms = new Set<string>();
+    let added = 0, updated = 0;
+    const now = new Date();
+    const occupy = (roomId: string, on: boolean, checkout = false) => {
+      const r = rooms.find((x) => x.id === roomId)!;
+      return tx.update(t.room).set({ occupied: on, ...(checkout ? { hkStatus: nextRoomStatus(r.hkStatus, "checkout") } : {}), updatedAt: now }).where(eq(t.room.id, roomId));
+    };
+    for (const p of stays.slice(0, 2000)) {
+      const room = byName.get(p.room.toLowerCase());
+      if (!room) { unknownRooms.add(p.room); continue; }
+      const cur = have.get(p.externalId);
+      if (!cur) {
+        if (p.status === "cancelled") continue;
+        await tx.insert(t.stay).values({ tenantId: venue.tenantId, venueId: venue.id, roomId: room.id, guestName: p.guestName, arrival: p.arrival, departure: p.departure, adults: p.adults, status: p.status, source, externalId: p.externalId, checkedInAt: p.status !== "booked" ? now : null, checkedOutAt: p.status === "checked_out" ? now : null });
+        if (p.status === "in_house") await occupy(room.id, true);
+        added++;
+        continue;
+      }
+      if (cur.status === "checked_out" || cur.status === "cancelled") continue;
+      const status = rank[p.status] > rank[cur.status] ? p.status : cur.status;
+      const moved = room.id !== cur.roomId;
+      if (!moved && status === cur.status && p.arrival === cur.arrival && p.departure === cur.departure && p.guestName === cur.guestName && p.adults === cur.adults) continue;
+      await tx.update(t.stay).set({ roomId: room.id, guestName: p.guestName, arrival: p.arrival, departure: p.departure, adults: p.adults, status, ...(status === "in_house" && cur.status === "booked" ? { checkedInAt: now } : {}), ...(status === "checked_out" ? { checkedOutAt: now } : {}) }).where(eq(t.stay.id, cur.id));
+      if ((cur.status === "in_house" && (moved || status !== "in_house")) || status === "checked_out") await occupy(cur.roomId, false, status === "checked_out");
+      if (status === "in_house" && (moved || cur.status === "booked")) await occupy(room.id, true);
+      updated++;
+    }
+    return { added, updated, unknownRooms: [...unknownRooms].sort() };
   });
 }
 

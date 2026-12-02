@@ -281,6 +281,13 @@
       "when": 1796140056765,
       "tag": "0039_material_shriek",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796199805311,
+      "tag": "0040_daffy_skullbuster",
+      "breakpoints": true
     }
   ]
 }

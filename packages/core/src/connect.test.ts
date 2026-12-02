@@ -1,6 +1,6 @@
 import { createHmac, createVerify, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { bankCredits, compareTakings, matchPayouts, mewsItems, MewsClient, myposDayTotals, revolutBusinessAssertion, trybeBooking, verifyTrybeSignature, verifyWooSignature, wooItems, wooPaid, type WooOrder } from "./connect";
+import { bankCredits, compareTakings, matchPayouts, mewsItems, MewsClient, mewsStays, myposDayTotals, revolutBusinessAssertion, trybeBooking, verifyTrybeSignature, verifyWooSignature, wooItems, wooPaid, type WooOrder } from "./connect";
 
 describe("WooCommerce", () => {
   const body = '{"id":42}';
@@ -55,6 +55,44 @@ describe("Mews", () => {
     expect(calls[0].url).toBe("https://api.mews-demo.com/api/connector/v1/resources/getAll");
     expect(calls[1].body).toMatchObject({ AssignedResourceIds: ["r1"], States: ["Started"], ClientToken: "ct", AccessToken: "at" });
     expect(calls[2].body).toMatchObject({ ServiceId: "svc", AccountId: "acc1", LinkedReservationId: "res1" });
+  });
+});
+
+describe("Mews bookings", () => {
+  const data = {
+    reservations: [
+      { Id: "a", AccountId: "g1", State: "Confirmed", ScheduledStartUtc: "2026-12-04T15:00:00Z", ScheduledEndUtc: "2026-12-06T11:00:00Z", AssignedResourceId: "r1", PersonCounts: [{ Count: 2 }, { Count: 1 }] },
+      { Id: "b", AccountId: "g2", State: "Started", ScheduledStartUtc: "2026-06-30T23:30:00Z", ScheduledEndUtc: "2026-07-02T10:00:00Z", AssignedResourceId: "r2" },
+      { Id: "c", AccountId: "g1", State: "Confirmed", ScheduledStartUtc: "2026-12-04T15:00:00Z", ScheduledEndUtc: "2026-12-05T11:00:00Z", AssignedResourceId: null },
+      { Id: "d", AccountId: "g1", State: "Optional", ScheduledStartUtc: "2026-12-04T15:00:00Z", ScheduledEndUtc: "2026-12-05T11:00:00Z", AssignedResourceId: "r1" },
+      { Id: "e", AccountId: "g3", State: "Canceled", ScheduledStartUtc: "2026-12-04T15:00:00Z", ScheduledEndUtc: "2026-12-05T11:00:00Z", AssignedResourceId: "r1" },
+    ],
+    rooms: { r1: " Lodge 3 ", r2: "Treehouse 1" },
+    guests: { g1: { Id: "g1", FirstName: "máire", LastName: "Murphy" }, g2: { Id: "g2", FirstName: "Seán", LastName: "" } },
+  };
+  it("maps states, local dates, rooms and a short guest name", () => {
+    const { stays, unassigned } = mewsStays(data);
+    expect(unassigned).toBe(1);
+    expect(stays).toEqual([
+      { externalId: "a", room: "Lodge 3", guestName: "M. Murphy", arrival: "2026-12-04", departure: "2026-12-06", adults: 3, status: "booked" },
+      { externalId: "b", room: "Treehouse 1", guestName: "Seán", arrival: "2026-07-01", departure: "2026-07-02", adults: 2, status: "in_house" },
+      { externalId: "e", room: "Lodge 3", guestName: "Guest", arrival: "2026-12-04", departure: "2026-12-05", adults: 2, status: "cancelled" },
+    ]);
+  });
+  it("pages reservations then fetches only the rooms and guests they use", async () => {
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    const f = (async (url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      calls.push({ url, body });
+      const out = url.includes("reservations") ? { Reservations: data.reservations.slice(0, 2), Cursor: "x" } : url.includes("resources") ? { Resources: [{ Id: "r1", Name: "Lodge 3" }] } : { Customers: [{ Id: "g1", LastName: "Murphy" }] };
+      return new Response(JSON.stringify(out), { status: 200 });
+    }) as typeof fetch;
+    const r = await new MewsClient({ platform: "demo", clientToken: "ct", accessToken: "at" }, f).reservations(new Date("2026-12-01T00:00:00Z"), new Date("2026-12-15T00:00:00Z"));
+    expect(calls).toHaveLength(3);
+    expect(calls[0].body).toMatchObject({ CollidingUtc: { StartUtc: "2026-12-01T00:00:00.000Z" }, States: ["Confirmed", "Started", "Processed", "Canceled"] });
+    expect(calls[1].body).toMatchObject({ ResourceIds: ["r1", "r2"] });
+    expect(calls[2].body).toMatchObject({ CustomerIds: ["g1", "g2"] });
+    expect(r.rooms).toEqual({ r1: "Lodge 3" });
   });
 });
 

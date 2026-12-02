@@ -95,3 +95,26 @@ describe("front desk and housekeeping", () => {
     expect(plan.bookingsSoon).toMatchObject({ n: expect.any(Number) });
   });
 });
+
+describe("Mews bookings sync", () => {
+  it("adds, updates and moves stays idempotently and drives occupancy from Mews", async () => {
+    const birch = await R.saveRoom(drum, boss, { name: "Birch Lodge", area: "Lake" });
+    const p = { externalId: "mews-1", room: "birch lodge", guestName: "M. Murphy", arrival: d(0), departure: d(2), adults: 2, status: "booked" as const };
+    const first = await R.syncStays(drum, "mews", [p, { ...p, externalId: "mews-2", room: "Nowhere 9" }, { ...p, externalId: "mews-3", status: "cancelled" }]);
+    expect(first).toEqual({ added: 1, updated: 0, unknownRooms: ["Nowhere 9"] });
+    expect(await R.syncStays(drum, "mews", [p])).toEqual({ added: 0, updated: 0, unknownRooms: [] }); // nothing changed
+    const [s] = await systemDb().select().from(t.stay).where(eq(t.stay.externalId, "mews-1"));
+    expect(s).toMatchObject({ source: "mews", status: "booked", roomId: birch.id });
+    await expect(R.checkIn(drum, boss, s.id)).rejects.toThrow(/Mews/); // the desk uses Mews for these
+    expect((await R.frontDesk(drum)).arrivals.some((x) => x.s.id === s.id)).toBe(true);
+
+    await R.syncStays(drum, "mews", [{ ...p, status: "in_house" }]);
+    expect((await systemDb().select().from(t.room).where(eq(t.room.id, birch.id)))[0].occupied).toBe(true);
+    expect(await R.syncStays(drum, "mews", [p])).toMatchObject({ updated: 0 }); // never goes backwards
+    await R.syncStays(drum, "mews", [{ ...p, status: "checked_out" }]);
+    const [room] = await systemDb().select().from(t.room).where(eq(t.room.id, birch.id));
+    expect(room).toMatchObject({ occupied: false, hkStatus: "dirty" });
+    expect((await systemDb().select().from(t.stay).where(eq(t.stay.externalId, "mews-1")))[0].status).toBe("checked_out");
+    expect(await R.syncStays(drum, "mews", [{ ...p, status: "in_house" }])).toMatchObject({ updated: 0 }); // closed stays stay closed
+  });
+});
