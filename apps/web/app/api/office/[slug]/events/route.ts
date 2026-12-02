@@ -20,7 +20,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       return json({ message: str(b.code) ? "Fantasy league link is live" : "Fantasy league link removed" });
     }
     if (b.action === "tickets") {
-      const on = b.on === "on";
+      const on = b.on === "on" || b.on === true;
       await setTicketing(m.venue, m.staff, str(b.id), { capacity: on ? Number(str(b.capacity)) : null, priceCents: str(b.price) ? parseEuro(str(b.price)) : 0, drinksCents: str(b.drinks) ? parseEuro(str(b.drinks)) : 0, foodCents: str(b.food) ? parseEuro(str(b.food)) : 0 });
       return json({ message: on ? "Tickets are on sale in the app" : "Online tickets are off" });
     }
