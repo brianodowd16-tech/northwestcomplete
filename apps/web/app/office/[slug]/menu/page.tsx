@@ -1,5 +1,5 @@
 import { optionsText } from "@round/core";
-import { menuAdmin } from "@round/db/admin";
+import { menuAdmin, MENU_LANGUAGES } from "@round/db/admin";
 import { ActionForm } from "@/components/ActionForm";
 import { MenuEditor } from "@/components/MenuEditor";
 import { StaffNav } from "@/components/StaffNav";
@@ -28,6 +28,14 @@ export default async function MenuPage({ params }: { params: Promise<{ slug: str
         </p>
         <input type="file" name="file" accept=".csv,text/csv,text/plain" required />
         <button className="btn sm" style={{ alignSelf: "flex-start" }}>Import</button>
+      </ActionForm>
+      <ActionForm endpoint={`/api/office/${slug}/menu`} action="translate" className="panel stack" okText="Translated">
+        <div className="row wrap"><h3>Translate for guests</h3><span className="muted small">{(() => { const langs = [...new Set(cats.flatMap((c) => c.items).flatMap((i) => Object.keys(i.translations ?? {})))]; return langs.length ? `Guests can read it in English, ${langs.map((l) => MENU_LANGUAGES[l as keyof typeof MENU_LANGUAGES] ?? l).join(", ")}` : "English only so far"; })()}</span></div>
+        <div className="row wrap" style={{ gap: 6, justifyContent: "flex-start" }}>
+          <select name="lang">{Object.entries(MENU_LANGUAGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <button className="btn sm">Translate the menu</button>
+        </div>
+        <span className="muted small">Names and descriptions are translated by AI; allergens always show from the fixed EU list, and dockets stay in English. Run it again after menu changes.</span>
       </ActionForm>
       <MenuEditor slug={slug} cats={JSON.parse(JSON.stringify(cats.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i, optionsText: optionsText(i.options) })) }))))} />
     </div>

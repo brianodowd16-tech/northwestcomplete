@@ -19,7 +19,9 @@ export interface MenuItemView {
   soldOut: boolean;
   allergens: string[];
   options?: { name: string; required?: boolean; max?: number; choices: { name: string; priceCents: number }[] }[];
+  translations?: Record<string, { name: string; description?: string }>;
 }
+const LANG_NAMES: Record<string, string> = { en: "English", ga: "Gaeilge", fr: "Français", de: "Deutsch", es: "Español", it: "Italiano", nl: "Nederlands", pl: "Polski", pt: "Português", zh: "中文", ja: "日本語" };
 
 /** A basket line's key: the item id, plus its options ("Milk: Oat") when it has any. */
 const keyOf = (id: string, options: string[] = []) => [id, ...[...options].sort()].join("|");
@@ -99,6 +101,17 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
   const [flash, setFlash] = useState<string | null>(null);
   const [bump, setBump] = useState(0);
   const chipsRef = useRef<HTMLElement>(null);
+  // Menu language: the guest's choice, else their phone's language if the venue has it, else English.
+  const langs = useMemo(() => ["en", ...new Set(categories.flatMap((c) => c.items).flatMap((i) => Object.keys(i.translations ?? {})))], [categories]);
+  const [lang, setLang] = useState("en");
+  useEffect(() => {
+    let l: string | null = null;
+    try { l = localStorage.getItem("complete-menu-lang"); } catch { /* private mode */ }
+    const phone = (navigator.language || "en").slice(0, 2);
+    setLang(l && langs.includes(l) ? l : langs.includes(phone) ? phone : "en");
+  }, [langs]);
+  const nm = (i: MenuItemView) => (lang !== "en" && i.translations?.[lang]?.name) || i.name;
+  const ds = (i: MenuItemView) => (lang !== "en" && i.translations?.[lang] ? i.translations[lang].description ?? "" : i.description);
   const [recs, setRecs] = useState<{ itemId: string; reason: "your_usual" | "goes_with" | "popular"; withName: string | null }[]>([]);
 
   // Remember this menu (table or collect) so the Menu tab comes back here.
@@ -219,7 +232,7 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
 
   const q = query.trim().toLowerCase();
   const shown = categories
-    .map((c) => ({ ...c, items: q ? c.items.filter((i) => `${i.name} ${i.description}`.toLowerCase().includes(q)) : c.items }))
+    .map((c) => ({ ...c, items: q ? c.items.filter((i) => `${i.name} ${i.description} ${nm(i)} ${ds(i)}`.toLowerCase().includes(q)) : c.items }))
     .filter((c) => c.items.length);
 
   const finish = (orderId: string) => {
@@ -300,6 +313,11 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
           <IconSearch size={18} />
           <input type="search" placeholder="Search the menu" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search the menu" />
         </label>
+          {langs.length > 1 && (
+            <select value={lang} onChange={(e) => { setLang(e.target.value); try { localStorage.setItem("complete-menu-lang", e.target.value); } catch { /* private mode */ } }} aria-label="Menu language" style={{ width: "auto", alignSelf: "flex-start" }}>
+              {langs.map((l) => <option key={l} value={l}>{LANG_NAMES[l] ?? l}</option>)}
+            </select>
+          )}
 
         {!q && (
           <nav className="cats" aria-label="Menu sections" ref={chipsRef}>
@@ -320,7 +338,7 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
                 return (
                   <button key={r.itemId} className="rec rise" onClick={() => add(it.id, 1)} aria-label={`Add ${it.name}`}>
                     <span className="stag">{REASON[r.reason]}{r.reason === "goes_with" && r.withName ? ` ${r.withName}` : ""}</span>
-                    <b>{it.name}</b>
+                    <b>{nm(it)}</b>
                     <span className="row">
                       <span className="num">{eur(it.priceCents)}</span>
                       <span className="plus">+</span>
@@ -343,8 +361,8 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
               return (
                 <div className={`item${flash === i.id ? " added" : ""}${i.soldOut ? " out" : ""}`} key={i.id}>
                   <div className="meta">
-                    <b>{i.name}</b>
-                    {i.description && <small className="muted">{i.description}</small>}
+                    <b>{nm(i)}</b>
+                    {ds(i) && <small className="muted">{ds(i)}</small>}
                     {i.allergens.length > 0 && <small className="allergens">Contains: {i.allergens.map((a) => ALLERGEN_LABEL[a] ?? a).join(", ")}</small>}
                     <div className="row" style={{ justifyContent: "flex-start", marginTop: 4 }}>
                       <span className="num" style={{ fontWeight: 600 }}>{eur(i.priceCents)}</span>
@@ -439,7 +457,7 @@ export function Ordering({ slug, mode, qrToken, tableNumber, categories, member,
               {lines.map((l) => (
                 <div className="item" key={l.key}>
                   <div className="meta">
-                    <b>{l.item.name}</b>
+                    <b>{nm(l.item)}</b>
                     {l.label && <small>{l.label}</small>}
                     <small className="muted">{l.item.station === "bar" ? "Collect at bar" : "Served to table"}</small>
                     <input

@@ -188,6 +188,8 @@ export const menuItem = pgTable("menu_item", {
   allergens: jsonb("allergens").notNull().default([]).$type<string[]>(),
   /** priced options: [{ name: "Milk", required?, max?, choices: [{ name: "Oat", priceCents: 40 }] }] */
   options: jsonb("options").notNull().default([]).$type<OptionGroup[]>(),
+  /** guest-facing translations by language code: { fr: { name, description } } (dockets stay in English) */
+  translations: jsonb("translations").notNull().default({}).$type<Record<string, { name: string; description?: string }>>(),
   availableForCollect: boolean("available_for_collect").notNull().default(false),
   active: boolean("active").notNull().default(true),
   soldOut: boolean("sold_out").notNull().default(false),
@@ -720,6 +722,35 @@ export const cashUp = pgTable("cash_up", {
   denoms: jsonb("denoms").$type<Record<string, number>>(),
   createdAt: createdAt(),
 });
+
+/** A cloud printer (Star CloudPRNT) that polls Complete for dockets from one station. Its URL token is stored as SHA-256. */
+export const printer = pgTable(
+  "printer",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    name: text("name").notNull(),
+    station: text("station", { enum: ["bar", "kitchen"] }).notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("printer_venue").on(t.venueId)],
+);
+
+/** One docket printed on one printer (so each prints once, and a reprint is a deliberate delete). */
+export const printLog = pgTable(
+  "print_log",
+  {
+    tenantId: tenantId(),
+    printerId: uuid("printer_id").notNull().references(() => printer.id),
+    docketId: uuid("docket_id").notNull().references(() => docket.id),
+    printedAt: timestamp("printed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.printerId, t.docketId] })],
+);
 
 /** Cash moved in or out of a drawer during the day, live from the till: who, how much and why. */
 export const cashEvent = pgTable(

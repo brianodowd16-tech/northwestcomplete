@@ -21,13 +21,13 @@ export async function StaffNav({ slug, current, admin, other, setup }: { slug: s
   ];
   // The back office in seven groups; the group you're in shows its pages as a second row.
   const groups: [string, string, [string, string, string][]][] = [
-    ["home", "Today", [...(setup ? ([["setup", "Get started", `/office/${slug}/setup`]] as [string, string, string][]) : []), ["office", "Briefing", `/office/${slug}`], ["reports", "Reports", `/office/${slug}/reports`]]],
+    ["home", "Today", [...(setup ? ([["setup", "Get started", `/office/${slug}/setup`]] as [string, string, string][]) : []), ["office", "Briefing", `/office/${slug}`], ["reports", "Reports", `/office/${slug}/reports`], ["group", "All venues", `/office/${slug}/group`]]],
     ["books", "Books", [["books", "Books", `/office/${slug}/books`], ["close-office", "Day close", `/office/${slug}/close`]]],
     ["menu", "Menu & stock", [["menuedit", "Menu", `/office/${slug}/menu`], ["stock", "Stock", `/office/${slug}/stock`], ["planner", "Planner", `/office/${slug}/planner`]]],
     ["people", "People", [["rota", "Rota", `/office/${slug}/rota`], ["timesheets", "Timesheets", `/office/${slug}/timesheets`], ["team", "Team", `/office/${slug}/team`], ["hr", "HR", `/office/${slug}/people`]]],
     ["ops", "Operations", [["frontdesk-office", "PMS", `/office/${slug}/frontdesk`], ["spa-office", "Spa", `/office/${slug}/spa`], ["rooms-office", "Rooms", `/office/${slug}/rooms`], ["functions-office", "Functions", `/office/${slug}/functions`], ["compliance", "Safety", `/office/${slug}/safety`], ["maintenance", "Maintenance", `/office/${slug}/maintenance`], ["sops", "SOPs and audits", `/office/${slug}/knowhow`]]],
     ["guests", "Guests", [["reviews", "Reviews", `/office/${slug}/reviews`], ["complaints", "Complaints", `/office/${slug}/complaints`], ["campaigns", "Campaigns", `/office/${slug}/campaigns`], ["social", "Social", `/office/${slug}/social`], ["events", "What's on", `/office/${slug}/events`], ["enquiries", "Enquiries", `/office/${slug}/enquiries`]]],
-    ["setup", "Set-up", [["tables", "Tables", `/office/${slug}/tables`], ["qr", "QR codes", `/office/${slug}/qr`], ["devices", "Venue systems", `/office/${slug}/controls`], ["integrations", "Integrations", `/office/${slug}/integrations`], ["payroll", "Payroll exports", `/office/${slug}/payroll`], ["settings", "Settings", `/office/${slug}/settings`]]],
+    ["setup", "Set-up", [["tables", "Tables", `/office/${slug}/tables`], ["qr", "QR codes", `/office/${slug}/qr`], ["devices", "Venue systems", `/office/${slug}/controls`], ["printers", "Printers", `/office/${slug}/printers`], ["integrations", "Integrations", `/office/${slug}/integrations`], ["payroll", "Payroll exports", `/office/${slug}/payroll`], ["settings", "Settings", `/office/${slug}/settings`]]],
   ];
   const office = groups.flatMap(([, , pages]) => pages);
   // Hide what this venue hasn't switched on (the page you're on always stays).

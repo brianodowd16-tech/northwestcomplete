@@ -36,6 +36,7 @@ export * from "./features";
 export * from "./identity";
 export * from "./safety";
 export * from "./dayclose";
+export * from "./printing";
 export * from "./people";
 export * from "./maintenance";
 export * from "./workforce";

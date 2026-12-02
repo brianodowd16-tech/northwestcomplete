@@ -305,3 +305,24 @@ export async function setFeatures(venue: Venue, features: string[]) {
   const clean = features.filter((f) => (ALL_FEATURES as string[]).includes(f));
   await withTenant(venue.tenantId, (tx) => tx.update(t.venue).set({ features: clean }).where(eq(t.venue.id, venue.id)));
 }
+
+/** Guest-facing menu languages Complete translates into (dockets and receipts stay in English). */
+export const MENU_LANGUAGES = { ga: "Gaeilge", fr: "Français", de: "Deutsch", es: "Español", it: "Italiano", nl: "Nederlands", pl: "Polski", pt: "Português", zh: "中文", ja: "日本語" } as const;
+export type MenuLanguage = keyof typeof MENU_LANGUAGES;
+
+/** Saves translations for one language: { itemId: { name, description } }. Only this venue's items; text is trimmed. */
+export async function saveTranslations(venue: Venue, lang: string, byItem: Record<string, { name?: string; description?: string }>) {
+  if (!(lang in MENU_LANGUAGES)) throw new OnboardingError("Unknown language");
+  return withTenant(venue.tenantId, async (tx) => {
+    const items = await tx.select({ id: t.menuItem.id, translations: t.menuItem.translations }).from(t.menuItem).where(eq(t.menuItem.venueId, venue.id));
+    let n = 0;
+    for (const it of items) {
+      const tr = byItem[it.id];
+      const name = String(tr?.name ?? "").trim().slice(0, 120);
+      if (!name) continue;
+      await tx.update(t.menuItem).set({ translations: { ...(it.translations ?? {}), [lang]: { name, description: String(tr?.description ?? "").trim().slice(0, 400) } } }).where(eq(t.menuItem.id, it.id));
+      n++;
+    }
+    return n;
+  });
+}

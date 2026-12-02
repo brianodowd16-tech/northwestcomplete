@@ -24,6 +24,7 @@ export async function orderingProps(venue: Venue, guest: Customer | null, mode: 
             soldOut: i.soldOut,
             allergens: i.allergens ?? [],
             options: i.options ?? [],
+            translations: i.translations ?? {},
           }),
         ),
     }))

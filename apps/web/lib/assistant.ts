@@ -76,3 +76,18 @@ export async function briefVenue(venueId: string, facts: unknown, client = new A
 export async function draftReviewReply(prompt: string, client = new Anthropic()): Promise<AssistantReply> {
   return ask("You write short, genuine replies to public reviews for Irish hospitality venues. Reply with the text only.", [{ role: "user", content: prompt }], client);
 }
+
+/**
+ * Translates menu names and descriptions for guests. Only menu text goes to the model; it returns JSON
+ * keyed by item id. Allergens are never translated here (guests see them from the fixed EU list).
+ */
+export async function translateMenu(items: { id: string; name: string; description: string }[], language: string, client = new Anthropic()): Promise<Record<string, { name: string; description: string }> | null> {
+  const r = await ask(
+    `Translate an Irish pub, restaurant or hotel menu into ${language} for tourists. Keep dish names natural for diners (keep well-known Irish names like "Guinness" or "boxty" and add a short explanation only in the description if helpful). Never add or remove ingredients. Reply with only a JSON object: {"<id>": {"name": "...", "description": "..."}} for every item given.`,
+    [{ role: "user", content: JSON.stringify(items) }],
+    client,
+  );
+  if (!r.ok) throw new Error(r.error);
+  const m = r.answer.match(/\{[\s\S]*\}/);
+  try { return m ? (JSON.parse(m[0]) as Record<string, { name: string; description: string }>) : null; } catch { return null; }
+}
