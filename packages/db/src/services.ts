@@ -751,6 +751,14 @@ export async function staffByEmail(email: string) {
   return s ?? null;
 }
 
+/** Sign-in by username (firstname.surname) or email. */
+export async function staffByLogin(login: string) {
+  const l = login.toLowerCase().trim();
+  if (l.includes("@")) return staffByEmail(l);
+  const [s] = await systemDb().select().from(t.staffUser).where(eq(t.staffUser.username, l));
+  return s ?? null;
+}
+
 export async function staffById(id: string) {
   const [s] = await systemDb().select().from(t.staffUser).where(eq(t.staffUser.id, id));
   return s ?? null;

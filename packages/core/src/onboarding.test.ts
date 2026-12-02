@@ -62,3 +62,13 @@ describe("free trial billing", () => {
     expect(trialAdjust(null, ...nov, 9900).subscriptionCents).toBe(9900);
   });
 });
+
+import { usernameFor } from "./onboarding";
+describe("staff usernames", () => {
+  it("makes firstname.surname, plain and unique", () => {
+    expect(usernameFor("Seán O'Neill")).toBe("sean.oneill");
+    expect(usernameFor("Mary Anne Ní Bhriain")).toBe("mary.bhriain");
+    expect(usernameFor("Ciara")).toBe("ciara");
+    expect(usernameFor("Tom Byrne", new Set(["tom.byrne", "tom.byrne2"]))).toBe("tom.byrne3");
+  });
+});

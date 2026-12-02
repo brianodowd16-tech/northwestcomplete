@@ -16,6 +16,7 @@ import { sendDueEmails } from "./lib/mail";
 import { socialTick } from "./lib/social";
 import { sceneTick } from "./lib/controls";
 import { liveVenueList, recordError } from "@round/db/platform";
+import { ensureStaffUsernames } from "@round/db/admin";
 import { sendPayroll } from "./lib/payrollsync";
 import { appUrl, providerFor, sageApp, secretsKey, xeroApp } from "./lib/server";
 
@@ -153,6 +154,8 @@ const SCHEDULE: [string, string, () => Promise<unknown>, { tz: string }?][] = [
 ];
 
 export async function startJobs() {
+  // Staff sign in as firstname.surname: give any account without a username one (idempotent).
+  await ensureStaffUsernames().catch((e) => console.warn("usernames", e));
   const boss = new PgBoss({ connectionString: process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL, schema: "pgboss", max: Number(process.env.JOBS_POOL_MAX) || 3 });
   boss.on("error", (e) => console.error("jobs", e));
   await boss.start();

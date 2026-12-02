@@ -152,3 +152,14 @@ export function parseEuro(input: string | number): number {
   if (!/^\d{1,5}(\.\d{1,2})?$/.test(s)) throw new OnboardingError("Enter a price like 6.20");
   return Math.round(Number(s) * 100);
 }
+
+/** The starting password every new staff account gets; it must be changed at first sign-in (`must_change_password`). */
+export const STARTER_PASSWORD = "1234";
+
+/** A staff username from their name: firstname.surname, lower case, accents and punctuation dropped (Seán O'Neill → sean.oneill). */
+export function usernameFor(name: string, taken: Set<string> = new Set()) {
+  const parts = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z\s-]/g, " ").split(/[\s-]+/).filter(Boolean);
+  const base = parts.length ? (parts.length > 1 ? `${parts[0]}.${parts[parts.length - 1]}` : parts[0]).slice(0, 40) : "staff";
+  if (!taken.has(base)) return base;
+  for (let i = 2; ; i++) if (!taken.has(`${base}${i}`)) return `${base}${i}`;
+}

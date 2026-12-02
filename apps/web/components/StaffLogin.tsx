@@ -31,7 +31,7 @@ export function StaffLogin({ next }: { next?: string }) {
     >
       <div className="label">Complete</div>
       <h1 style={{ fontSize: 24 }}>Staff sign in</h1>
-      <label className="field">Email<input name="email" type="email" autoComplete="username" required /></label>
+      <label className="field">Username<input name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="firstname.surname" required /></label>
       <label className="field">Password<input name="password" type="password" autoComplete="current-password" required /></label>
       {needsCode && <label className="field">Code from your authenticator app<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" required autoFocus /></label>}
       {error && <div className="error">{error}</div>}

@@ -88,8 +88,10 @@ describe("business sign-up", () => {
   });
 
   it("invites staff with a one-time password and keeps a manager", async () => {
-    const { tempPassword } = await admin.addTeamMember(venue, owner, { name: "Seán", email: "sean@corner.example", role: "staff" });
-    expect(tempPassword.length).toBeGreaterThanOrEqual(12);
+    const { tempPassword, username } = await admin.addTeamMember(venue, owner, { name: "Seán", email: "sean@corner.example", role: "staff" });
+    expect(tempPassword).toBe("1234"); // the starter password, changed at first sign-in
+    expect(username).toBe("sean");
+    expect((await svc.staffByLogin("SEAN"))?.email).toBe("sean@corner.example");
     await expect(admin.addTeamMember(venue, owner, { name: "X", email: "owner@corner.example", role: "staff" })).rejects.toThrow(/already/);
     const team = await admin.listTeam(venue);
     expect(team).toHaveLength(2);

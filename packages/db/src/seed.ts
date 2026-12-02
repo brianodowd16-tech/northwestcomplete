@@ -1,4 +1,5 @@
 import { hashPassword, parseOptions, zonedToUtc } from "@round/core";
+import { ensureStaffUsernames } from "./admin";
 import { randomBytes } from "node:crypto";
 import type { Db } from "./index";
 import * as t from "./schema";
@@ -261,5 +262,6 @@ export async function seed(db: Db, opts: { stock?: boolean } = {}) {
     out[v.slug] = { slug: v.slug, tables: tables.sort((a, b) => a.number - b.number).map((x) => x.qrToken) };
   }
   await seedTopGames(db);
+  await ensureStaffUsernames();
   return out;
 }

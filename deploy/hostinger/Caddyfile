@@ -1,5 +1,6 @@
-# HTTPS certificates are issued and renewed automatically for {$DOMAIN}.
-{$DOMAIN}, www.{$DOMAIN} {
+# HTTPS certificates are issued and renewed automatically for every address in SITE_ADDRESSES
+# (a domain and its www, or just a subdomain such as complete.drumhierny.com).
+{$SITE_ADDRESSES} {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"

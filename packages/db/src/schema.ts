@@ -151,6 +151,8 @@ export const staffUser = pgTable("staff_user", {
   tenantId: tenantId(),
   venueId: uuid("venue_id").notNull().references(() => venue.id),
   email: text("email").notNull().unique(),
+  /** sign-in name, firstname.surname (unique across Complete) */
+  username: text("username").unique(),
   name: text("name").notNull(),
   role: text("role", { enum: ["admin", "staff"] }).notNull(),
   /** Pay per hour (cents) for labour cost and payroll export. */

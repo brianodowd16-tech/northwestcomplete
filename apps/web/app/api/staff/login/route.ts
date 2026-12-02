@@ -1,6 +1,6 @@
 import { checkPassword, decryptSecret, verifyTotp } from "@round/core";
 import { useTotpStep } from "@round/db/passkeys";
-import { staffByEmail, venueById } from "@round/db/services";
+import { staffByLogin, venueById } from "@round/db/services";
 import { allow, clientIp } from "@/lib/ratelimit";
 import { errorJson, json, secretsKey, startStaffSession } from "@/lib/server";
 
@@ -8,8 +8,8 @@ export async function POST(req: Request) {
   try {
     if (!await allow(`login:${await clientIp()}`, 20, 15 * 60_000)) return json({ error: "Too many attempts. Try again in a few minutes." }, 429);
     const { email, password, code } = (await req.json()) as { email?: string; password?: string; code?: string };
-    const staff = await staffByEmail(email ?? "");
-    if (!staff || !checkPassword(password ?? "", staff.passwordHash)) return json({ error: "Wrong email or password" }, 401);
+    const staff = await staffByLogin(email ?? "");
+    if (!staff || !checkPassword(password ?? "", staff.passwordHash)) return json({ error: "Wrong username or password" }, 401);
     // Two-step: with an authenticator app set up, the password alone isn't enough.
     if (staff.totpSecretEnc) {
       const key = secretsKey();

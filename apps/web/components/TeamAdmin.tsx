@@ -7,13 +7,14 @@ interface Member {
   id: string;
   name: string;
   email: string;
+  username?: string | null;
   role: "admin" | "staff";
   mustChangePassword: boolean;
 }
 
 export function TeamAdmin({ slug, team, me }: { slug: string; team: Member[]; me: string }) {
   const router = useRouter();
-  const [issued, setIssued] = useState<{ email: string; pw: string } | null>(null);
+  const [issued, setIssued] = useState<{ email: string; pw: string; username?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   return (
     <div className="stack">
@@ -27,7 +28,7 @@ export function TeamAdmin({ slug, team, me }: { slug: string; team: Member[]; me
                   <td>
                     <b>{m.name}</b>
                     {m.id === me && <span className="muted small"> (you)</span>}
-                    <div className="muted small">{m.email}</div>
+                    <div className="muted small">{m.username ? `${m.username} · ` : ""}{m.email}</div>
                   </td>
                   <td>{m.role === "admin" ? <span className="chip ok">Manager</span> : <span className="chip plain">Staff</span>}</td>
                   <td className="small muted">{m.mustChangePassword ? "Hasn't signed in yet" : ""}</td>
@@ -72,7 +73,7 @@ export function TeamAdmin({ slug, team, me }: { slug: string; team: Member[]; me
         <div className="panel stack">
           <div className="notice">Give this to {issued.email} in person. It works once: they choose their own password when they first sign in.</div>
           <div className="token">{issued.pw}</div>
-          <span className="small">They sign in at /staff/login with their email and this password.</span>
+          <span className="small">They sign in at /staff/login as <b>{issued.username ?? issued.email}</b> with this password, then choose their own.</span>
           <button className="btn sm ghost" onClick={() => setIssued(null)}>
             Done
           </button>
@@ -89,7 +90,7 @@ export function TeamAdmin({ slug, team, me }: { slug: string; team: Member[]; me
           const d = await res.json();
           setBusy(false);
           if (!res.ok) return toast(d.error, { kind: "err" });
-          setIssued({ email: String(f.get("email")), pw: d.tempPassword });
+          setIssued({ email: String(f.get("email")), pw: d.tempPassword, username: d.username });
           form.reset();
           router.refresh();
         }}

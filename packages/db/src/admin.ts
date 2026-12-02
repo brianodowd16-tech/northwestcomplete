@@ -1,7 +1,7 @@
-import { OnboardingError, checkPassword, parseOptions, checkPasswordStrength, cleanAllergens, hashPassword, normaliseEmail } from "@round/core";
+import { OnboardingError, checkPassword, parseOptions, STARTER_PASSWORD, usernameFor, checkPasswordStrength, cleanAllergens, hashPassword, normaliseEmail } from "@round/core";
 import { and, asc, count, eq, max } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
-import { publish, topics, withTenant } from "./index";
+import { publish, systemDb, topics, withTenant } from "./index";
 import * as t from "./schema";
 import type { Staff, Venue } from "./services";
 
@@ -130,7 +130,7 @@ export async function newTableCode(venue: Venue, tableId: string) {
 export async function listTeam(venue: Venue) {
   return withTenant(venue.tenantId, (tx) =>
     tx
-      .select({ id: t.staffUser.id, name: t.staffUser.name, email: t.staffUser.email, role: t.staffUser.role, mustChangePassword: t.staffUser.mustChangePassword })
+      .select({ id: t.staffUser.id, name: t.staffUser.name, email: t.staffUser.email, username: t.staffUser.username, role: t.staffUser.role, mustChangePassword: t.staffUser.mustChangePassword })
       .from(t.staffUser)
       .where(eq(t.staffUser.venueId, venue.id))
       .orderBy(asc(t.staffUser.name)),
@@ -138,12 +138,14 @@ export async function listTeam(venue: Venue) {
 }
 
 /** Adds a team member with a one-time password to hand over; they choose their own when they first sign in. */
-export async function addTeamMember(venue: Venue, by: Staff, input: { name: string; email: string; role: string }): Promise<{ tempPassword: string; staffId: string; email: string; name: string }> {
+export async function addTeamMember(venue: Venue, by: Staff, input: { name: string; email: string; role: string }): Promise<{ tempPassword: string; staffId: string; email: string; name: string; username: string }> {
   const name = cleanName(input.name, "name");
   const email = normaliseEmail(input.email);
   if (!email) throw new OnboardingError("Enter a valid email address");
   if (input.role !== "admin" && input.role !== "staff") throw new OnboardingError("Choose a role");
-  const tempPassword = randomBytes(9).toString("base64url");
+  // Everyone starts on the same simple password and must choose their own at first sign-in.
+  const tempPassword = STARTER_PASSWORD;
+  void randomBytes;
   const staffId = await withTenant(venue.tenantId, async (tx) => {
     let id: string;
     try {
@@ -155,7 +157,9 @@ export async function addTeamMember(venue: Venue, by: Staff, input: { name: stri
     await tx.insert(t.auditLog).values({ tenantId: venue.tenantId, actor: `staff:${by.id}`, action: "staff.added", entity: `staff:${email}`, detail: { role: input.role } });
     return id;
   });
-  return { tempPassword, staffId, email, name };
+  await ensureStaffUsernames();
+  const [u] = await systemDb().select({ username: t.staffUser.username }).from(t.staffUser).where(eq(t.staffUser.id, staffId));
+  return { tempPassword, staffId, email, name, username: u?.username ?? email };
 }
 
 export async function removeTeamMember(venue: Venue, by: Staff, staffId: string) {
@@ -325,4 +329,24 @@ export async function saveTranslations(venue: Venue, lang: string, byItem: Recor
     }
     return n;
   });
+}
+
+/** Gives every staff account without a username its firstname.surname (numbered if taken). Safe to run any time. */
+export async function ensureStaffUsernames() {
+  const all = await systemDb().select({ id: t.staffUser.id, name: t.staffUser.name, username: t.staffUser.username }).from(t.staffUser).orderBy(asc(t.staffUser.name), asc(t.staffUser.id));
+  const taken = new Set(all.map((s) => s.username).filter((u): u is string => !!u));
+  let n = 0;
+  for (const s of all.filter((x) => !x.username)) {
+    const u = usernameFor(s.name, taken);
+    taken.add(u);
+    await systemDb().update(t.staffUser).set({ username: u }).where(eq(t.staffUser.id, s.id));
+    n++;
+  }
+  return n;
+}
+
+/** One-off (run from the server): every staff password back to the starter password, to be changed at next sign-in. */
+export async function resetAllStaffToStarter() {
+  const rows = await systemDb().update(t.staffUser).set({ passwordHash: hashPassword(STARTER_PASSWORD), mustChangePassword: true }).returning({ id: t.staffUser.id });
+  return rows.length;
 }

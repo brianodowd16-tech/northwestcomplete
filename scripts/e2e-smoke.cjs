@@ -38,7 +38,7 @@ const T = 180_000;
     const s = await page({ width: 1280, height: 900 });
     await step("staff sign in and see the docket on the bar screen", async () => {
       await s.goto(BASE + "/staff/login", { timeout: T });
-      await s.getByLabel("Email").fill("staff@mjoconnors.example");
+      await s.getByLabel("Username").fill("staff@mjoconnors.example");
       await s.getByLabel("Password").fill("round-demo");
       await s.getByRole("button", { name: "Sign in", exact: true }).click();
       await s.waitForURL(/\/staff\/mj-oconnors\/bar/, { timeout: T });

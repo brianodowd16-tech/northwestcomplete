@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One-time set-up of Complete on a fresh Hostinger VPS (Ubuntu 22.04/24.04, 4+ vCPU, 8+ GB RAM).
 # Run as root:  bash setup.sh complete.pub
-# Before running: point the domain's A record (and www) at this server's IP in Hostinger DNS.
+# Before running: point the domain's A record (and www, for a main domain) at this server's IP.
+# A subdomain works too:  bash setup.sh complete.drumhierny.com  (A record "complete" -> this server's IP)
 set -euo pipefail
 DOMAIN="${1:?Usage: bash setup.sh yourdomain}"
 REPO_DIR=/opt/complete
@@ -49,6 +50,10 @@ ENV
   chmod 600 .env
 fi
 grep -q '^DOMAIN=' .env || echo "DOMAIN=$DOMAIN" >> .env
+# A subdomain (e.g. complete.drumhierny.com) is served on its own; a main domain also answers on www.
+if ! grep -q '^SITE_ADDRESSES=' .env; then
+  if [ "$(echo "$DOMAIN" | tr -cd . | wc -c)" -ge 2 ]; then echo "SITE_ADDRESSES=$DOMAIN" >> .env; else echo "SITE_ADDRESSES=$DOMAIN, www.$DOMAIN" >> .env; fi
+fi
 
 echo "== Daily database backups (kept 14 days in /var/backups/complete)"
 mkdir -p /var/backups/complete

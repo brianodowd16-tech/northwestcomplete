@@ -20,10 +20,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
     await sendEmail(
       added.email,
       `${m.staff.name} added you to ${m.venue.name} on Complete`,
-      `Hi ${added.name.split(" ")[0]},\n\n${m.staff.name} has added you to the team at ${m.venue.name} on Complete (orders, till and rota).\n\nSet your password here (the link works for 7 days):\n${appUrl()}/staff/reset?token=${token}\n\nThen sign in at ${appUrl()}/staff/login with ${added.email}.\n\nComplete · complete.pub`,
+      `Hi ${added.name.split(" ")[0]},\n\n${m.staff.name} has added you to the team at ${m.venue.name} on Complete (orders, till and rota).\n\nSet your password here (the link works for 7 days):\n${appUrl()}/staff/reset?token=${token}\n\nThen sign in at ${appUrl()}/staff/login as ${added.username}.\n\nComplete · complete.pub`,
       m.staff.email,
     ).catch(() => false);
-    return json({ tempPassword: added.tempPassword, invited: true });
+    return json({ tempPassword: added.tempPassword, username: added.username, invited: true });
   } catch (e) {
     return errorJson(e);
   }
