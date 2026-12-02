@@ -1,6 +1,6 @@
 // Hotel operations: rooms, stays (front desk), housekeeping tasks and inspection, guest requests,
 // lost property, and the live table floor plan. Rules live in @round/core (rooms.ts).
-import { autoAssign, checkInWarning, localDate, LOST_KEEP_DAYS, nextRoomStatus, REQUEST_SLA_MIN, REQUEST_TYPES, roomTask, RoomsError, STAY_NAME_DAYS, tableState, type HkStatus, type PmsStay, type RequestType, type TaskKind } from "@round/core";
+import { autoAssign, checkInWarning, localDate, nightlyOccupancy, LOST_KEEP_DAYS, nextRoomStatus, REQUEST_SLA_MIN, REQUEST_TYPES, roomTask, RoomsError, STAY_NAME_DAYS, tableState, type HkStatus, type PmsStay, type RequestType, type TaskKind } from "@round/core";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { systemDb, withTenant } from "./index";
 import * as t from "./schema";
@@ -143,6 +143,18 @@ export async function syncStays(venue: Venue, source: "mews", stays: PmsStay[]) 
       updated++;
     }
     return { added, updated, unknownRooms: [...unknownRooms].sort() };
+  });
+}
+
+/** Rooms sold for the next few nights (from the PMS and walk-ins), against active rooms. */
+export async function occupancyAhead(venue: Venue, nights = 7, from = today(venue)) {
+  const end = new Date(Date.parse(from + "T12:00:00Z") + nights * 86_400_000).toISOString().slice(0, 10);
+  return withTenant(venue.tenantId, async (tx) => {
+    const [stays, rooms] = await Promise.all([
+      tx.select({ arrival: t.stay.arrival, departure: t.stay.departure }).from(t.stay).where(and(eq(t.stay.venueId, venue.id), inArray(t.stay.status, ["booked", "in_house"]), lt(t.stay.arrival, end), gt(t.stay.departure, from))),
+      tx.select({ id: t.room.id }).from(t.room).where(and(eq(t.room.venueId, venue.id), eq(t.room.active, true))),
+    ]);
+    return { nights: nightlyOccupancy(stays, from, nights), rooms: rooms.length };
   });
 }
 

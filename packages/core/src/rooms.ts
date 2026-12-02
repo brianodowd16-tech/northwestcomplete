@@ -90,3 +90,22 @@ export function tableState(t: { openTab: boolean; lastOrderAt: Date | null; kitc
   }
   return t.openTab ? "seated" : "free";
 }
+
+// ---------------------------------------------------------------- PMS and spa together
+
+/**
+ * Whether a spa booking (full name from Trybe) is for a hotel stay (as the PMS shows it, e.g. "M. Murphy"
+ * or "Murphy"): same surname, and the same first initial when both have one.
+ */
+export function sameGuest(stayName: string, bookingName: string) {
+  const parts = (s: string) => s.toLowerCase().replace(/[^\p{L}\s'-]/gu, " ").split(/\s+/).filter(Boolean);
+  const a = parts(stayName), b = parts(bookingName);
+  if (!a.length || !b.length || a[a.length - 1] !== b[b.length - 1]) return false;
+  return a.length < 2 || b.length < 2 || a[0][0] === b[0][0];
+}
+
+/** Rooms sold each night from a list of stays (arrival inclusive, departure exclusive). */
+export function nightlyOccupancy(stays: { arrival: string; departure: string }[], from: string, nights: number) {
+  const day = (n: number) => new Date(Date.parse(from + "T12:00:00Z") + n * 86_400_000).toISOString().slice(0, 10);
+  return Array.from({ length: nights }, (_, i) => { const d = day(i); return { date: d, rooms: stays.filter((s) => s.arrival <= d && s.departure > d).length }; });
+}

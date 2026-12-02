@@ -116,5 +116,9 @@ describe("Mews bookings sync", () => {
     expect(room).toMatchObject({ occupied: false, hkStatus: "dirty" });
     expect((await systemDb().select().from(t.stay).where(eq(t.stay.externalId, "mews-1")))[0].status).toBe("checked_out");
     expect(await R.syncStays(drum, "mews", [{ ...p, status: "in_house" }])).toMatchObject({ updated: 0 }); // closed stays stay closed
+    await R.syncStays(drum, "mews", [{ ...p, externalId: "mews-9", arrival: d(1), departure: d(3) }]);
+    const occ = await R.occupancyAhead(drum, 4);
+    expect(occ.nights[1].rooms).toBeGreaterThanOrEqual(1);
+    expect(occ.rooms).toBeGreaterThanOrEqual(4);
   });
 });

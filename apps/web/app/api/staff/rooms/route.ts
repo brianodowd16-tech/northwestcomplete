@@ -2,7 +2,7 @@ import { featureOn, type RequestType } from "@round/core";
 import { reportTask } from "@round/db/maintenance";
 import * as R from "@round/db/rooms";
 import { venueById } from "@round/db/services";
-import { pullMewsStays } from "@/lib/connect";
+import { pullMewsStays, pullTrybe } from "@/lib/connect";
 import { currentStaff, errorJson, json } from "@/lib/server";
 
 /** Hotel operations: rooms, front desk, housekeeping, guest requests and lost property. */
@@ -40,6 +40,11 @@ export async function POST(req: Request) {
         if (r.unknownRooms.length) parts.push(`no room here called ${r.unknownRooms.slice(0, 3).join(", ")}${r.unknownRooms.length > 3 ? "…" : ""} (name rooms as in Mews)`);
         if (r.unassigned) parts.push(`${r.unassigned} without a room in Mews yet`);
         return json({ message: `Synced from Mews: ${parts.join("; ")}` });
+      }
+      case "trybe-sync": {
+        const r = await pullTrybe(venue);
+        if (r.result === "not_set_up") return json({ error: "Trybe isn't connected: add it in Set-up, Integrations" }, 400);
+        return r.result === "error" ? json({ error: r.error }, 502) : json({ message: `Synced from Trybe: ${r.bookings} bookings` });
       }
       case "cancel":
         await R.cancelStay(venue, staff, s("id"));

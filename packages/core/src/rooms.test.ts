@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoAssign, checkInWarning, nextRoomStatus, roomTask, tableState } from "./rooms";
+import { autoAssign, checkInWarning, nextRoomStatus, nightlyOccupancy, roomTask, sameGuest, tableState } from "./rooms";
 
 const room = (o: Partial<Parameters<typeof roomTask>[0]> = {}) => ({ id: "r", name: "Oak", area: "Woods", credits: 10, status: "dirty" as const, occupied: false, ...o });
 const day = (o: Partial<Parameters<typeof roomTask>[1]> = {}) => ({ arriving: false, departing: false, stayingOver: false, ...o });
@@ -42,5 +42,19 @@ describe("floor plan", () => {
     expect(tableState({ openTab: false, lastOrderAt: ago(40), kitchen: "new" }, now)).toBe("waiting");
     expect(tableState({ openTab: false, lastOrderAt: ago(40), kitchen: "ready" }, now)).toBe("food_ready");
     expect(tableState({ openTab: false, lastOrderAt: ago(200), kitchen: "done" }, now)).toBe("free");
+  });
+});
+
+describe("PMS and spa", () => {
+  it("matches spa bookings to stays by surname and initial", () => {
+    expect(sameGuest("M. Murphy", "Mary Murphy")).toBe(true);
+    expect(sameGuest("Murphy", "Seán Murphy")).toBe(true);
+    expect(sameGuest("M. Murphy", "Seán Murphy")).toBe(false);
+    expect(sameGuest("O'Neill", "Ciara O'Neill")).toBe(true);
+    expect(sameGuest("Kelly", "Kelly Byrne")).toBe(false);
+  });
+  it("counts rooms sold per night", () => {
+    const o = nightlyOccupancy([{ arrival: "2026-12-01", departure: "2026-12-03" }, { arrival: "2026-12-02", departure: "2026-12-03" }], "2026-12-01", 3);
+    expect(o.map((x) => x.rooms)).toEqual([1, 2, 0]);
   });
 });
