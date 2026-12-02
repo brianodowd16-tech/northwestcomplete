@@ -29,7 +29,8 @@ export function providerFor(venue: Venue): Promise<PaymentProvider> {
 export function xeroApp(): XeroApp | null {
   const { XERO_CLIENT_ID: clientId, XERO_CLIENT_SECRET: clientSecret } = process.env;
   if (!clientId || !clientSecret) return null;
-  const readOnly = process.env.XERO_READ_ONLY === "1";
+  // Read-only unless posting is explicitly switched on: Complete never writes to Xero by default.
+  const readOnly = process.env.XERO_ALLOW_POSTING !== "1";
   return { clientId, clientSecret, redirectUri: `${appUrl()}/api/xero/callback`, scopes: readOnly ? READ_ONLY_XERO_SCOPES : process.env.XERO_SCOPES, readOnly };
 }
 

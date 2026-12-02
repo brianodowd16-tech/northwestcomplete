@@ -112,7 +112,7 @@ export const XERO = {
 };
 
 export const DEFAULT_XERO_SCOPES = "openid profile email offline_access accounting.transactions accounting.contacts accounting.settings.read";
-/** Read-only access (XERO_READ_ONLY=1): Complete can see the accounts but never posts invoices or payments. */
+/** Read-only access (the default; posting needs XERO_ALLOW_POSTING=1): Complete can see the accounts but never posts invoices or payments. */
 export const READ_ONLY_XERO_SCOPES = "openid profile email offline_access accounting.transactions.read accounting.contacts.read accounting.settings.read accounting.reports.read";
 
 export interface XeroTokens {
