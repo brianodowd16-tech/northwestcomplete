@@ -1,5 +1,7 @@
 import { EVENT_KINDS, utcToZoned } from "@round/core";
 import { listEvents } from "@round/db/events";
+import { ticketSales } from "@round/db/tickets";
+import { ActionButton } from "@/components/ActionButton";
 import { liveVenues } from "@round/db/services";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
@@ -19,6 +21,7 @@ export default async function EventsAdmin({ params, searchParams }: { params: Pr
   const editId = (await searchParams).edit;
   const edit = events.find((e) => e.id === editId);
   const api = `/api/office/${slug}/events`;
+  const sales = edit ? await ticketSales(venue, edit.id) : [];
   const fplLink = `${appUrl()}/v/${slug}/fpl`;
   const fplQr = venue.fplCode ? await QRCode.toString(fplLink, { type: "svg", margin: 1 }) : null;
   const tz = venue.timezone;
@@ -81,6 +84,27 @@ export default async function EventsAdmin({ params, searchParams }: { params: Pr
             })}</tbody></table>
           )}
         </section>
+        {edit && (
+          <ActionForm endpoint={api} action="tickets" className="panel stack" okText="Saved">
+            <h3>Tickets for {edit.title}</h3>
+            <input type="hidden" name="id" value={edit.id} />
+            <label className="toggle small"><input type="checkbox" name="on" defaultChecked={!!edit.ticketCapacity} /> Sell tickets in the app</label>
+            <div className="two">
+              <label className="field">Ticket price (€)<input name="price" inputMode="decimal" defaultValue={edit.coverCents ? (edit.coverCents / 100).toFixed(2) : ""} /></label>
+              <label className="field">Tickets per date<input name="capacity" inputMode="numeric" defaultValue={edit.ticketCapacity ?? 80} /></label>
+              <label className="field">Of which food per head (€)<input name="food" inputMode="decimal" defaultValue={(edit.ticketFoodCents / 100).toFixed(2)} /></label>
+              <label className="field">Of which drinks per head (€)<input name="drinks" inputMode="decimal" defaultValue={(edit.ticketDrinksCents / 100).toFixed(2)} /></label>
+            </div>
+            <span className="muted small">VAT: admission 9%, food 9%, drinks 23%, each its own line. It&apos;s a sale on the day it&apos;s paid. Refunds only before the event starts; no-shows keep the sale.</span>
+            <button className="btn sm" style={{ alignSelf: "flex-start" }}>Save tickets</button>
+            {sales.length > 0 && (
+              <table><tbody>{sales.map((x) => (
+                <tr key={x.id}><td className="small">{x.occursAt.toLocaleString("en-IE", { timeZone: tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>{x.name} · {x.qty}<div className="muted small num">{x.code}{x.checkedInAt ? " · in" : ""}</div></td>
+                  <td className="r">{x.occursAt.getTime() > now && <ActionButton url="/api/staff/tickets" body={{ action: "refund", id: x.id }} label="Refund" ghost confirmText={`Refund ${x.qty} ticket${x.qty > 1 ? "s" : ""} for ${x.name}?`} />}</td></tr>
+              ))}</tbody></table>
+            )}
+          </ActionForm>
+        )}
         <ActionForm key={edit?.id ?? "new"} endpoint={api} action="save" reset={!edit}>
           <h3>{edit ? `Edit ${edit.title}` : "Add an event"}</h3>
           {edit && <input type="hidden" name="id" value={edit.id} />}

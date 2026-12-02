@@ -616,6 +616,10 @@ export const venueEvent = pgTable(
     repeatWeekly: boolean("repeat_weekly").notNull().default(false),
     repeatUntil: date("repeat_until"),
     coverCents: integer("cover_cents").notNull().default(0),
+    /** online tickets: how many per occurrence (null = no online tickets); the price is cover_cents, with these parts per head */
+    ticketCapacity: integer("ticket_capacity"),
+    ticketDrinksCents: integer("ticket_drinks_cents").notNull().default(0),
+    ticketFoodCents: integer("ticket_food_cents").notNull().default(0),
     /** co-hosted with another venue on Complete: posted to both venues' social accounts */
     partnerVenueId: uuid("partner_venue_id"),
     createdAt: createdAt(),
@@ -722,6 +726,27 @@ export const cashUp = pgTable("cash_up", {
   denoms: jsonb("denoms").$type<Record<string, number>>(),
   createdAt: createdAt(),
 });
+
+/** Tickets bought in the app for one occurrence of an event; the payment is the order. */
+export const eventTicket = pgTable(
+  "event_ticket",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    eventId: uuid("event_id").notNull().references(() => venueEvent.id),
+    occursAt: timestamp("occurs_at", { withTimezone: true }).notNull(),
+    customerId: uuid("customer_id").notNull(),
+    orderId: uuid("order_id").notNull().references(() => orders.id),
+    qty: integer("qty").notNull(),
+    status: text("status", { enum: ["pending", "paid", "refunded"] }).notNull().default("pending"),
+    /** shown at the door; checked in once */
+    code: text("code").notNull().unique(),
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("event_ticket_occ").on(t.eventId, t.occursAt), uniqueIndex("event_ticket_order").on(t.orderId)],
+);
 
 /** A cloud printer (Star CloudPRNT) that polls Complete for dockets from one station. Its URL token is stored as SHA-256. */
 export const printer = pgTable(

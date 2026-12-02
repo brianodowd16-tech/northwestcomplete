@@ -2,7 +2,9 @@ import { EVENT_KINDS, type EventKind } from "@round/core";
 import { whatsOn } from "@round/db/events";
 import Link from "next/link";
 import { eur } from "@/components/format";
-import { loadVenue } from "@/lib/server";
+import { myTickets, ticketsAvailable } from "@round/db/tickets";
+import { TicketBuy } from "@/components/TicketBuy";
+import { currentGuest, loadVenue } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,12 +20,29 @@ export default async function WhatsOn({ params, searchParams }: { params: Promis
   const days = [...new Set(list.map((o) => dayKey(o.start)))];
   const time = (d: Date) => d.toLocaleTimeString("en-IE", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
   const kinds = [...new Set(all.map((o) => o.kind))];
+  const guest = await currentGuest();
+  const mine = guest ? (await myTickets(venue, guest.id)).filter((x) => x.ticket.status === "paid") : [];
+  type Tk = { ticketCapacity?: number | null };
+  const ticketed = list.filter((o) => !o.auto && (o as Tk).ticketCapacity && o.coverCents).slice(0, 20);
+  const left = new Map(await Promise.all(ticketed.map(async (o) => [o.key, await ticketsAvailable(venue, o.id, o.start)] as const)));
   return (
     <div className="stack">
       <div className="row wrap">
         <h1 style={{ fontSize: 26 }}>What&apos;s on</h1>
         <a className="btn sm ghost" href={`/v/${venue.slug}/events.ics`}>📅 Add all to my calendar</a>
       </div>
+      {mine.length > 0 && (
+        <section className="panel stack">
+          <h3>Your tickets</h3>
+          {mine.map(({ ticket, title }) => (
+            <div key={ticket.id} className="row">
+              <span><b>{title}</b><div className="muted small">{ticket.occursAt.toLocaleString("en-IE", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {ticket.qty} {ticket.qty > 1 ? "tickets" : "ticket"}</div></span>
+              <b className="num" style={{ fontSize: 20, letterSpacing: 2 }}>{ticket.code}</b>
+            </div>
+          ))}
+          <span className="muted small">Show the code at the door. Refunds: ask the venue before the event starts.</span>
+        </section>
+      )}
       {venue.fplCode && (
         <a className="card fpl" href={`/v/${venue.slug}/fpl`} target="_blank" rel="noopener">
           <b>⚽ Join our Fantasy Premier League</b>
@@ -64,9 +83,10 @@ export default async function WhatsOn({ params, searchParams }: { params: Promis
                     </div>
                   </div>
                   <div className="row small">
-                    <span className="muted">{[o.where, o.coverCents ? `Entry ${eur(o.coverCents)}` : "Free in"].filter(Boolean).join(" · ")}</span>
+                    <span className="muted">{[o.where, o.coverCents ? (left.has(o.key) ? `Tickets ${eur(o.coverCents)} · ${left.get(o.key)} left` : `Entry ${eur(o.coverCents)}`) : "Free in"].filter(Boolean).join(" · ")}</span>
                     <span className="row" style={{ gap: 10 }}>
-                      {venue.bookingSeatsPerSlot > 0 && !live && (
+                      {left.has(o.key) && !live && <TicketBuy slug={venue.slug} eventId={o.id} at={o.start.toISOString()} priceCents={o.coverCents} left={left.get(o.key)!} />}
+                      {venue.bookingSeatsPerSlot > 0 && !live && !left.has(o.key) && (
                         <Link href={`/v/${venue.slug}/book?e=${encodeURIComponent(o.key)}&t=${encodeURIComponent(o.title)}&at=${o.start.toISOString()}`}>Book a table</Link>
                       )}
                       <a href={`/v/${venue.slug}/events.ics?e=${encodeURIComponent(o.key)}`}>Add to calendar</a>

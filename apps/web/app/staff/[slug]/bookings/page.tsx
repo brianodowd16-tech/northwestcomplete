@@ -4,6 +4,7 @@ import { packages, venueParties } from "@round/db/parties";
 import { PartyStaff } from "@/components/PartyStaff";
 import { venueBookings } from "@round/db/growth";
 import { ActionButton } from "@/components/ActionButton";
+import { ActionForm } from "@/components/ActionForm";
 import { StaffNav } from "@/components/StaffNav";
 import { VenueTheme } from "@/components/VenueTheme";
 import { requireStaffFor } from "@/lib/server";
@@ -34,6 +35,10 @@ export default async function Bookings({ params }: { params: Promise<{ slug: str
           <span className="chip plain num">{covers} covers today</span>
         </div>
       </div>
+      <ActionForm endpoint="/api/staff/tickets" action="checkin" reset className="row wrap" okText="Checked in">
+        <input name="code" placeholder="Ticket code" autoCapitalize="characters" autoComplete="off" style={{ flex: 1, minWidth: 140, textTransform: "uppercase" }} required />
+        <button className="btn sm">Check in</button>
+      </ActionForm>
       {!venue.bookingSeatsPerSlot && <div className="notice">Bookings are off. A manager can turn them on under Integrations.</div>}
       {list.length === 0 ? (
         <div className="empty">No bookings today or tomorrow.</div>

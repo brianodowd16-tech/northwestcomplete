@@ -538,6 +538,12 @@ async function completeOrderTx(tenantId: string, orderId: string, txnRef?: strin
       await publish(tx, topics.order(order.id), { kind: "order" });
       return true;
     }
+    // Event tickets: valid once paid. No docket, no loyalty, no stock.
+    const [ticket] = await tx.update(t.eventTicket).set({ status: "paid" }).where(and(eq(t.eventTicket.orderId, order.id), eq(t.eventTicket.status, "pending"))).returning();
+    if (ticket) {
+      await publish(tx, topics.order(order.id), { kind: "order" });
+      return true;
+    }
     // A party deposit: the booking goes to staff to confirm. No docket, no loyalty, no stock.
     const [party] = await tx.update(t.partyBooking).set({ status: "requested" }).where(and(eq(t.partyBooking.depositOrderId, order.id), eq(t.partyBooking.status, "pending_payment"))).returning();
     if (party) {

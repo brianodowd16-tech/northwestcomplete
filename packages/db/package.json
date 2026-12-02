@@ -17,6 +17,7 @@
     "./dayclose": "./src/dayclose.ts",
     "./printing": "./src/printing.ts",
     "./group": "./src/group.ts",
+    "./tickets": "./src/tickets.ts",
     "./growth": "./src/growth.ts",
     "./privacy": "./src/privacy.ts",
     "./rota": "./src/rota.ts",
