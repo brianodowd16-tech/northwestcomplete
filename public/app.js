@@ -1,5 +1,6 @@
 import { CONFIG, OPTIONS, CURRENCIES, guessCurrency, quote, fmt, fmtShort, span } from './pricing.js';
 import { connect, downloads, active } from './live.js';
+import { initConsultant } from './consultant.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -210,6 +211,17 @@ function drawOffice() {
   document.querySelectorAll('[data-ok]').forEach((b) => b.onclick = async () => { const h = office.find((x) => x.id === b.dataset.ok); const { id, ...data } = h; b.disabled = true; try { await L.confirm(id, data); } catch { b.disabled = false; b.textContent = 'Try again'; } });
   document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click to confirm'; return; } b.disabled = true; try { await L.releaseFor(b.dataset.rm); } catch { b.disabled = false; b.textContent = 'Try again'; } });
 }
+
+initConsultant({
+  root: $('#consult'), getCur: () => S.cur, getTaken: () => taken, minDate: () => MIN,
+  applyPlan(p) {
+    if (res) throw new Error('The visitor already holds dates; they must release them on the page before a new plan can be loaded');
+    pickPkg(p.packageId); S.guests = Math.min(pkg(p.packageId).maxGuests, Math.max(10, p.guests || S.guests));
+    S.days = p.days; S.privacy = p.privacy; S.pay = p.pay; S.agree = false;
+    if (p.date) { S.date = p.date; const d = new Date(p.date); S.month = d.getUTCFullYear() * 12 + d.getUTCMonth(); S.step = 2; } else { S.date = ''; S.step = 0; }
+    render(); $('#book').classList.add('flash'); setTimeout(() => $('#book').classList.remove('flash'), 1600);
+  },
+});
 
 render();
 // expire a held reservation in the open page without a reload

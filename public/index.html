@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Complete Weddings · All-inclusive weddings in Malta, by Brían</title>
-<meta name="claude:search" content="A website for all-inclusive three-day destination weddings in Malta, run by a founder with twenty years in the business. A quiet navy outline of Gozo, Comino and Malta fills the opening screen. Visitors see one list of what is included, compare three all-inclusive packages priced in their currency, and reserve dates in three steps with a downloadable PDF invoice.">
+<meta name="claude:search" content="A website for all-inclusive three-day destination weddings in Malta, run by a founder with twenty years in the business. A quiet navy outline of Gozo, Comino and Malta fills the opening screen. Visitors start with an online sales consultant that recommends a plan, checks live dates and prices it exactly, then reserve in three steps with a downloadable PDF invoice.">
 <meta name="description" content="All-inclusive three-day weddings in Malta, Gozo and Comino. Superyachts, helicopters, seaplanes, skydiving, golf, diving and wakeboarding at one price, planned and run by Brían, who has twenty years in the industry.">
 <meta property="og:title" content="Complete Weddings · Malta"><meta property="og:description" content="All-inclusive three-day weddings in Malta, planned and run by Brían."><meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg"><link rel="canonical" href="https://complete.weddings/">
@@ -11,9 +11,9 @@
 <link rel="stylesheet" href="style.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Complete Weddings","url":"https://complete.weddings","founder":{"@type":"Person","name":"Brían"},"description":"All-inclusive three-day destination weddings in Malta.","areaServed":["US","GB","IE","AU"],"address":{"@type":"PostalAddress","addressCountry":"MT"}}</script>
 </head><body>
-<nav class="top" id="nav"><a class="logo" href="#"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="1"/><path d="M8.5 8.5 L22 17.8 L20 20 L17.8 22 Z" fill="currentColor"/><path d="M31.5 31.5 L17.8 22 L20 20 L22 17.8 Z" fill="#b39a6b"/></svg><span>Complete Weddings<small>Malta · by Brían</small></span></a><a class="btn light" href="#book">Price it</a></nav>
+<nav class="top" id="nav"><a class="logo" href="#"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="1"/><path d="M8.5 8.5 L22 17.8 L20 20 L17.8 22 Z" fill="currentColor"/><path d="M31.5 31.5 L17.8 22 L20 20 L22 17.8 Z" fill="#b39a6b"/></svg><span>Complete Weddings<small>Malta · by Brían</small></span></a><a class="btn light" href="#top"><span class="nlong">Talk to the consultant</span><span class="nshort">Consultant</span></a></nav>
 
-<header class="hero">
+<header class="hero" id="top">
 <svg class="chart" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
  <defs><filter id="coast" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="7"/><feDisplacementMap in="SourceGraphic" scale="26"/></filter></defs>
  <g transform="translate(205,45) scale(.82)">
@@ -23,11 +23,12 @@
  <path class="route r-heli" d="M780,410 C700,190 420,90 250,180"/>
  <g class="pin"><circle class="halo" cx="442" cy="272" r="6"/><circle cx="442" cy="272" r="3.5"/></g>
  </g></svg>
-<div class="wrap" style="width:100%"><div class="hero-copy">
-<h1>Your wedding in Malta, priced and reserved in two minutes</h1>
-<p>Three to five days. Superyachts, helicopters, golf, diving and the spa. One all-inclusive price, set by you.</p>
-<div class="cta"><a class="btn light" href="#book">Price your wedding</a></div>
-</div></div>
+<div class="wrap hero-grid"><div class="hero-copy">
+<h1>Plan your Malta wedding in one conversation</h1>
+<p>Tell our consultant what you want. Get a recommended plan, live dates and an exact price. Reserve when you are ready.</p>
+<p class="hero-sub">Three to five days. Superyachts, helicopters, golf, diving, the spa. All-inclusive. Run by Brían.</p>
+<div class="cta fallback"><a class="btn light" href="#book">Price your wedding</a></div>
+</div><div class="consult" id="consult" aria-label="Sales consultant"></div></div>
 </header>
 
 <section id="packages"><div class="wrap">
@@ -44,7 +45,7 @@
 </div></div></section>
 
 <section id="book"><div class="wrap">
-<div class="sec-head"><h2>Price and reserve</h2><p>Free 72-hour hold. No calls, no forms.</p></div>
+<div class="sec-head"><h2>Reserve</h2><p>Plans from the consultant load here. Or set your own. Free 72-hour hold.</p></div>
 <div class="wiz"><div class="panel" id="wizard"></div><aside class="panel summary" id="summary"></aside></div>
 </div></section>
 
