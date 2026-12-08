@@ -4,7 +4,7 @@ import { Consultant } from "./Consultant";
 import { PackageCards } from "./PackageCards";
 
 const STEPS = [
-  ["Answer five questions", "Our consultation recommends the right package and prices it for your yacht."],
+  [`Tell ${site.contactName} about your yacht`, "Five questions, and a recommendation priced for her length."],
   ["Book online", "Confirm the package and pay securely by card."],
   ["We plan the year", `${site.contactName} visits your berth and agrees the schedule with you.`],
   ["We do the work", "Everything is carried out at your berth and recorded in your service log."],
@@ -20,8 +20,8 @@ export function MaltaHome({ market }: { market: Market }) {
           <div>
             <h1 className="font-display text-5xl leading-[1.05] sm:text-6xl">All-inclusive yacht care in {market.region}</h1>
             <p className="mt-6 max-w-xl text-lg text-white/85">
-              Answer five questions and we&apos;ll recommend the right annual package for your yacht, priced for its length. Led by{" "}
-              {site.contactName}, with 20 years in the marine trade.
+              Tell {site.contactName} about your yacht. Five short questions, and you&apos;ll have a recommendation and a price for the
+              year, from someone with 20 years in the marine trade.
             </p>
           </div>
           <Consultant />

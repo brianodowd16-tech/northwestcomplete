@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getPackage } from "@/data/packages";
 import { useCart } from "@/lib/cart";
-import { alternatives, LENGTH_MAX, LENGTH_MIN, parseLength, QUESTIONS, recommend, type Answers, type PackageId } from "@/lib/consult";
+import { LENGTH_MAX, LENGTH_MIN, parseLength, QUESTIONS, recommend, type Answers, type PackageId } from "@/lib/consult";
 import { formatPrice, site } from "@/lib/site";
 
 /** Guided consultation: five questions, then a recommended package priced for the yacht. */
@@ -65,7 +65,7 @@ export function Consultant() {
       {!done && q ? (
         <div>
           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.25em] text-navy-500">
-            <span>Question {step + 1} of {QUESTIONS.length}</span>
+            <span>{site.contactName}&apos;s questions · {step + 1} of {QUESTIONS.length}</span>
             {step > 0 && (
               <button type="button" onClick={() => setStep((s) => s - 1)} className="uppercase tracking-[0.25em] text-navy-500 hover:text-navy-900">
                 Back
@@ -75,7 +75,8 @@ export function Consultant() {
           <div className="mt-3 h-0.5 bg-navy-100">
             <div className="h-0.5 bg-sea-500 transition-all" style={{ width: `${(step / QUESTIONS.length) * 100}%` }} />
           </div>
-          <h3 className="mt-8 font-display text-3xl text-navy-900 sm:text-4xl">{q.prompt}</h3>
+          <PreviousNote answers={answers} step={step} />
+          <h3 className="mt-6 font-display text-3xl text-navy-900 sm:text-4xl">{q.prompt}</h3>
           {q.kind === "length" ? (
             <form onSubmit={submitLength} className="mt-6" noValidate>
               <p className="text-sm text-navy-600">{q.help}</p>
@@ -143,13 +144,14 @@ function Result({
   if (!length) return null;
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-sea-600">Our recommendation</p>
+      <PreviousNote answers={answers} step={QUESTIONS.length} />
+      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-sea-600">My recommendation</p>
       <h3 className="mt-3 font-display text-4xl text-navy-900 sm:text-5xl">{pkg.name} package</h3>
       <p className="mt-4 font-display text-4xl text-navy-900">
         {formatPrice(pkg.pricePerFoot * length)}
         <span className="text-base text-navy-500"> a year for your {length} ft yacht, VAT included</span>
       </p>
-      <h4 className="mt-8 text-xs font-semibold uppercase tracking-[0.25em] text-navy-500">Why this package</h4>
+      <h4 className="mt-8 text-xs font-semibold uppercase tracking-[0.25em] text-navy-500">Why I&apos;d choose it for you</h4>
       <ul className="mt-3 space-y-2 text-navy-700">
         {rec.reasons.map((r) => (
           <li key={r}>{r}</li>
@@ -171,29 +173,25 @@ function Result({
           {booking ? "Opening checkout…" : `Book ${pkg.name}`}
         </button>
         <button type="button" onClick={onRestart} className="text-sm text-navy-500 underline underline-offset-4 hover:text-navy-900">
-          Start again
+          Change my answers
         </button>
       </div>
       <div className="mt-8 border-t border-navy-100 pt-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-navy-500">Also suitable</p>
-        <div className="mt-3 flex flex-wrap gap-3">
-          {alternatives(rec.id).map((id) => {
-            const alt = getPackage(id)!;
-            return (
-              <button
-                key={id}
-                type="button"
-                disabled={booking}
-                onClick={() => onBook(id)}
-                className="border border-navy-200 px-5 py-3 text-sm text-navy-900 hover:border-navy-900"
-              >
-                {alt.name}: {formatPrice(alt.pricePerFoot * length)} a year
-              </button>
-            );
-          })}
-        </div>
+        <p className="text-navy-700">
+          I review every booking personally and will confirm your first visit within one working day.
+        </p>
+        <p className="mt-3 font-display text-2xl italic text-navy-900">{site.contactName}</p>
+        <p className="mt-4 text-xs text-navy-500">Prices per year, VAT included. Parts are charged separately.</p>
       </div>
-      <p className="mt-6 text-xs text-navy-500">Prices per year, VAT included. Parts are charged separately. {site.contactName} confirms your first visit within one working day of booking.</p>
     </div>
   );
+}
+
+/** Brían's short note on the answer just given. */
+function PreviousNote({ answers, step }: { answers: Answers; step: number }) {
+  const prev = QUESTIONS[step - 1];
+  if (!prev || prev.kind !== "choice") return null;
+  const note = prev.choices.find((c) => c.id === answers[prev.id])?.note;
+  if (!note) return null;
+  return <p className="mt-6 border-l-2 border-sea-400 pl-4 font-display text-xl italic text-navy-700">{note}</p>;
 }

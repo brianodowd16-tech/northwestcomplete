@@ -1,21 +1,21 @@
 // The online consultation: a short set of questions that recommends a package.
 // Pure data and functions so the same logic runs on the site and in the preview.
 
-export type Choice = { id: string; label: string };
+export type Choice = { id: string; label: string; /** Brían's short note once this is chosen. */ note: string };
 export type Question =
   | { id: "length"; kind: "length"; prompt: string; help: string }
   | { id: string; kind: "choice"; prompt: string; choices: Choice[] };
 
 export const QUESTIONS: Question[] = [
-  { id: "length", kind: "length", prompt: "How long is your yacht?", help: "Overall length in feet, between 20 and 150." },
+  { id: "length", kind: "length", prompt: "To begin, how long is your yacht?", help: "Overall length in feet." },
   {
     id: "use",
     kind: "choice",
-    prompt: "How is the yacht used?",
+    prompt: "How do you use her?",
     choices: [
-      { id: "occasional", label: "A few times a season" },
-      { id: "regular", label: "Most weekends in season" },
-      { id: "intensive", label: "Year-round, or chartered" },
+      { id: "occasional", label: "A few times a season", note: "Then the priority is keeping her ready, so she's right whenever you are." },
+      { id: "regular", label: "Most weekends in season", note: "Regular use is good for engines. It's the finish that needs more attention." },
+      { id: "intensive", label: "Year-round, or chartered", note: "Year-round use in Maltese sun and salt is hard on gelcoat. I'll plan for that." },
     ],
   },
   {
@@ -23,9 +23,9 @@ export const QUESTIONS: Question[] = [
     kind: "choice",
     prompt: "What matters most to you?",
     choices: [
-      { id: "reliability", label: "Reliable engines and safe systems" },
-      { id: "finish", label: "The best possible finish, inside and out" },
-      { id: "hands-off", label: "Not having to think about it at all" },
+      { id: "reliability", label: "Reliable engines and safe systems", note: "Agreed. Everything else follows from a sound engine room." },
+      { id: "finish", label: "The best possible finish, inside and out", note: "Understood. A yacht should look as good as she runs." },
+      { id: "hands-off", label: "Not having to think about it at all", note: "That's exactly what we're for. You'll have one point of contact: me." },
     ],
   },
   {
@@ -33,19 +33,19 @@ export const QUESTIONS: Question[] = [
     kind: "choice",
     prompt: "How does the paintwork look today?",
     choices: [
-      { id: "good", label: "Glossy and in good order" },
-      { id: "dull", label: "Dull, chalky or marked" },
-      { id: "unsure", label: "I'm not sure" },
+      { id: "good", label: "Glossy and in good order", note: "Good. We'll keep it that way." },
+      { id: "dull", label: "Dull, chalky or marked", note: "That's oxidation, and it's very common here. A full correction brings it back." },
+      { id: "unsure", label: "I'm not sure", note: "No problem. I'll assess it on my first visit." },
     ],
   },
   {
     id: "care",
     kind: "choice",
-    prompt: "Who looks after the yacht at the moment?",
+    prompt: "And who looks after her at the moment?",
     choices: [
-      { id: "crew", label: "Our own crew" },
-      { id: "contractors", label: "Several different contractors" },
-      { id: "nobody", label: "Nobody on a regular basis" },
+      { id: "crew", label: "Our own crew", note: "Then we'll work alongside your crew rather than duplicate them." },
+      { id: "contractors", label: "Several different contractors", note: "One plan and one team will save you a great deal of coordinating." },
+      { id: "nobody", label: "Nobody on a regular basis", note: "Then regular visits will make the biggest difference." },
     ],
   },
 ];
@@ -63,30 +63,30 @@ export function recommend(a: Answers): { id: PackageId; reasons: string[] } {
   if (a.use === "regular") score += 1;
   if (a.use === "intensive") {
     score += 2;
-    reasons.push("Heavy use means more frequent cleaning and checks to keep the yacht ready.");
+    reasons.push("With the use she gets, she needs more frequent cleaning and checks to stay ready.");
   }
   if (a.priority === "finish") {
     score += 1;
-    reasons.push("The best finish needs annual paint correction and interior valeting.");
+    reasons.push("For the finish you want, she needs annual paint correction and interior valeting.");
   }
   if (a.priority === "hands-off") {
     score += 2;
-    reasons.push("You'd rather not manage the work, so a monthly visit and one point of contact suit you.");
+    reasons.push("You'd rather not manage the work, so I'd visit every month and handle everything myself.");
   }
   if (a.priority === "reliability") {
-    reasons.push("Engine servicing, an electrical survey and antifouling cover the essentials of reliability and safety.");
+    reasons.push("Engine servicing, an electrical survey and antifouling cover what matters most for reliability and safety.");
   }
   if (a.paint === "dull") {
     score += 1;
-    reasons.push("Dull or marked paintwork needs a full machine correction, included from Complete upwards.");
+    reasons.push("The paintwork needs a full machine correction, which I'd include.");
   }
   if (a.care === "nobody") {
     score += 1;
-    reasons.push("With nobody looking after the yacht regularly, scheduled visits stop small problems becoming big ones.");
+    reasons.push("With nobody looking after her regularly, scheduled visits stop small problems becoming expensive ones.");
   }
   if (a.care === "contractors") {
     score += 1;
-    reasons.push("One team in place of several contractors means one plan and one point of contact.");
+    reasons.push("One team in place of several contractors means one plan, and one person accountable for it.");
   }
   if (a.care === "crew") score -= 1;
 
@@ -95,7 +95,7 @@ export function recommend(a: Answers): { id: PackageId; reasons: string[] } {
   if (a.priority === "finish" || a.paint === "dull") level = Math.max(level, 1);
   if (a.priority === "hands-off") level = 2;
   const id = ORDER[level];
-  if (reasons.length === 0) reasons.push("Your yacht needs the core annual work, done properly and on schedule.");
+  if (reasons.length === 0) reasons.push("She needs the core annual work, done properly and on schedule.");
   return { id, reasons };
 }
 
