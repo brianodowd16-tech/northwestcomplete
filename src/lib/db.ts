@@ -82,12 +82,6 @@ async function connect(): Promise<Db> {
   if (!dir.startsWith("memory://")) (await import("node:fs")).mkdirSync(dir, { recursive: true });
   const pg = new PGlite(dir);
   await pg.exec(SCHEMA);
-  // Close cleanly on shutdown so the on-disk dev database isn't left half-written.
-  if (!dir.startsWith("memory://")) {
-    const close = () => pg.close().finally(() => process.exit(0));
-    process.once("SIGTERM", close);
-    process.once("SIGINT", close);
-  }
   // Dev only: flush to disk after every write, so stopping the dev server
   // (which exits without waiting for us) can never leave a half-written database.
   const persistent = !dir.startsWith("memory://");
