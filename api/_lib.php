@@ -734,7 +734,7 @@ function nwc_state_set(array $changes): void
 }
 
 /** First-party, anonymous event counters: no cookies, no personal data. */
-const TRACK_EVENTS = ['view_home', 'view_malta', 'view_booking', 'click_audit',
+const TRACK_EVENTS = ['consult_done', 'view_home', 'view_malta', 'view_booking', 'click_audit',
     'pick_connect', 'pick_see', 'pick_admin', 'pick_legacy', 'pick_customers', 'pick_safe',
     'lead_created', 'checkout_created', 'paid'];
 

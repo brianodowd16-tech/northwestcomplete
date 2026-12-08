@@ -58,6 +58,7 @@
     type(p, p.dataset.say);
     say.textContent = "Great choice. Here's how I'd help.";
     remember(key, selectedLabel);
+    if (window.nwcConsult) window.nwcConsult.start(key, selectedLabel);
     if (focus) {
       $(".answer__title", answer).focus({ preventScroll: true });
       if (matchMedia("(max-width: 979px)").matches) reply.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
@@ -72,10 +73,29 @@
     orbs.forEach((o) => o.classList.remove("is-on"));
     stage.classList.remove("has-pick");
     say.textContent = intro;
+    if (window.nwcConsult) window.nwcConsult.reset();
     setSteps(1);
     $(".problem").focus({ preventScroll: true });
   };
 
+  const RULES = [
+    ["safe", /secur|backup|password|gdpr|hack|virus|scam|safe|ransom/i],
+    ["admin", /xero|invoice|payroll|account|bookkeep|timesheet|vat|bank|month.?end/i],
+    ["see", /report|dashboard|figure|number|overview|visib|see how|kpi|profit/i],
+    ["customers", /enquir|booking|customer|crm|lead|follow|website|sales|advert|ads|guest|reserv/i],
+    ["connect", /twice|re-?typ|duplicate|connect|integrat|sync|spreadsheet|manual|same thing|copy/i],
+    ["legacy", /old|legacy|outdated|replace|upgrade|migrat|afraid|slow|crash/i],
+  ];
+  const askForm = $("#ask");
+  if (askForm) askForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = $("#ask-input").value.trim();
+    if (!text) { $("#ask-input").focus(); return; }
+    const hit = RULES.find(([, re]) => re.test(text));
+    select(hit ? hit[0] : "legacy");
+    if (!hit) say.textContent = "I'd need to look at it properly. Here's where I'd start.";
+    try { sessionStorage.setItem("nwc_said", text.slice(0, 300)); } catch { /* storage unavailable */ }
+  });
   $$(".problem").forEach((b) => b.addEventListener("click", () => select(b.dataset.key)));
   $$(".pill").forEach((b) => b.addEventListener("click", () => select(b.dataset.key, { focus: false })));
   $(".reply__back").addEventListener("click", back);

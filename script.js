@@ -83,6 +83,21 @@ if (checkoutForm) {
     status.textContent = `We couldn't start the payment. Please try again, or email ${CONTACT_EMAIL}.`;
     status.classList.add("is-error");
   }
+  // Carry Brían's consultation into the booking so nobody repeats themselves.
+  try {
+    const banner = document.getElementById("plan-banner");
+    const notes = document.getElementById("co-notes");
+    const c = JSON.parse(sessionStorage.getItem("nwc_consult") || "null");
+    const said = sessionStorage.getItem("nwc_said") || "";
+    if (c && c.summary) {
+      if (notes && !notes.value) notes.value = c.summary + (said ? ` In their words: "${said}"` : "");
+      if (banner) { banner.hidden = false; banner.innerHTML = ""; const s = document.createElement("strong"); s.textContent = "Brían's plan for you"; banner.append(s, document.createTextNode(c.summary)); }
+    } else if (banner) {
+      banner.hidden = false;
+      banner.innerHTML = 'Not sure this is the right first step? <a href="index.html#welcome">Tell Brían what you need</a>. It takes about a minute.';
+    }
+  } catch { /* storage unavailable */ }
+
   checkoutForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     let valid = true;

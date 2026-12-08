@@ -77,7 +77,7 @@ $sumSince = function (int $days) use ($paid) {
 $ev = event_totals(14);
 $evSum = fn (string $e) => array_sum($ev[$e] ?? []);
 $funnel = [
-    'Home page visits' => $evSum('view_home'), 'Malta page visits' => $evSum('view_malta'), 'Audit button clicks' => $evSum('click_audit'),
+    'Home page visits' => $evSum('view_home'), 'Malta page visits' => $evSum('view_malta'), 'Consultations finished' => $evSum('consult_done'), 'Audit button clicks' => $evSum('click_audit'),
     'Booking page views' => $evSum('view_booking'), 'Checkouts started' => $evSum('checkout_created'), 'Paid audits' => $evSum('paid'), 'Enquiries' => $evSum('lead_created'),
 ];
 $picks = [];
