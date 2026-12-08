@@ -1,0 +1,76 @@
+---
+{
+  "title": "Complete Performance Malta | Private Car Care Membership",
+  "description": "Private car care in Malta. Mechanical, tyres, remapping and detailing. One membership for all your cars.",
+  "path": "/",
+  "bodyClass": "home",
+  "schema": true
+}
+---
+    <section class="hero">
+      <div class="container">
+        <p class="kicker">Private car care · Malta</p>
+        <h1>Your cars, handled.</h1>
+        <p class="hero-lead">Mechanical, tyres, remapping, detailing. One membership.</p>
+        <div class="hero-cta">
+          <a href="#memberships" class="btn btn-gold btn-lg">Membership</a>
+          <a href="#services" class="btn btn-line btn-lg">Single visit</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="memberships" class="section">
+      <div class="container">
+        <div class="invite-banner" data-invite-banner hidden>
+          <p class="kicker">By invitation</p>
+          <p>A member invited you. Your first month is half price.</p>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <p class="kicker">Membership</p>
+            <h2>Tailored to your garage</h2>
+          </div>
+          <div class="controls">
+            <div class="segmented" role="radiogroup" aria-label="Cars" data-cars>
+              <span class="seg-label">Cars</span>
+              <button type="button" role="radio" aria-checked="true" data-value="1">1</button>
+              <button type="button" role="radio" aria-checked="false" data-value="2">2</button>
+              <button type="button" role="radio" aria-checked="false" data-value="3">3</button>
+              <button type="button" role="radio" aria-checked="false" data-value="4">4</button>
+            </div>
+            <div class="segmented" role="radiogroup" aria-label="Billing" data-billing>
+              <button type="button" role="radio" aria-checked="true" data-value="month">Monthly</button>
+              <button type="button" role="radio" aria-checked="false" data-value="year">Annual · 2 months free</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="plans">
+{{planCards}}
+        </div>
+
+        <ul class="fine">
+          <li>Included services reset monthly, per car.</li>
+          <li>Extra cars at {{extraCarOff}} off.</li>
+          <li>Cancel any time.</li>
+          <li>Invite a friend: half their first month, {{rewardText}} for you.</li>
+          <li>More than {{maxCars}} cars: <a href="tel:{{biz.phoneIntl}}">call us</a>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="services" class="section section-alt">
+      <div class="container">
+        <p class="kicker">Single visits</p>
+        <h2>À la carte</h2>
+        <ul class="price-list">
+{{serviceRows}}
+        </ul>
+        <p class="note">Deposits come off the final bill.</p>
+        <noscript><p class="note">Booking needs JavaScript. Call <a href="tel:{{biz.phoneIntl}}">{{biz.phoneDisplay}}</a>.</p></noscript>
+      </div>
+    </section>
+
+    <script type="application/json" id="pricing">{{pricingJson}}</script>
+{{bookDialog}}

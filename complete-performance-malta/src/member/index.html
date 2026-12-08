@@ -1,0 +1,42 @@
+---
+{ "title": "Membership | Complete Performance Malta", "description": "Manage your Complete Performance membership.", "path": "/member/", "robots": "noindex", "bodyClass": "page-member" }
+---
+    <section class="section member">
+      <div class="container narrow">
+        <div class="member-welcome" data-welcome hidden>
+          <p class="kicker">Welcome</p>
+          <p>You're in. Bookmark this page; the link is in your inbox.</p>
+        </div>
+
+        <div data-loading><p class="muted">Loading…</p></div>
+        <div data-error hidden><h1>Membership</h1><p data-error-text></p><p>Call <a href="tel:{{biz.phoneIntl}}">{{biz.phoneDisplay}}</a> if you need help.</p></div>
+
+        <div data-member hidden>
+          <p class="kicker" data-status></p>
+          <h1 data-plan></h1>
+          <p class="muted" data-meta></p>
+
+          <h2 class="member-h">This month</h2>
+          <ul class="credits" data-credits></ul>
+
+          <h2 class="member-h">Upcoming</h2>
+          <ul class="member-bookings" data-bookings></ul>
+
+          <div class="member-invite" data-invite hidden>
+            <h2 class="member-h">Invite a friend</h2>
+            <p class="muted">Half their first month. {{rewardTextCap}} for you.</p>
+            <div class="invite-row">
+              <input type="text" readonly data-invite-url aria-label="Your invite link">
+              <button type="button" class="btn btn-gold btn-sm" data-copy>Share</button>
+            </div>
+            <p class="muted" data-referrals></p>
+          </div>
+
+          <div class="member-cancel" data-cancel-wrap>
+            <button type="button" class="link-button" data-cancel>Cancel membership</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+{{bookDialog}}

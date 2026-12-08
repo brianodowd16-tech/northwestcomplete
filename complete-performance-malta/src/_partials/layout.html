@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-MT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{page.title}}</title>
+  <meta name="description" content="{{page.description}}">
+  <meta name="robots" content="{{page.robots}}">
+  <link rel="canonical" href="{{biz.siteUrl}}{{page.path}}">
+  <meta name="theme-color" content="#0c0c0c">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_MT">
+  <meta property="og:site_name" content="{{biz.name}}">
+  <meta property="og:title" content="{{page.title}}">
+  <meta property="og:description" content="{{page.description}}">
+  <meta property="og:url" content="{{biz.siteUrl}}{{page.path}}">
+  <meta property="og:image" content="{{biz.siteUrl}}/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="/assets/fonts/cormorant-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <script src="/assets/main.js" defer></script>
+{{page.head}}
+</head>
+<body class="{{page.bodyClass}}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="wordmark" aria-label="{{biz.name}} home">Complete Performance<span>Malta</span></a>
+      <nav class="header-actions" aria-label="Main">
+        <a href="/#memberships" class="nav-link">Memberships</a>
+        <a href="/#services" class="nav-link">Services</a>
+        <a href="tel:{{biz.phoneIntl}}" class="nav-link nav-phone">{{biz.phoneDisplay}}</a>
+        <a href="/#services" class="btn btn-gold btn-sm">Book</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+{{content}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <p class="wordmark">Complete Performance<span>Malta</span></p>
+        <p>{{biz.addressLine}}<br>{{biz.hoursText}}</p>
+      </div>
+      <p class="footer-links">
+        <a href="tel:{{biz.phoneIntl}}">{{biz.phoneDisplay}}</a>
+        <a href="mailto:{{biz.email}}">{{biz.email}}</a>
+        <a href="{{biz.directionsUrl}}" target="_blank" rel="noopener">Directions</a>
+      </p>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; {{year}} {{biz.legalName}} · Card payments by myPOS</p>
+      <p><a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a></p>
+    </div>
+  </footer>
+</body>
+</html>

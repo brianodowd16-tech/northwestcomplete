@@ -1,0 +1,30 @@
+name: Complete Performance Malta site
+
+on:
+  push:
+    paths: ['complete-performance-malta/**', '.github/workflows/complete-performance-malta.yml']
+  pull_request:
+    paths: ['complete-performance-malta/**']
+  schedule:
+    - cron: '23 7 * * 1'   # Mondays: confirm myPOS still accepts the site's payments
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: complete-performance-malta
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: complete-performance-malta/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: myPOS sandbox accepts signed payments
+        run: npm run check:sandbox

@@ -1,0 +1,13 @@
+    <dialog id="book-dialog" class="book-dialog" aria-labelledby="book-title">
+      <button type="button" class="dialog-close" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <h2 id="book-title" data-name></h2>
+      <p class="book-price" data-price></p>
+      <h3 class="book-sub">Drop-off day</h3>
+      <p class="book-hint">Bring the car at {{dropOff}}.</p>
+      <div class="days" data-days role="radiogroup" aria-labelledby="book-title"></div>
+      <p class="book-status" data-status role="status" aria-live="polite"></p>
+      <button type="button" class="btn btn-gold btn-block btn-lg" data-pay disabled>Choose a day</button>
+      <p class="secure-note" data-secure>You enter your name, email and card on the secure myPOS page. <a href="/terms/">Terms</a></p>
+    </dialog>
