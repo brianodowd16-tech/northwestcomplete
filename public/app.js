@@ -1,4 +1,4 @@
-import { euro, countdown, startSnow, observeReveals } from './shared.js';
+import { euro, countdown, observeReveals } from './shared.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -18,7 +18,6 @@ const state = { draw: null, bundleId: null, qty: 1, gaugeReady: false };
 init();
 
 async function init() {
-  startSnow($('#snow'));
   observeReveals();
   buildGaugeTicks();
 
@@ -41,20 +40,15 @@ async function init() {
   bindText(d);
   renderPrizes(d.prizes);
   renderFills(d.bundles);
-  renderBundles(d.bundles);
+  selectBundle(state.bundleId);
   startGauge();
   countdown($('[data-countdown]'), d.salesCloseDate, () => closeSales());
   if (!d.salesOpen) closeSales();
   if (d.demoMode) toast('Demo mode: payments are simulated');
 
-  $$('[data-step]').forEach((b) => b.addEventListener('click', () => setQty(state.qty + Number(b.dataset.step))));
-  $('#checkoutBtn').addEventListener('click', checkout);
-  $('#gaugeCta').addEventListener('click', checkout);
+  // Every pay button does the same thing with the fill chosen on the gauge.
+  $$('#gaugeCta, #closerCta, #buybarBtn').forEach((b) => b.addEventListener('click', checkout));
   if (ORDER_FORM) setupOrderForm();
-  $('#buybarBtn').addEventListener('click', () => {
-    if ($('#tickets').getBoundingClientRect().top > innerHeight * .5) $('#tickets').scrollIntoView();
-    else checkout();
-  });
   setupBuybar();
 }
 
@@ -63,7 +57,7 @@ function bindText(d) {
   const values = {
     ...d,
     fromPrice: euro(Math.min(...d.bundles.map((b) => b.price)), { trim: true }),
-    drawDateShort: drawDate.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Dublin' }),
+    drawDayMonth: drawDate.toLocaleDateString('en-IE', { day: 'numeric', month: 'long', timeZone: 'Europe/Dublin' }),
     drawDateLong: `${drawDate.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Dublin' })} at ${drawDate.toLocaleTimeString('en-GB', { hour: 'numeric', hour12: true, timeZone: 'Europe/Dublin' }).replace(/\s/g, '')}`,
   };
   $$('[data-bind]').forEach((el) => { if (values[el.dataset.bind] != null) el.textContent = values[el.dataset.bind]; });
@@ -73,14 +67,11 @@ function bindText(d) {
   });
 }
 
-const KIND_LABEL = { holiday: 'Holiday', fuel: 'Fuel', home: 'Home', event: 'Event' };
-
 function renderPrizes(prizes) {
   const top = prizes.slice(0, 3);
   const rest = prizes.slice(3);
   $('#prizeList').innerHTML = top.map((p, i) => `
-    <article class="prize prize--${esc(p.kind)} reveal" style="transition-delay:${i * 90}ms">
-      <span class="prize__badge">${esc(KIND_LABEL[p.kind] ?? 'Prize')}</span>
+    <article class="prize reveal" style="transition-delay:${i * 90}ms">
       <div>
         <div class="prize__place">${esc(p.place)}</div>
         <h3 class="prize__title">${esc(p.title)}</h3>
@@ -100,48 +91,9 @@ function renderPrizes(prizes) {
         ${p.detail ? `<span>${esc(p.detail)}</span>` : ''}
         <small>${p.sponsor ? `Sponsored by ${esc(p.sponsor)}` : 'Provided by the venue'}</small>
       </span>
-      <span class="board__meta">
-        ${p.value ? `<span class="board__value">${esc(p.value)}</span>` : ''}
-        <span class="board__kind board__kind--${esc(p.kind)}">${esc(KIND_LABEL[p.kind] ?? '')}</span>
-      </span>
+      ${p.value ? `<span class="board__value">${esc(p.value)}</span>` : '<span></span>'}
     </li>`).join('');
   observeReveals();
-}
-
-function renderBundles(bundles) {
-  const wrap = $('#bundles');
-  const card = (b) => `
-    <button type="button" class="bundle ${b.featured ? 'bundle--featured' : ''} ${b.group === 'big' ? 'bundle--big' : ''}" role="radio" data-id="${b.id}" aria-checked="false">
-      <span class="bundle__check" aria-hidden="true">✓</span>
-      <span class="bundle__top">
-        <span class="bundle__name">${esc(b.label)}</span>
-        ${b.tag ? `<span class="bundle__tag">${esc(b.tag)}</span>` : ''}
-      </span>
-      <span class="bundle__tickets"><strong>${b.lines}</strong><span>line${b.lines > 1 ? 's' : ''}</span></span>
-      <span class="bundle__bottom">
-        <span class="bundle__price">${euro(b.price, { trim: true })}</span>
-        <span class="bundle__per">${euro(b.price / b.lines)} each</span>
-      </span>
-    </button>`;
-  const big = bundles.filter((b) => b.group === 'big');
-  wrap.innerHTML = bundles.filter((b) => b.group !== 'big').map(card).join('')
-    + (big.length ? `<div class="bundles__big"><p class="bundles__bighead">Go big for the club</p>${big.map(card).join('')}</div>` : '');
-
-  wrap.addEventListener('click', (e) => {
-    const btn = e.target.closest('.bundle');
-    if (btn) selectBundle(btn.dataset.id);
-  });
-  // Arrow-key navigation, as expected for a radiogroup
-  wrap.addEventListener('keydown', (e) => {
-    const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!dir) return;
-    e.preventDefault();
-    const i = bundles.findIndex((b) => b.id === state.bundleId);
-    const next = bundles[(i + dir + bundles.length) % bundles.length];
-    selectBundle(next.id);
-    $(`.bundle[data-id="${next.id}"]`).focus();
-  });
-  selectBundle(state.bundleId);
 }
 
 // The quick-fill buttons under the hero gauge: the same bundles, one tap each.
@@ -169,22 +121,11 @@ function renderFills(bundles) {
 
 function selectBundle(id) {
   state.bundleId = id;
-  $$('.bundle, .fill').forEach((el) => {
+  $$('.fill').forEach((el) => {
     const on = el.dataset.id === id;
     el.setAttribute('aria-checked', on);
     el.tabIndex = on ? 0 : -1;
   });
-  setQty(1);
-}
-
-function setQty(n) {
-  const { maxBundlesPerOrder, maxOrderTotal } = state.draw;
-  const price = currentBundle().price;
-  const max = Math.max(1, Math.min(maxBundlesPerOrder, maxOrderTotal ? Math.floor(maxOrderTotal / price) : Infinity));
-  state.qty = Math.max(1, Math.min(max, n));
-  $('#qty').textContent = state.qty;
-  $('[data-step="1"]').disabled = state.qty >= max;
-  $('[data-step="-1"]').disabled = state.qty <= 1;
   updateTotals();
 }
 
@@ -196,18 +137,15 @@ function updateTotals() {
   const b = currentBundle();
   const total = b.price * state.qty;
   const lines = b.lines * state.qty;
-  rollNumber($('#totalEuro'), total / 100, 2);
-  rollNumber($('#totalTickets'), lines, 0);
-  rollNumber($('#perTicket'), total / lines / 100, 2);
-  $('#checkoutLabel').textContent = `${CTA} ${euro(total)}`;
-  $('#gaugeCtaLabel').textContent = `${CTA} ${euro(total)}`;
+  $('#gaugeCtaLabel').textContent = `${CTA} ${euro(total, { trim: true })}`;
+  $('#closerLabel').textContent = `${CTA} ${euro(total, { trim: true })}`;
   $('#buybarLabel').textContent = b.label;
   $('#buybarMeta').textContent = `${lines} line${lines > 1 ? 's' : ''}`;
-  $('#buybarTotal').textContent = euro(total);
+  $('#buybarTotal').textContent = euro(total, { trim: true });
   setTank(lines);
 }
 
-// Pump-style rolling numbers
+// Rolling numbers on the gauge display
 function rollNumber(el, to, decimals) {
   cancelAnimationFrame(el._raf);
   const from = Number.parseFloat(el.textContent) || 0;
@@ -268,8 +206,7 @@ async function checkout() {
   if (ORDER_FORM) return openOrderForm();
   const err = $('#checkoutError');
   err.hidden = true;
-  $$('#checkoutBtn, #buybarBtn, #gaugeCta').forEach((b) => { b.disabled = true; });
-  $('#checkoutLabel').textContent = 'Opening secure checkout…';
+  $$('#gaugeCta, #closerCta, #buybarBtn').forEach((b) => { b.disabled = true; });
   $('#gaugeCtaLabel').textContent = 'Opening secure checkout…';
   try {
     const res = await fetch(SITE.checkoutUrl, {
@@ -283,7 +220,7 @@ async function checkout() {
   } catch (e) {
     err.textContent = e.message || 'Something went wrong. Please try again.';
     err.hidden = false;
-    $$('#checkoutBtn, #buybarBtn, #gaugeCta').forEach((b) => { b.disabled = false; });
+    $$('#gaugeCta, #closerCta, #buybarBtn').forEach((b) => { b.disabled = false; });
     updateTotals();
     toast(err.textContent);
   }
@@ -295,7 +232,7 @@ function openOrderForm() {
   const lines = b.lines * state.qty;
   const total = euro(b.price * state.qty);
   $('#orderTitle').textContent = `${lines} line${lines > 1 ? 's' : ''} · ${total}`;
-  $('#orderSubmit').textContent = `Place order · ${total}`;
+  $('#orderSubmit').textContent = SITE.mode === 'card' ? `Continue to payment · ${total}` : `Place order · ${total}`;
   $('#orderError').hidden = true;
   // Start each order on the details step (a closed card step leaves an unpaid order the club can follow up).
   $('#orderForm').hidden = false;
@@ -409,25 +346,23 @@ async function confirmPayment(order) {
 }
 
 function closeSales() {
-  $$('#checkoutBtn, #buybarBtn, #gaugeCta').forEach((b) => { b.disabled = true; });
-  $('#checkoutLabel').textContent = 'Entries closed';
+  $$('#gaugeCta, #closerCta, #buybarBtn').forEach((b) => { b.disabled = true; });
   $('#gaugeCtaLabel').textContent = 'Entries closed';
+  $('#closerLabel').textContent = 'Entries closed';
   $('#buybarTotal').textContent = 'closed';
   $('[data-countdown]').textContent = 'now closed';
 }
 
 function setupBuybar() {
   const bar = $('#buybar');
-  const hero = $('.hero__cta');
-  const pump = $('.pump__display');
-  let pastHero = false, pumpVisible = false;
+  const visible = { gauge: true, closer: false };
   const sync = () => {
-    const show = pastHero && !pumpVisible;
+    const show = !visible.gauge && !visible.closer;
     bar.classList.toggle('is-visible', show);
     bar.setAttribute('aria-hidden', String(!show));
   };
-  new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting && e.boundingClientRect.top < 0; sync(); }).observe(hero);
-  new IntersectionObserver(([e]) => { pumpVisible = e.isIntersecting; sync(); }, { threshold: .2 }).observe(pump);
+  new IntersectionObserver(([e]) => { visible.gauge = e.isIntersecting; sync(); }).observe($('#gaugeCta'));
+  new IntersectionObserver(([e]) => { visible.closer = e.isIntersecting; sync(); }).observe($('#closerCta'));
 }
 
 function toast(msg) {
