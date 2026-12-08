@@ -609,3 +609,10 @@ a.tile:hover { border-color: var(--ink); }
 @media (max-width: 960px) { .hero--consult h1 { max-width: none; } }
 .consult__foot { flex-wrap: wrap; }
 .consult__note { flex-basis: 100%; margin: 0; font-size: 0.74rem; color: var(--muted); }
+@media (max-width: 960px) {
+  .hero--consult { padding-block: 28px 40px; }
+  .hero--consult .consult { gap: 20px; }
+  .hero--consult .consult__intro ul, .hero--consult .hero__proof { display: none; }
+  .hero--consult h1 { font-size: clamp(2rem, 8vw, 2.6rem); margin-bottom: 10px; }
+  .hero--consult .lead { font-size: 1rem; margin: 0; }
+}
