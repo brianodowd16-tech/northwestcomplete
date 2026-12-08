@@ -16,44 +16,18 @@ $('#yr').textContent = new Date().getFullYear();
 $('#wa').href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Hi Brían, I would like to talk about a wedding in Malta.')}`;
 addEventListener('scroll', () => $('#nav').classList.toggle('solid', scrollY > 40), { passive: true });
 
-// chart grid
-$('#grid').innerHTML = [...Array(11)].map((_, i) => `<line x1="${i * 100}" y1="0" x2="${i * 100}" y2="620"/>`).join('') + [...Array(7)].map((_, i) => `<line x1="0" y1="${i * 100}" x2="1000" y2="${i * 100}"/>`).join('');
-
 // currency
 $('#cur').innerHTML = CURRENCIES.map((c) => `<option ${c === S.cur ? 'selected' : ''}>${c}</option>`).join('');
 $('#cur').onchange = (e) => { S.cur = e.target.value; drawPkgs(); render(); };
 
-// manifest
-const PIN = [[782, 414], [250, 182], [640, 292], [442, 272], [700, 470], [520, 300], [170, 212], [930, 330], [650, 400]];
-const MAN = [
-  ['Superyachts', 'A 60 m yacht and crew for all three days, with tenders and water toys. Larger packages add a second yacht.', 'Grand Harbour, Valletta'],
-  ['Helicopters', 'Valletta to Gozo in twelve minutes, over the cliffs and the Citadel.', 'Gozo'],
-  ['Seaplanes', 'Guests land on the water and step out onto the jetty.', 'Valletta waterfront'],
-  ['Skydiving', 'Tandem jumps over the Blue Lagoon with certified instructors, filmed for you.', 'Blue Lagoon, Comino'],
-  ['Golf', 'Private tee times with a professional, caddies and lunch afterwards.', 'Central Malta'],
-  ['Wakeboarding', 'Instructors, tow boats, jet skis and eFoils in the calm northern bays.', 'Mellieħa Bay'],
-  ['Diving', 'Wrecks and caves in clear water, with a beginner session for first-timers.', 'Dwejra, Gozo'],
-  ['Tuna fishing', 'A morning offshore after bluefin tuna, with the catch cooked for dinner.', 'Off the south-east coast'],
-  ['Spa', 'A five-star hotel spa booked out for your group.', 'St Julian’s'],
-];
-$('#manifest').innerHTML = MAN.map(([h, p, ll], i) => `<div class="mrow" data-i="${i}" tabindex="0"><div><h3>${h}</h3><p>${p}</p></div><span class="ll">${ll}</span></div>`).join('');
-$('#loc').innerHTML = `<g transform="translate(40,40) scale(.92)">${[...document.querySelectorAll('.chart .isl')].map((n) => n.outerHTML).join('')}${PIN.map(([x, y]) => `<circle class="dot" cx="${x}" cy="${y}" r="5"/>`).join('')}<g class="lp" id="lp"><circle class="h" r="12"/><circle r="8"/></g></g>`;
-function locate(i) {
-  $('#lp').style.transform = `translate(${PIN[i][0]}px,${PIN[i][1]}px)`;
-  $('#loccap').innerHTML = `<span>${MAN[i][0]}</span><span>${MAN[i][2]}</span>`;
-  document.querySelectorAll('.mrow').forEach((r) => r.classList.toggle('on', +r.dataset.i === i));
-}
-locate(0);
-document.querySelectorAll('.mrow').forEach((r) => { r.onmouseenter = r.onfocus = () => locate(+r.dataset.i); });
-const mio = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && locate(+e.target.dataset.i)), { rootMargin: '-45% 0px -45% 0px' });
-document.querySelectorAll('.mrow').forEach((r) => mio.observe(r));
+$('#incl').innerHTML = CONFIG.included.map((x) => `<li>${x}</li>`).join('');
 const wio = new IntersectionObserver(([e]) => $('#wa').classList.toggle('hide', e.isIntersecting), { threshold: 0.15 });
 wio.observe($('#book'));
 
 function drawPkgs() {
   $('#pkgs').innerHTML = CONFIG.packages.map((p) => `<div class="dos ${p.featured ? 'featured' : ''}">
-  <h3>${p.name}</h3><p class="tag">${p.tag}${p.featured ? ' · most booked' : ''}</p><div class="price">from ${fmtShort(p.base * Math.min(...CONFIG.season), S.cur)}</div><p class="from">Three days, all-inclusive, ${p.guestsIncluded} guests. Additional guests ${fmt(p.perGuest, S.cur)} each.</p>
-  <ul>${p.includes.map((x) => `<li>${x}</li>`).join('')}</ul><button class="btn ${p.featured ? 'light' : ''}" data-pick="${p.id}">Choose ${p.name}</button></div>`).join('');
+  <h3>${p.name}</h3><p class="g">${p.guestsIncluded} guests included, up to ${p.maxGuests}</p><div class="price">from ${fmtShort(p.base * Math.min(...CONFIG.season), S.cur)}</div>
+  <ul>${p.includes.map((x) => `<li>${x}</li>`).join('')}</ul><button class="btn ${p.featured ? 'light' : 'ghost'}" data-pick="${p.id}">Choose ${p.name}</button></div>`).join('');
   document.querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => { pickPkg(b.dataset.pick); S.step = S.date ? 2 : 0; render(); $('#book').scrollIntoView(); });
 }
 drawPkgs();

@@ -11,13 +11,11 @@ export const CONFIG = {
   wireAbove: 100000, // amounts above this are steered to wire transfer
   whatsapp: '35699000000',
   fx: { EUR: 1, USD: 1.08, GBP: 0.85, AUD: 1.65 }, // indicative display rates; invoiced in EUR
+  included: ['Exclusive-use palazzo hotel, 3 nights', 'Superyacht and crew, all 3 days', 'Helicopter and seaplane transfers', 'Skydiving, golf, diving, wakeboarding, fishing', 'Spa', 'Food, drink, music, flowers, photo and film', 'Legal ceremony paperwork', 'Brían and the team on site throughout'],
   packages: [
-    { id: 'comino', name: 'Comino', tag: 'For up to 90 guests', guestsIncluded: 60, maxGuests: 90, base: 950000, perGuest: 6500,
-      includes: ['Three nights in an exclusive-use palazzo hotel', 'A 60 m superyacht and crew for all three days', 'Helicopter and seaplane transfers', 'Skydiving, golf, diving, wakeboarding and fishing for every guest who wants them', 'Spa for the wedding party', 'All food, drink, flowers, music, photography and film', 'Ceremony paperwork and legal registration', 'Brían and the on-site team, start to finish'] },
-    { id: 'gozo', name: 'Gozo', tag: 'For up to 200 guests', guestsIncluded: 120, maxGuests: 200, base: 2600000, perGuest: 9000, featured: true,
-      includes: ['Everything in Comino', 'Two superyachts with tenders and water toys', 'A fortress or palazzo venue for the wedding day', 'Spa access for every guest', 'Fireworks over the Grand Harbour', 'A headline band for the wedding night'] },
-    { id: 'malta', name: 'Malta', tag: 'For up to 400 guests', guestsIncluded: 200, maxGuests: 400, base: 6400000, perGuest: 12000,
-      includes: ['Everything in Gozo', 'Hotel buy-out for all guests', 'Private jet handling for you and your guests', 'An international headline artist', 'A personal concierge and gifts for every guest', 'A 24-hour operations team'] },
+    { id: 'comino', name: 'Comino', guestsIncluded: 60, maxGuests: 90, base: 950000, perGuest: 6500, includes: ['One 60 m superyacht', 'Palazzo venue'] },
+    { id: 'gozo', name: 'Gozo', guestsIncluded: 120, maxGuests: 200, base: 2600000, perGuest: 9000, featured: true, includes: ['Two superyachts', 'Fortress venue, fireworks, headline band'] },
+    { id: 'malta', name: 'Malta', guestsIncluded: 200, maxGuests: 400, base: 6400000, perGuest: 12000, includes: ['Hotel buy-out, private jet handling', 'International headline artist'] },
   ],
   addons: [],
   // month index 0-11 -> multiplier
