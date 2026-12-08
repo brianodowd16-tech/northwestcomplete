@@ -12,9 +12,10 @@ export const metadata: Metadata = {
 const COPY = {
   mt: {
     title: "About Northwest Yachting",
-    intro: `Yacht maintenance, detailing and brokerage in Malta and Gozo, led by ${site.contactName}.`,
+    intro: `All-inclusive yacht care in Malta and Gozo, led by ${site.contactName}, with 20 years in the marine trade.`,
     body: [
-      "We look after motor yachts in Malta and Gozo: engineering, paint and gelcoat, fabrication, energy systems and detailing. One team plans and carries out the work, so owners deal with one point of contact.",
+      `${site.contactName} has worked in the marine trade for 20 years, across engineering, paint and gelcoat, fabrication, electrical and energy systems, detailing and brokerage. That range is what makes an all-inclusive package possible: one person who understands every part of the yacht plans the year's work.`,
+      "Owners choose an annual package, and we take care of engineering, antifouling, paintwork and detailing at their berth in Malta or Gozo.",
       "We work by appointment, around your schedule and your guests, and keep a record of each yacht's systems and service history.",
       "We work in partnership with Mecca Marine and Granfort Yachts.",
     ],

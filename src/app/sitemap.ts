@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
 import { boats } from "@/data/boats";
 import { products } from "@/data/products";
-import { services } from "@/data/services";
 import { MARKET_IDS, MARKETS } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -16,7 +15,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       "/contact",
       "/terms",
       "/privacy",
-      ...services.map((s) => `/services/${s.slug}`),
       ...boats.filter((b) => b.market === id).map((b) => `/boats/${b.slug}`),
       ...(m.shop ? ["/shop", ...products.map((p) => `/shop/${p.slug}`)] : []),
     ];

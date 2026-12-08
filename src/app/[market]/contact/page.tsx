@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/PageHeader";
-import { serviceCopy } from "@/data/content";
-import { services } from "@/data/services";
+import { packages } from "@/data/packages";
 import { site, getMarket } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -56,7 +55,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             type={isQuote ? "quote" : "general"}
             submitLabel={isQuote ? "Request quote" : "Send message"}
             fields={[
-              { name: "service", label: "Service", type: "select", options: [...services.map((s) => serviceCopy(m.id, s).name), ...(m.shop ? ["Shop order"] : []), "Other"] },
+              { name: "service", label: "Service", type: "select", options: [...packages.map((p) => `${p.name} package`), "Additional work", "Brokerage", "Other"] },
               { name: "boat", label: "Boat make, model & length" },
               { name: "location", label: "Where is the boat kept?", full: true },
             ]}

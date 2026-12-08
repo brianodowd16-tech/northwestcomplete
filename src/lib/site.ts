@@ -44,7 +44,7 @@ export const MARKETS: Record<MarketId, Market> = {
     name: "Northwest Yachting",
     domain: "northwestboatmaintenance.com",
     url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://northwestboatmaintenance.com",
-    tagline: "Yacht maintenance, detailing and brokerage in Malta",
+    tagline: "All-inclusive yacht care packages in Malta",
     region: "Malta & Gozo",
     areas: ["Grand Harbour", "Valletta", "Birgu", "Msida", "Portomaso", "Manoel Island", "Mġarr, Gozo"],
     countries: ["Malta"],

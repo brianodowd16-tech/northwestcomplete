@@ -10,9 +10,8 @@ import { Icon } from "./Icon";
 
 const NAV = {
   mt: [
-    { href: "/services", label: "Services" },
-    { href: "/shop", label: "Shop" },
-    { href: "/boats", label: "Yachts for Sale" },
+    { href: "/services", label: "Packages" },
+    { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
   ],
 };
@@ -34,7 +33,7 @@ export function Wordmark({ market, compact = false, light = false }: { market: M
 
 export function Header({ market }: { market: Market }) {
   const nav = NAV[market.id];
-  const cta = "Book now";
+  const cta = "View packages";
   const pathname = usePathname();
   const { count, ready } = useCart();
   const [open, setOpen] = useState(false);

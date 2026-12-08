@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { partners, serviceCopy } from "@/data/content";
-import { services } from "@/data/services";
+import { partners } from "@/data/content";
+import { packages } from "@/data/packages";
 import { site, type Market } from "@/lib/site";
 import { Wordmark } from "./Header";
 import { Icon } from "./Icon";
@@ -11,7 +11,6 @@ const EXPLORE = {
     { href: "/shop", label: "Northwest Detailing" },
     { href: "/boats", label: "Yachts for Sale" },
     { href: "/boats/sell", label: "Sell Your Yacht" },
-    { href: "/contact?type=quote", label: "Private Consultation" },
     { href: "/about", label: "About Us" },
   ],
 };
@@ -97,7 +96,7 @@ export function Footer({ market }: { market: Market }) {
                 <Wordmark market={market} light />
               </div>
             )}
-            <p className="mt-6 max-w-sm leading-relaxed">{market.tagline}.</p>
+            <p className="mt-6 max-w-sm leading-relaxed">{market.tagline}. Led by {site.contactName}, with 20 years in the marine trade.</p>
             <ul className="mt-5 flex flex-wrap gap-2" aria-label="Areas we cover">
               {market.areas.map((a) => (
                 <li key={a} className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70">
@@ -108,12 +107,12 @@ export function Footer({ market }: { market: Market }) {
           </div>
 
           <div>
-            <h3 className="font-display text-lg font-bold text-white">Services</h3>
+            <h3 className="font-display text-lg font-bold text-white">Packages</h3>
             <ul className="mt-4 space-y-2.5">
-              {services.map((s) => (
-                <li key={s.slug}>
-                  <Link href={`/services/${s.slug}`} className="transition hover:text-sea-300">
-                    {serviceCopy(market.id, s).name}
+              {packages.map((p) => (
+                <li key={p.id}>
+                  <Link href="/services" className="transition hover:text-sea-300">
+                    {p.name}
                   </Link>
                 </li>
               ))}

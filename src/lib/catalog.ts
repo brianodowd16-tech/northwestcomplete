@@ -1,4 +1,5 @@
 import { boats } from "@/data/boats";
+import { packages } from "@/data/packages";
 import { products } from "@/data/products";
 import { services } from "@/data/services";
 
@@ -28,6 +29,22 @@ export function boatDepositId(slug: string) {
  * re-resolves items here so prices can never be set by the browser.
  */
 export function getCatalogItem(id: string): CatalogItem | undefined {
+  const pkg = packages.find((p) => p.id === id);
+  if (pkg) {
+    return {
+      id: pkg.id,
+      name: `${pkg.name} package (annual)`,
+      description: pkg.summary,
+      price: pkg.pricePerFoot,
+      kind: "service",
+      unit: "per-foot",
+      shippable: false,
+      available: true,
+      minQty: 20,
+      maxQty: 150,
+      href: "/services",
+    };
+  }
   const product = products.find((p) => p.id === id);
   if (product) {
     return {
