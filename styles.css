@@ -574,3 +574,13 @@ img.team__avatar { background: var(--surface-2); object-position: center 20%; }
 .consult__redo:hover { color: var(--accent); }
 .checkout-plan { margin-bottom: 18px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); font-size: 0.95rem; }
 .checkout-plan strong { display: block; margin-bottom: 4px; }
+
+.msg { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; animation: msgIn .35s both; }
+.msg p { margin: 0; padding: 10px 14px; border-radius: 4px 16px 16px 16px; background: var(--surface-2, rgba(255,255,255,.06)); border: 1px solid var(--line); line-height: 1.55; max-width: 52ch; }
+.msg img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; margin-top: 2px; }
+.msg--you { justify-content: flex-end; margin-left: auto; padding: 9px 14px; width: fit-content; max-width: 90%; border-radius: 16px 4px 16px 16px; background: rgba(94, 234, 212, 0.14); border: 1px solid rgba(94, 234, 212, 0.35); }
+.consult__note { margin-top: 18px; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--surface); }
+.consult__note p { margin: 0 0 12px; line-height: 1.6; }
+.consult__sig { font: italic 600 1.15rem/1 var(--font-display); margin-bottom: 4px; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .msg { animation: none; } }

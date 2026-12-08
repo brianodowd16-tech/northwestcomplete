@@ -56,7 +56,7 @@
     // Typewriter on the answer; the full text stays available to screen readers via textContent updates.
     const p = $(".answer__say", answer);
     type(p, p.dataset.say);
-    say.textContent = "Great choice. Here's how I'd help.";
+    say.textContent = "Thank you for telling me. Here is how I would think about it.";
     remember(key, selectedLabel);
     if (window.nwcConsult) window.nwcConsult.start(key, selectedLabel);
     if (focus) {
@@ -93,7 +93,7 @@
     if (!text) { $("#ask-input").focus(); return; }
     const hit = RULES.find(([, re]) => re.test(text));
     select(hit ? hit[0] : "legacy");
-    if (!hit) say.textContent = "I'd need to look at it properly. Here's where I'd start.";
+    say.textContent = hit ? "I hear you. Here is how I would approach it." : "I would need to look at it properly before saying more. Here is where I would begin.";
     try { sessionStorage.setItem("nwc_said", text.slice(0, 300)); } catch { /* storage unavailable */ }
   });
   $$(".problem").forEach((b) => b.addEventListener("click", () => select(b.dataset.key)));
