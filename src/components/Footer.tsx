@@ -1,187 +1,49 @@
-import Image from "next/image";
 import Link from "next/link";
-import { partners } from "@/data/content";
-import { packages } from "@/data/packages";
 import { site, type Market } from "@/lib/site";
 import { Wordmark } from "./Header";
 import { Icon } from "./Icon";
 
-const EXPLORE = {
-  mt: [
-    { href: "/shop", label: "Northwest Detailing" },
-    { href: "/boats", label: "Yachts for Sale" },
-    { href: "/boats/sell", label: "Sell Your Yacht" },
-    { href: "/about", label: "About Us" },
-  ],
-};
-
-const CTA = {
-  mt: {
-    eyebrow: "Contact",
-    title: "Arrange a visit",
-    accent: "to your berth.",
-    body: `Call or message ${site.contactName} to arrange an inspection, or email the details of your yacht and the work you need.`,
-  },
-};
-
-/** Email with a line-break opportunity before the @ so it never splits mid-word. */
-function EmailText() {
-  const [user, domain] = site.email.split("@");
-  return (
-    <>
-      {user}
-      <wbr />@{domain}
-    </>
-  );
-}
-
 export function Footer({ market }: { market: Market }) {
-  const cta = CTA[market.id];
   return (
-    <footer className="relative mt-16 overflow-hidden bg-navy-950 text-white/80">
-      {/* Wave edge rising out of the page background */}
-      <svg className="block h-12 w-full text-[rgb(var(--page-rgb))]" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true">
-        <path fill="currentColor" d="M0 0h1440v18c-120 16-240 24-360 16S840 6 720 6 480 26 360 32 120 30 0 22Z" />
-      </svg>
-      <div className="pointer-events-none absolute -right-40 top-24 h-96 w-96 rounded-full bg-sea-500/10 blur-3xl" aria-hidden="true" />
-      <div className="pointer-events-none absolute -left-32 bottom-0 h-80 w-80 rounded-full bg-navy-500/20 blur-3xl" aria-hidden="true" />
-
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        {/* Call to action */}
-        <section className="grid grid-cols-1 gap-8 border border-white/10 bg-gradient-to-br from-navy-800/80 to-sea-900/60 p-6 shadow-2xl sm:p-12 [&>*]:min-w-0 lg:grid-cols-[1.4fr_1fr] lg:items-center">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold uppercase tracking-widest text-sea-300">{cta.eyebrow}</p>
-            <h2 className="mt-3 font-display text-3xl font-extrabold leading-tight text-white sm:text-5xl">
-              {cta.title} <span className="text-sea-300">{cta.accent}</span>
-            </h2>
-            <p className="mt-4 max-w-xl text-lg text-white/75">{cta.body}</p>
+    <footer className="mt-auto bg-navy-950 text-white/75">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-[1fr_auto] md:items-start">
+        <div>
+          <div className="inline-block">
+            <Wordmark market={market} light />
           </div>
-          <div className="grid min-w-0 gap-3">
-            <a
-              href={site.whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-4 bg-sea-400 px-5 py-5 text-navy-950 shadow-lg transition hover:bg-sea-300 sm:px-6"
-            >
-              <Icon name="whatsapp" className="h-9 w-9 shrink-0" />
-              <span>
-                <span className="block text-sm font-semibold uppercase tracking-wide">WhatsApp {site.contactName}</span>
-                <span className="block font-display text-2xl font-extrabold">{site.phone}</span>
-              </span>
-            </a>
-            <a
-              href={`mailto:${site.email}`}
-              className="flex items-center gap-4 border border-white/20 bg-white/5 px-5 py-5 sm:px-6 text-white transition hover:bg-white/10"
-            >
-              <Icon name="mail" className="h-8 w-8 shrink-0 text-sea-300" />
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold uppercase tracking-wide text-white/60">Email</span>
-                <span className="block font-display text-base font-bold [overflow-wrap:anywhere] sm:text-lg">
-                  <EmailText />
-                </span>
-              </span>
-            </a>
-          </div>
-        </section>
-
-        {/* Directory */}
-        <div className="grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_0.8fr_1fr]">
-          <div>
-            {market.logo ? (
-              <div className="inline-block rounded-2xl bg-white p-4 shadow-lg">
-                <Image src={market.logo.src} alt={market.name} width={market.logo.width} height={market.logo.height} className="h-24 w-auto" />
-              </div>
-            ) : (
-              <div className="inline-block">
-                <Wordmark market={market} light />
-              </div>
-            )}
-            <p className="mt-6 max-w-sm leading-relaxed">{market.tagline}. Led by {site.contactName}, with 20 years in the marine trade.</p>
-            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Areas we cover">
-              {market.areas.map((a) => (
-                <li key={a} className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70">
-                  {a}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="font-display text-lg font-bold text-white">Packages</h3>
-            <ul className="mt-4 space-y-2.5">
-              {packages.map((p) => (
-                <li key={p.id}>
-                  <Link href="/services" className="transition hover:text-sea-300">
-                    {p.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="font-display text-lg font-bold text-white">Explore</h3>
-            <ul className="mt-4 space-y-2.5">
-              {EXPLORE[market.id].map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className="transition hover:text-sea-300">
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="font-display text-lg font-bold text-white">Contact</h3>
-            <ul className="mt-4 space-y-4">
-              <li className="flex gap-3">
-                <Icon name="whatsapp" className="h-5 w-5 shrink-0 text-sea-300" />
-                <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="hover:text-sea-300">
-                  {site.contactName} · {site.phone}
-                </a>
-              </li>
-              <li className="flex gap-3">
-                <Icon name="mail" className="h-5 w-5 shrink-0 text-sea-300" />
-                <a href={`mailto:${site.email}`} className="hover:text-sea-300">
-                  <EmailText />
-                </a>
-              </li>
-              <li className="flex gap-3">
-                <Icon name="pin" className="h-5 w-5 shrink-0 text-sea-300" />
-                {market.region}
-              </li>
-              <li className="flex gap-3">
-                <Icon name="clock" className="h-5 w-5 shrink-0 text-sea-300" />
-                <span>{market.luxury ? "By appointment" : <>Mon–Fri 8:00–18:00<br />Sat 9:00–13:00</>}</span>
-              </li>
-            </ul>
-          </div>
+          <p className="mt-6 max-w-sm text-sm">
+            {market.tagline}. Led by {site.contactName}, with 20 years in the marine trade.
+          </p>
         </div>
-
-        {market.id === "mt" && (
-          <div className="flex flex-col gap-3 border-t border-white/10 py-6 text-sm sm:flex-row sm:items-center sm:gap-8">
-            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-sea-300">In partnership with</span>
-            {partners.map((p) =>
-              p.url ? (
-                <a key={p.name} href={p.url} target="_blank" rel="noopener noreferrer" className="font-display text-xl text-white hover:text-sea-300">{p.name}</a>
-              ) : (
-                <span key={p.name} className="font-display text-xl text-white">{p.name}</span>
-              ),
-            )}
-          </div>
-        )}
-        <div className="flex flex-col gap-4 border-t border-white/10 py-6 text-sm text-white/50 sm:flex-row sm:items-center sm:justify-between">
+        <ul className="space-y-3 text-sm">
+          <li className="flex gap-3">
+            <Icon name="whatsapp" className="h-5 w-5 shrink-0 text-sea-300" />
+            <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="hover:text-sea-300">
+              {site.contactName} · {site.phone}
+            </a>
+          </li>
+          <li className="flex gap-3">
+            <Icon name="mail" className="h-5 w-5 shrink-0 text-sea-300" />
+            <a href={`mailto:${site.email}`} className="hover:text-sea-300">{site.email}</a>
+          </li>
+          <li className="flex gap-3">
+            <Icon name="pin" className="h-5 w-5 shrink-0 text-sea-300" />
+            {market.region}, by appointment
+          </li>
+        </ul>
+      </div>
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
             © {new Date().getFullYear()} {site.legal.company || market.name}
             {site.legal.registration && ` · Company reg. ${site.legal.registration}`}
             {site.legal.vat && ` · VAT ${site.legal.vat}`}
-            {site.legal.address && ` · ${site.legal.address}`}. All prices in euro and include VAT.
+            {site.legal.address && ` · ${site.legal.address}`}
           </p>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <span>Secure card payments by myPOS</span>
+          <div className="flex gap-6">
             <Link href="/terms" className="hover:text-white">Terms</Link>
             <Link href="/privacy" className="hover:text-white">Privacy</Link>
+            <span>Payments by myPOS</span>
           </div>
         </div>
       </div>

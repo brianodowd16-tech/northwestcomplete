@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { CatalogItem } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
@@ -10,13 +11,16 @@ type Props = {
   /** Show a numeric input (quantity, or boat length for per-foot services). */
   withQuantity?: boolean;
   label?: string;
+  /** Go straight to checkout after adding. */
+  checkout?: boolean;
   className?: string;
 };
 
-export function AddToCartButton({ item, withQuantity = false, label, className = "" }: Props) {
+export function AddToCartButton({ item, withQuantity = false, label, className = "", checkout = false }: Props) {
+  const router = useRouter();
   const { add } = useCart();
   const perFoot = item.unit === "per-foot";
-  const [qty, setQty] = useState(perFoot ? 25 : 1);
+  const [qty, setQty] = useState(perFoot ? 40 : 1);
   const [added, setAdded] = useState(false);
 
   if (!item.available) {
@@ -38,6 +42,10 @@ export function AddToCartButton({ item, withQuantity = false, label, className =
       href: item.href,
       quantity: qty,
     });
+    if (checkout) {
+      router.push("/checkout");
+      return;
+    }
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   }

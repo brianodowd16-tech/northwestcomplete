@@ -15,8 +15,8 @@ export function PackageCards() {
             key={p.id}
             className={`flex flex-col border p-8 ${p.featured ? "border-navy-950 bg-navy-950 text-white" : "border-navy-100 bg-white text-navy-900"}`}
           >
-            <p className={`text-xs font-semibold uppercase tracking-[0.3em] ${p.featured ? "text-sea-300" : "text-sea-600"}`}>
-              {p.featured ? "Most chosen" : "Annual package"}
+            <p className={`h-4 text-xs font-semibold uppercase tracking-[0.3em] ${p.featured ? "text-sea-300" : "text-sea-600"}`}>
+              {p.featured ? "Most chosen" : ""}
             </p>
             <h3 className="mt-3 font-display text-4xl">{p.name}</h3>
             <p className={`mt-2 text-sm ${p.featured ? "text-white/75" : "text-navy-600"}`}>{p.summary}</p>
@@ -36,7 +36,7 @@ export function PackageCards() {
               ))}
             </ul>
             <div className={p.featured ? "mt-8 [&_button]:bg-sea-400 [&_button]:text-navy-950 [&_input]:border-white/40 [&_input]:text-white [&_span]:text-white/60" : "mt-8"}>
-              <AddToCartButton item={item} label="Book this package" />
+              <AddToCartButton item={item} label="Book this package" checkout />
             </div>
           </article>
         );

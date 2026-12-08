@@ -3,7 +3,6 @@ import { Cormorant_Garamond, Inter, Manrope } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { CartProvider } from "@/lib/cart";
 import { getMarket, MARKET_IDS, site } from "@/lib/site";
 import "./globals.css";
@@ -62,7 +61,6 @@ export default async function RootLayout({ children, params }: { children: React
           <Header market={m} />
           <main className="flex-1">{children}</main>
           <Footer market={m} />
-          <WhatsAppButton />
         </CartProvider>
       </body>
     </html>

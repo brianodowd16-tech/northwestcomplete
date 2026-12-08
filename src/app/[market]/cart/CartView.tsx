@@ -14,8 +14,7 @@ export function CartView() {
       <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
         <p className="text-slate-600">Your basket is empty.</p>
         <div className="mt-5 flex justify-center gap-3">
-          <Link href="/services" className="rounded-md bg-sea-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sea-700">Book a service</Link>
-          <Link href="/shop" className="rounded-md bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-700">Visit the shop</Link>
+          <Link href="/services" className="rounded-md bg-sea-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sea-700">See packages</Link>
         </div>
       </div>
     );
@@ -70,9 +69,6 @@ export function CartView() {
           Go to checkout
         </Link>
         <p className="mt-3 text-center text-xs text-slate-500">Secure card payment by myPOS.</p>
-        <Link href="/shop" className="mt-4 block text-center text-sm font-medium text-sea-700 hover:text-sea-800">
-          Continue shopping
-        </Link>
       </aside>
     </div>
   );
