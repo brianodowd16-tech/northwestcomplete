@@ -36,12 +36,12 @@ function showConfirm(j) {
 document.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) document.getElementById('confirm').hidden = true; });
 `;
 const overlay = `<style>#confirm{position:fixed;inset:0;z-index:150;background:rgba(6,23,48,.72);display:grid;place-items:center;padding:16px}#confirm[hidden]{display:none}</style><div id="confirm" hidden role="dialog" aria-modal="true" aria-label="Booking confirmed">
-<div class="summary" style="position:relative;top:0;max-width:440px;width:100%"><div class="pass"><span class="eyebrow" style="margin:0">Booking confirmed</span><h4 style="font-size:32px;margin-top:10px">You’re booked, <span data-c="name"></span>.</h4><div class="what" data-c="what"></div></div>
+<div class="summary" style="position:relative;top:0;max-width:440px;width:100%"><div class="pass"><span class="kicker" style="margin:0">Booking confirmed</span><h4 style="font-size:32px;margin-top:10px">You’re booked, <span data-c="name"></span>.</h4><div class="what" data-c="what"></div></div>
 <div class="tear"><i></i></div><div class="stub"><ul class="lines"><li><span>Reference</span><span data-c="ref"></span></li><li><span>Total</span><span data-c="total"></span></li><li><span>Deposit paid</span><span data-c="dep"></span></li><li><span>Balance</span><span data-c="bal"></span></li></ul>
-<p style="color:#9fb0c5;font-size:13.5px;margin:0 0 18px">In the live site, the guest pays on the myPOS card page, then receives a confirmation email, a calendar invite and a link to manage the booking. In this preview no card is charged.</p>
-<button class="btn btn-gold noarrow" data-close style="width:100%">Close</button><div class="barcode"></div></div></div></div>`;
+<p style="color:#9fb0c5;font-size:13.5px;margin:0 0 18px">On the live site you would now pay on the myPOS card page, then get a confirmation email, a calendar invite and a link to manage the booking. Brían calls within the hour. In this preview no card is charged.</p>
+<button class="btn btn-gold" data-close style="width:100%">Close</button></div></div></div>`;
 html = html
-  .replace(/<title>[^<]*<\/title>/, '<title>complete. Malta charters</title>\n<meta name="claude:search" content="Website preview for a private dive, spearfishing and big-game fishing charter company in Malta with spa and five-star stays. Visitors browse charters, see a sea-temperature chart and book through a four-step flow with a live calendar, extras and a boarding-pass style quote. Deep navy and brass nautical-chart styling with an illustrated freediver and boat scene.">')
+  .replace(/<title>[^<]*<\/title>/, '<title>complete. Malta stays</title>\n<meta name="claude:search" content="Website preview for owner-run all-inclusive dive and fishing stays in Malta and Gozo. Visitors compare three stays, read a short note from the founder and book in three steps with a live calendar and an itemised quote. Calm navy and brass styling with an illustrated dusk scene of a boat and a freediver.">')
   .replace('<link rel="stylesheet" href="/css/site.css">', `<style>${css}</style>`)
   .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${logo}">`)
   .replaceAll('/brand/logo.svg', logo)

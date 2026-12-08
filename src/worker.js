@@ -61,7 +61,7 @@ async function promoPct(env, code) {
 
 function sanitizeState(s = {}) {
   return {
-    experience: EXPERIENCES[s.experience] ? s.experience : 'full',
+    experience: EXPERIENCES[s.experience] ? s.experience : 'gozo',
     focus: FOCUS[s.focus] ? s.focus : '',
     date: /^\d{4}-\d{2}-\d{2}$/.test(s.date || '') ? s.date : '',
     slot: s.slot === 'pm' ? 'pm' : 'am',
@@ -80,7 +80,7 @@ function layout(env, title, body, cta) {
 <tr><td style="padding:32px;font:16px/1.6 -apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <h1 style="font:400 26px Georgia,serif;margin:0 0 16px">${title}</h1>${body}
 ${cta ? `<p style="margin:28px 0"><a href="${cta.url}" style="background:#c8a96a;color:#0b1d2a;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:600;display:inline-block">${cta.label}</a></p>` : ''}
-<p style="color:#6b7a86;font-size:13px;margin-top:32px">Reply to this email or WhatsApp us on +${CONFIG.whatsapp} at any time. Your concierge is available 24/7.</p>
+<p style="color:#6b7a86;font-size:13px;margin-top:32px">Reply to this email, or message me on WhatsApp at +${CONFIG.whatsapp}. It is my own phone.</p><p style="font:italic 20px Georgia,serif;margin:4px 0 0;color:#0b2545">Brían</p>
 </td></tr></table></td></tr></table></body>`;
 }
 
@@ -151,8 +151,8 @@ async function finalizePayment(env, orderId, providerRef, req) {
   if (wasHold) {
     await env.DB.prepare("UPDATE leads SET stage='won', booking_ref=?, value=?, updated_at=? WHERE email=?").bind(nb.ref, nb.total, now(), nb.email).run();
     await send(env, nb.email, `Confirmed: ${EXPERIENCES[nb.experience].name}, ${nb.start_date} (${nb.ref})`, layout(env, `You’re booked, ${esc(nb.name.split(' ')[0])}.`,
-      `<p>Your private ${esc(EXPERIENCES[nb.experience].name.toLowerCase())} is confirmed. Your concierge will be in touch within the hour to plan the details: dietary needs, dive certifications, pick-up time and anything else you'd like.</p>${bookingTable(nb)}
-       ${nb.total > nb.paid ? `<p>The balance of ${eur(nb.total - nb.paid)} is due by <b>${addDays(nb.start_date, -CONFIG.balanceDueDays)}</b>. We'll send you a one-click payment link beforehand.</p>` : ''}
+      `<p>Your private ${esc(EXPERIENCES[nb.experience].name.toLowerCase())} is confirmed. I'll be in touch within the hour to go through the details with you: who is diving, any allergies, flight times, and anything you are celebrating.</p>${bookingTable(nb)}
+       ${nb.total > nb.paid ? `<p>The balance of ${eur(nb.total - nb.paid)} is due by <b>${addDays(nb.start_date, -CONFIG.balanceDueDays)}</b>. I'll send you a payment link a week before that.</p>` : ''}
        <p>From your booking page you can add extras, change your date or download a calendar invite.</p>`, { url: manageUrl(env, nb, req), label: 'Manage your booking' }));
     await notifyOwner(env, `New booking ${nb.ref}: ${eur(nb.total)}`, `<p>${esc(nb.name)} · ${esc(nb.email)} · ${esc(nb.phone)}</p>${bookingTable(nb)}<p>Certification: ${esc(nb.cert)}<br>Notes: ${esc(nb.notes)}</p>`);
   } else {
@@ -170,7 +170,7 @@ async function createBooking(env, req, body) {
   if (name.length < 2) return bad('Please enter your full name');
   if (!emailOk(email)) return bad('Please enter a valid email');
   if (phone.replace(/\D/g, '').length < 7) return bad('Please enter a phone number we can reach you on');
-  if (state.focus === 'scuba' && !clean(d.cert)) return bad('Let us know your dive certification (or choose "None, I want a try-dive")');
+  if (state.focus === 'scuba' && !clean(d.cert)) return bad('Please tell me your dive certification, or choose "None, I’d like a try-dive"');
   const pct = await promoPct(env, body.promo);
   const q = quote(state, { promoPct: pct });
   if (q.errors.length) return bad(q.errors[0]);
@@ -247,7 +247,7 @@ async function bookingAction(env, req, body) {
       return json({ payUrl: `/api/pay/${orderId}` });
     }
     case 'cancel': {
-      if (!pb.can.cancel) return bad('This booking can no longer be cancelled online. Please message your concierge.');
+      if (!pb.can.cancel) return bad('This booking can no longer be cancelled online. Please message me and I’ll sort it out.');
       const refund = b.status === 'confirmed' && pb.can.cancelRefund ? b.paid : 0;
       await env.DB.batch([
         env.DB.prepare("UPDATE bookings SET status='cancelled', refund_due=?, updated_at=? WHERE id=?").bind(refund, t, b.id),
@@ -259,7 +259,7 @@ async function bookingAction(env, req, body) {
       return json({ ok: true, refund: refund / 100 });
     }
     case 'reschedule': {
-      if (!pb.can.reschedule) return bad('Online date changes close 14 days before your trip. Message your concierge and we’ll do our best.');
+      if (!pb.can.reschedule) return bad('Online date changes close 14 days before your trip. Message me and I’ll see what I can do.');
       const ns = { ...stateOf(b), date: clean(body.date, 10), slot: body.slot === 'pm' ? 'pm' : 'am' };
       const q = quote(ns, { promoPct: b.total ? Math.round((b.discount / (b.total + b.discount)) * 100) : 0 });
       if (q.errors.length) return bad(q.errors[0]);
@@ -295,12 +295,12 @@ async function bookingAction(env, req, body) {
 function ics(b) {
   const x = EXPERIENCES[b.experience];
   const d = b.start_date.replace(/-/g, '');
-  const timed = x.id !== 'escape';
-  const start = timed ? `${d}T${b.slot === 'pm' ? '140000' : x.id === 'full' ? '090000' : '090000'}` : d;
-  const end = timed ? `${d}T${b.slot === 'pm' ? '180000' : x.id === 'full' ? '170000' : '130000'}` : b.end_date.replace(/-/g, '');
+  const timed = x.kind === 'day';
+  const start = timed ? `${d}T090000` : d;
+  const end = timed ? `${d}T170000` : b.end_date.replace(/-/g, '');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//complete.holiday//EN', 'BEGIN:VEVENT', `UID:${b.ref}@complete.holiday`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     timed ? `DTSTART;TZID=Europe/Malta:${start}` : `DTSTART;VALUE=DATE:${start}`, timed ? `DTEND;TZID=Europe/Malta:${end}` : `DTEND;VALUE=DATE:${end}`,
-    `SUMMARY:complete. ${x.name} (${b.ref})`, `LOCATION:${CONFIG.harbour}`, `DESCRIPTION:${summarise(stateOf(b))}. Your concierge will confirm pick-up time.`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    `SUMMARY:complete. ${x.name} (${b.ref})`, `LOCATION:${CONFIG.harbour}`, `DESCRIPTION:${summarise(stateOf(b))}. Brían will confirm your pick-up time.`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
 
 // ---------------- automation (cron) ----------------
@@ -321,14 +321,14 @@ export async function runPipeline(env) {
     const f = parseJSON(l.flags, {}), st = parseJSON(l.state, null), first = esc((l.name || '').split(' ')[0] || 'there');
     const resume = `${base}/?resume=${l.id}#book`;
     if (!f.a1 && l.source !== 'enquiry') {
-      await send(env, l.email, 'Your Malta charter is saved', layout(env, `Still dreaming of Malta, ${first}?`,
-        `<p>We've saved your plan${st ? `: <b>${esc(summarise(st))}</b>` : ''}. Pick up where you left off. It takes less than a minute, and you can cancel for free up to ${CONFIG.freeCancelDays} days before.</p><p>Got a question first? Just reply to this email.</p>`, { url: resume, label: 'Finish my booking' }));
+      await send(env, l.email, 'Your Malta plan is saved', layout(env, `Your plan is saved, ${first}`,
+        `<p>I've kept your plan${st ? `: <b>${esc(summarise(st))}</b>` : ''}. You can pick up where you left off, and cancel free of charge up to ${CONFIG.freeCancelDays} days before.</p><p>If you would rather talk it through first, reply with a good time and I'll call you.</p>`, { url: resume, label: 'Return to my plan' }));
       await setFlag(env, 'leads', l.id, 'a1');
     } else if (f.a1 && !f.a2 && t - l.updated_at > 86400000 && l.source !== 'enquiry') {
       const code = `COMPLETE-${rand(5)}`;
       await env.DB.prepare('UPDATE leads SET promo_code=?, promo_expires=? WHERE id=?').bind(code, t + 72 * 3600000, l.id).run();
-      await send(env, l.email, 'A little something to tip the scales (5% off, 72 hours)', layout(env, 'Your dates are still open, for now.',
-        `<p>Peak dates on our two vessels go quickly. Here's <b>5% off</b> your booking if you confirm in the next 72 hours:</p><p style="font:600 22px monospace;letter-spacing:2px">${code}</p>`, { url: `${resume.replace('#book', '')}&promo=${code}#book`, label: 'Use my 5% and book' }));
+      await send(env, l.email, 'Your dates are still open', layout(env, `Still thinking it over, ${esc((l.name || '').split(' ')[0] || 'there')}?`,
+        `<p>Summer dates go first, because we only run a few stays at a time. If anything about the plan isn't right (dates, the house, who is coming), tell me and I'll rework it. If you'd like it held while you decide, this code takes 5% off for the next 72 hours: <b>${code}</b></p>`, { url: `${resume.replace('#book', '')}&promo=${code}#book`, label: 'Return to my plan' }));
       await setFlag(env, 'leads', l.id, 'a2');
     } else if (t - l.updated_at > 7 * 86400000) {
       await env.DB.prepare("UPDATE leads SET stage='lost' WHERE id=?").bind(l.id).run();
@@ -344,24 +344,24 @@ export async function runPipeline(env) {
       await setFlag(env, 'bookings', b.id, 'r21');
     }
     if (owed > 0 && days <= CONFIG.balanceDueDays && !f.r14) {
-      await send(env, b.email, `Action needed: balance for ${b.ref}`, layout(env, 'Your balance is now due', `<p>To keep your vessel and crew reserved, please settle <b>${eur(owed)}</b> today.</p>`, { url: link, label: `Pay ${eur(owed)}` }));
+      await send(env, b.email, `Action needed: balance for ${b.ref}`, layout(env, 'Your balance is now due', `<p>To keep the boat, the house and the crew held for you, please settle <b>${eur(owed)}</b> today.</p>`, { url: link, label: `Pay ${eur(owed)}` }));
       await notifyOwner(env, `Balance overdue ${b.ref}: ${eur(owed)}`, `<p>${esc(b.name)} · ${esc(b.phone)}. Trip in ${days} days.</p>`);
       await setFlag(env, 'bookings', b.id, 'r14');
     }
     if (days <= 7 && days > 2 && !f.prep) {
       await send(env, b.email, `One week to go: let's plan your ${EXPERIENCES[b.experience].name.toLowerCase()}`, layout(env, `One week to go, ${first}.`,
-        `<p>Reply with anything we should know: allergies, dive logbook, shoe sizes for fins, celebrations. You can still add a photographer, spa rituals or a chef's tasting from your booking page.</p>`, { url: link, label: 'Add finishing touches' }));
+        `<p>Send me anything I should know before you land: flight numbers, allergies, fin sizes, logbook, and whether anyone is celebrating. You can still add a photographer or extra spa time from your booking page.</p>`, { url: link, label: 'Add finishing touches' }));
       await setFlag(env, 'bookings', b.id, 'prep');
     }
     if (days <= 2 && days >= 0 && !f.pre) {
       await send(env, b.email, `See you ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in two days'}: ${b.ref}`, layout(env, 'Almost time.',
-        `<p>Meeting point: <b>${CONFIG.harbour}</b> (or your hotel lobby if pick-up is included). Your skipper will WhatsApp you the evening before with the exact time and the sea forecast.</p><p>Bring: swimwear, sunscreen (reef-safe), a towel and your certification card. Everything else is on board.</p>`, { url: link, label: 'Booking details' }));
+        `<p>Meeting point: <b>${CONFIG.harbour}</b> I'll meet you at arrivals myself, and message you the evening before with the plan for your first day and the sea forecast.</p><p>Bring: swimwear, sunscreen (reef-safe), a towel and your certification card. Everything else is on board.</p>`, { url: link, label: 'Booking details' }));
       await setFlag(env, 'bookings', b.id, 'pre');
     }
     if (daysBetween(b.end_date || b.start_date, today) >= 1) {
       await env.DB.prepare("UPDATE bookings SET status='completed', updated_at=? WHERE id=?").bind(t, b.id).run();
-      await send(env, b.email, 'Thank you from the whole crew', layout(env, `Grazzi, ${first}.`,
-        `<p>It was a privilege to show you Malta from below the surface. As a returning guest you get <b>10% off</b> your next trip with code <b style="font-family:monospace">RETURN10</b>.</p><p>If you have a minute, a short review helps other travellers find us.</p>`, { url: `${base}/?promo=RETURN10#book`, label: 'Plan the next one' }));
+      await send(env, b.email, 'Thank you', layout(env, `Grazzi, ${first}.`,
+        `<p>Thank you for coming. I hope the sea was kind to you. If you'd like to come back, tell me the month and I'll hold the same house and crew for you.</p><p>If you have a minute, a few lines about the trip would mean a lot. Just reply to this email.</p>`, { url: `${base}/?promo=RETURN10#book`, label: 'Plan another stay' }));
     }
   }
   await log(env, 'cron', null, { expired: expired.length, leads: leads.length, bookings: bookings.length });
@@ -453,8 +453,8 @@ async function api(req, env, ctx) {
     const email = clean(body.email, 200).toLowerCase();
     if (!emailOk(email) || clean(body.message).length < 5) return bad('Please add your email and a short message');
     await upsertLead(env, { email, name: clean(body.name, 120), phone: clean(body.phone, 40), source: 'enquiry', message: clean(body.message, 3000) });
-    await notifyOwner(env, `Bespoke enquiry from ${esc(clean(body.name, 120))}`, `<p>${esc(email)} · ${esc(body.phone)}</p><p>${esc(body.message)}</p>`);
-    await send(env, email, 'We’ve received your enquiry', layout(env, 'Thank you. We’re on it.', `<p>A member of our concierge team will reply personally within a few hours, usually much sooner. In the meantime you can check live availability and prices on our site.</p>`, { url: `${site(env, req)}/#book`, label: 'See availability' }));
+    await notifyOwner(env, `Enquiry from ${esc(clean(body.name, 120))}`, `<p>${esc(email)} · ${esc(body.phone)}</p><p>${esc(body.message)}</p>`);
+    await send(env, email, 'Your message reached me', layout(env, 'Thank you. I have your message.', `<p>I read every enquiry myself and will reply today, usually within a few hours. In the meantime you can check live availability and prices on our site.</p>`, { url: `${site(env, req)}/#book`, label: 'See availability' }));
     return json({ ok: true });
   }
   if (p === '/api/book' && m === 'POST') return createBooking(env, req, body);

@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><!-- Placeholder mark: replace with the northwestcomplete.com logo -->
-<circle cx="24" cy="24" r="22.5" stroke="#c39a5c" stroke-width="1.2"/><circle cx="24" cy="24" r="17" stroke="#c39a5c" stroke-width=".6" stroke-dasharray="1 3"/>
-<path d="M24 24 11 11l16.5 8.2z" fill="#c39a5c"/><path d="M24 24 37 37 20.5 28.8z" fill="#f2eee4" opacity=".55"/><circle cx="24" cy="24" r="2" fill="#f2eee4"/>
-<path d="M24 1.5v4M24 42.5v4M1.5 24h4M42.5 24h4" stroke="#c39a5c" stroke-width="1.2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><!-- complete. mark: sun on the horizon. Replace with the final logo file when available. -->
+<circle cx="24" cy="24" r="23" fill="#0b2545"/><clipPath id="c"><circle cx="24" cy="24" r="23"/></clipPath>
+<g clip-path="url(#c)"><circle cx="24" cy="26" r="11" fill="#d3ab6e"/><rect y="26" width="48" height="22" fill="#0b2545"/>
+<path d="M9 29.5h30M13 33h22M17 36.5h14" stroke="#d3ab6e" stroke-width="1.6" stroke-linecap="round"/></g>
+<circle cx="24" cy="24" r="22.3" fill="none" stroke="#d3ab6e" stroke-width="1.2"/></svg>
