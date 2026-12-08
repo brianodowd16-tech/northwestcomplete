@@ -23,7 +23,7 @@ export async function connect() {
     id, owner,
     // dates taken by other people
     watchTaken(cb) {
-      return sub((rows) => { const set = new Set(); for (const h of rows) if (h.id !== id && active(h)) span(h.date).forEach((x) => set.add(x)); cb(set); });
+      return sub((rows) => { const set = new Set(); for (const h of rows) if (h.id !== id && active(h)) span(h.date, h.days).forEach((x) => set.add(x)); cb(set); });
     },
     async mine() {
       if (!id) return null;
@@ -33,8 +33,8 @@ export async function connect() {
       if (!id) throw err('nowrite');
       let snap;
       try { snap = await T(holds.get()); } catch (e) { throw err(e.code === 'timeout' ? 'timeout' : 'nowrite'); }
-      const want = span(r.date), now = Date.now();
-      if (snap.docs.some((d) => d.id !== id && active(d.data(), now) && span(d.data().date).some((x) => want.includes(x)))) throw err('taken');
+      const want = span(r.date, r.days), now = Date.now();
+      if (snap.docs.some((d) => d.id !== id && active(d.data(), now) && span(d.data().date, d.data().days).some((x) => want.includes(x)))) throw err('taken');
       const doc = { ...r, status: 'held', at: now };
       try { await T(holds.doc(id).set(doc)); } catch (e) { throw err(e.code === 'timeout' ? 'timeout' : 'nowrite'); }
       return doc;

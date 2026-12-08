@@ -66,12 +66,14 @@ async function log(env, id, type, detail = '') {
 
 async function bookedDates(env) {
   const { results } = await env.DB.prepare(
-    `SELECT event_date d FROM bookings WHERE event_date IS NOT NULL AND (stage IN ('deposit_paid','paid_in_full','completed') OR (stage='reserved' AND hold_until>?))`
+    `SELECT event_date d, addons o FROM bookings WHERE event_date IS NOT NULL AND (stage IN ('deposit_paid','paid_in_full','completed') OR (stage='reserved' AND hold_until>?))`
   ).bind(now()).all();
   const count = {};
-  for (const r of results) for (const d of span(r.d)) count[d] = (count[d] || 0) + 1;
+  for (const r of results) for (const d of span(r.d, opts(r.o).days)) count[d] = (count[d] || 0) + 1;
   return Object.keys(count).filter((d) => count[d] >= CONFIG.dailyCapacity);
 }
+
+const opts = (o) => { try { const v = JSON.parse(o || '{}'); return Array.isArray(v) ? {} : v; } catch { return {}; } };
 
 function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || ''); }
 
@@ -82,13 +84,13 @@ async function saveLead(env, ctx, d) {
   const t = now();
   if (ex) {
     await env.DB.prepare('UPDATE bookings SET name=coalesce(?,name), phone=coalesce(?,phone), event_date=coalesce(?,event_date), package_id=coalesce(?,package_id), guests=coalesce(?,guests), addons=coalesce(?,addons), total=?, deposit=?, updated_at=? WHERE id=?')
-      .bind(d.name || null, d.phone || null, d.date || null, q?.packageId || null, q?.guests || null, q ? JSON.stringify(q.addons) : null, q?.total || 0, q?.deposit || 0, t, ex.id).run();
+      .bind(d.name || null, d.phone || null, d.date || null, q?.packageId || null, q?.guests || null, q ? JSON.stringify({ days: q.days, privacy: q.privacy, pay: q.pay }) : null, q?.total || 0, q?.deposit || 0, t, ex.id).run();
     if (d.source === 'consultation') ctx.waitUntil(notifyConsult(env, ex.id, d));
     return { id: ex.id };
   }
   const id = 'CW-' + rid(6);
   await env.DB.prepare('INSERT INTO bookings (id,access_key,stage,name,email,phone,event_date,package_id,guests,addons,total,deposit,source,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(id, rid(16), 'lead', d.name || null, d.email, d.phone || null, d.date || null, q?.packageId || null, q?.guests || null, q ? JSON.stringify(q.addons) : '[]', q?.total || 0, q?.deposit || 0, d.source || 'web', t, t).run();
+    .bind(id, rid(16), 'lead', d.name || null, d.email, d.phone || null, d.date || null, q?.packageId || null, q?.guests || null, q ? JSON.stringify({ days: q.days, privacy: q.privacy, pay: q.pay }) : '{}', q?.total || 0, q?.deposit || 0, d.source || 'web', t, t).run();
   await log(env, id, 'lead_captured', d.source || '');
   if (d.source === 'consultation') ctx.waitUntil(notifyConsult(env, id, d));
   return { id };
@@ -110,11 +112,11 @@ async function book(env, ctx, d, url) {
   const q = quote(d);
   if (!q) bad('Choose a package');
   const taken = await bookedDates(env);
-  if (span(d.date).some((x) => taken.includes(x))) bad('Sorry, those dates were just taken. Please choose others.', 409);
+  if (span(d.date, q.days).some((x) => taken.includes(x))) bad('Sorry, those dates were just taken. Please choose others.', 409);
   const t = now();
   const lead = d.email ? await env.DB.prepare(`SELECT id, access_key FROM bookings WHERE email=? AND stage='lead' ORDER BY created_at DESC LIMIT 1`).bind(d.email).first() : null;
   const id = lead?.id || 'CW-' + rid(6), key = lead?.access_key || rid(16);
-  const vals = [d.name, d.email, d.phone || '', d.country || '', (d.notes || '').slice(0, 4000), d.date, q.packageId, q.guests, JSON.stringify(q.addons), q.total, q.deposit, t + 72 * 3600e3, t];
+  const vals = [d.name, d.email, d.phone || '', d.country || '', (d.notes || '').slice(0, 4000), d.date, q.packageId, q.guests, JSON.stringify({ days: q.days, privacy: q.privacy, pay: q.pay }), q.total, q.deposit, t + 72 * 3600e3, t];
   if (lead) await env.DB.prepare(`UPDATE bookings SET stage='reserved', name=?, email=?, phone=?, country=?, notes=?, event_date=?, package_id=?, guests=?, addons=?, total=?, deposit=?, hold_until=?, updated_at=? WHERE id=?`).bind(...vals, id).run();
   else await env.DB.prepare(`INSERT INTO bookings (stage,name,email,phone,country,notes,event_date,package_id,guests,addons,total,deposit,hold_until,updated_at,id,access_key,created_at,source) VALUES ('reserved',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...vals, id, key, t, 'web').run();
   await log(env, id, 'reserved', `${d.date} ${q.packageId} ${fmt(q.total)}`);
@@ -134,7 +136,7 @@ async function getBooking(env, url) {
 }
 
 function publicBooking(b) {
-  const q = quote({ date: b.event_date, packageId: b.package_id, guests: b.guests, addons: JSON.parse(b.addons || '[]') });
+  const q = quote({ date: b.event_date, packageId: b.package_id, guests: b.guests, ...opts(b.addons) });
   const due = new Date(new Date(b.event_date).getTime() - CONFIG.balanceDueDays * 864e5).toISOString().slice(0, 10);
   return { id: b.id, stage: b.stage, name: b.name, email: b.email, event_date: b.event_date, guests: b.guests, package_id: b.package_id,
     total: b.total, deposit: b.deposit, paid: b.paid, balance: b.total - b.paid, balance_due: due, lines: q?.lines || [], hold_until: b.hold_until };
