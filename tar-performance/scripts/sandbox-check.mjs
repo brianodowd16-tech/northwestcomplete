@@ -4,6 +4,7 @@
 //   MYPOS_CONFIG_PACK=... npm run check:sandbox → checks your own (test-mode) store
 // Nothing is charged: the check stops at the card-entry page.
 import checkout from '../netlify/functions/checkout.mjs';
+import { bookableDays } from '../lib/schedule.mjs';
 
 process.env.SITE_URL ||= 'https://example.com';
 
@@ -30,9 +31,9 @@ async function check(label, payload) {
   return ok;
 }
 
+const day = bookableDays()[0];
 const results = [
-  await check('booking (full price)', { type: 'booking', service: 'full-valet', name: 'Seán Ó Briain', email: 'test@example.com', phone: '087 123 4567', date: '2026-12-12', notes: '2019 Golf – swirl marks' }),
-  await check('booking (deposit)', { type: 'booking', service: 'remap', name: 'Test Customer', email: 'test@example.com', phone: '0871234567' }),
-  await check('bill payment', { type: 'invoice', invoice: 'inv-1042', amount: '245.50', name: 'Áine Test', email: 'test@example.com' }),
+  await check('full-price booking', { service: 'full-valet', day }),
+  await check('deposit booking', { service: 'remap', day }),
 ];
 process.exit(results.every(Boolean) ? 0 : 1);

@@ -112,10 +112,11 @@ export const clean = (v, max = 100) => String(v ?? '').replace(/[\u0000-\u001f\u
 /**
  * Builds the signed IPCPurchase form fields as ordered [name, value] pairs.
  * Order matters: the signature covers the values in exactly this order.
+ * No customer details are sent: the customer enters them on the myPOS page
+ * (PaymentParametersRequired = 2), so the site never collects personal data.
  */
-export function buildPurchase(cfg, { orderId, amount, currency, item, note, customer, urls }) {
+export function buildPurchase(cfg, { orderId, amount, currency, item, note, urls }) {
   const total = money(amount);
-  const [first, ...rest] = clean(customer.name, 80).split(' ');
   const fields = [
     ['IPCmethod', 'IPCPurchase'],
     ['IPCVersion', '1.4'],
@@ -130,13 +131,8 @@ export function buildPurchase(cfg, { orderId, amount, currency, item, note, cust
     ['URL_Notify', urls.notify],
     ['CardTokenRequest', '0'],
     ['KeyIndex', cfg.keyIndex],
-    ['PaymentParametersRequired', '1'],
+    ['PaymentParametersRequired', '2'],
     ...(cfg.paymentMethod ? [['PaymentMethod', String(cfg.paymentMethod)]] : []),
-    ['CustomerEmail', clean(customer.email, 100)],
-    ['CustomerFirstNames', first],
-    ['CustomerFamilyName', rest.join(' ') || first],
-    ...(customer.phone ? [['CustomerPhone', clean(customer.phone, 30)]] : []),
-    ['CustomerCountry', 'IRL'],
     ['Note', clean(note, 200)],
     ['CartItems', '1'],
     ['Article_1', clean(item, 100)],
@@ -160,9 +156,8 @@ export function verifyCallback(pairs, publicCert) {
   return verify(values, sigPair[1], publicCert);
 }
 
-/** Order references look like TAR-<service id>-<random>; invoices use TAR-INV-<invoice>-<random>. */
-export function newOrderId(prefix) {
+/** Order reference: TAR-<SERVICE>-<YYYYMMDD>-<random>, e.g. TAR-FULL-VALET-20261212-MXFB8A1C. */
+export function newOrderId(serviceId, day) {
   const rand = crypto.randomBytes(4).toString('hex').toUpperCase();
-  const stamp = Date.now().toString(36).toUpperCase();
-  return `TAR-${prefix}-${stamp}${rand}`.slice(0, 80);
+  return `TAR-${serviceId.toUpperCase()}-${day.replace(/-/g, '')}-${rand}`;
 }

@@ -1,53 +1,28 @@
-// POST /api/checkout
-// Validates a booking or bill payment, prices it from the catalogue and
-// returns the signed myPOS form the browser submits to the payment page.
-import { findService, CURRENCY, INVOICE_MIN, INVOICE_MAX } from '../../lib/catalogue.mjs';
-import { loadConfig, buildPurchase, newOrderId, clean, money } from '../../lib/mypos.mjs';
+// POST /api/checkout  { service, day }
+// Checks the day is free, prices the booking from the catalogue and returns
+// the signed myPOS form the browser submits to the payment page.
+import { findService, CURRENCY } from '../../lib/catalogue.mjs';
+import { loadConfig, buildPurchase, newOrderId, money } from '../../lib/mypos.mjs';
+import { bookableDays, bookingStore, bookedCounts, isFull, dayLabel } from '../../lib/schedule.mjs';
 import { siteUrl, json } from '../../lib/http.mjs';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export function validate(body) {
-  const errors = [];
-  const customer = {
-    name: clean(body.name, 80),
-    email: clean(body.email, 100),
-    phone: clean(body.phone, 30),
-  };
-  if (customer.name.length < 2) errors.push('name');
-  if (!EMAIL_RE.test(customer.email)) errors.push('email');
-  const phoneOk = customer.phone.replace(/\D/g, '').length >= 7;
-
-  if (body.type === 'invoice') {
-    if (customer.phone && !phoneOk) errors.push('phone');
-    const invoice = clean(body.invoice, 30).toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const amount = Number(String(body.amount ?? '').replace(',', '.'));
-    if (!invoice) errors.push('invoice');
-    if (!Number.isFinite(amount) || amount < INVOICE_MIN || amount > INVOICE_MAX) errors.push('amount');
-    if (errors.length) return { errors };
-    return {
-      customer,
-      orderId: newOrderId(`INV-${invoice}`),
-      amount: Math.round(amount * 100) / 100,
-      item: `Invoice ${invoice}`,
-      note: `Bill payment, invoice ${invoice}`,
-    };
+export async function validate(body, store) {
+  const service = findService(body.service);
+  if (!service) return { error: 'Unknown service.' };
+  const day = String(body.day || '');
+  if (!bookableDays().includes(day)) return { error: 'That day can’t be booked. Please pick another.' };
+  if (isFull(await bookedCounts(store, service.group), service.group, day)) {
+    return { error: 'That day has just been booked up. Please pick another.' };
   }
 
-  if (!phoneOk) errors.push('phone');
-  const service = findService(body.service);
-  if (!service) errors.push('service');
-  else if (!service.payNow) errors.push('service-no-payment');
-  if (errors.length) return { errors };
-
-  const label = service.kind === 'deposit' ? `${service.name} – booking deposit` : service.name;
-  const details = [body.date && `pref ${clean(body.date, 10)}`, clean(body.notes, 120)].filter(Boolean).join(', ');
+  const label = service.kind === 'deposit' ? `${service.name} (deposit)` : service.name;
   return {
-    customer,
-    orderId: newOrderId(service.id.toUpperCase()),
+    service,
+    day,
+    orderId: newOrderId(service.id, day),
     amount: service.payNow,
     item: label,
-    note: details ? `${label} (${details})` : label,
+    note: `${label}, drop-off ${dayLabel(day)}`,
   };
 }
 
@@ -61,15 +36,15 @@ export default async req => {
     return json({ error: 'Invalid request' }, 400);
   }
 
-  const order = validate(body || {});
-  if (order.errors) return json({ error: 'Please check the highlighted fields.', fields: order.errors }, 422);
+  const order = await validate(body || {}, await bookingStore());
+  if (order.error) return json({ error: order.error }, 422);
 
   let cfg;
   try {
     cfg = loadConfig();
   } catch (err) {
     console.error('myPOS config error:', err.message);
-    return json({ error: 'Online payments are temporarily unavailable. Please call us.' }, 503);
+    return json({ error: 'Online booking is unavailable right now. Please call us.' }, 503);
   }
 
   const base = siteUrl(req);
@@ -79,7 +54,6 @@ export default async req => {
     currency: CURRENCY,
     item: order.item,
     note: order.note,
-    customer: order.customer,
     urls: {
       ok: `${base}/api/mypos/return/ok`,
       cancel: `${base}/api/mypos/return/cancel`,

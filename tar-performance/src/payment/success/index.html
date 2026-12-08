@@ -1,14 +1,14 @@
 ---
-{ "title": "Payment successful | TAR Performance", "description": "Your payment to TAR Performance was successful.", "path": "/payment/success/", "robots": "noindex", "bodyClass": "page-plain" }
+{ "title": "Booking confirmed | TAR Performance", "description": "Your booking with TAR Performance is confirmed.", "path": "/payment/success/", "robots": "noindex", "bodyClass": "page-plain" }
 ---
     <section class="section result">
       <div class="container narrow">
         <div class="result-icon ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-        <p class="eyebrow">Payment successful</p>
-        <h1>Thank you – you're all set</h1>
-        <p class="lead">Your payment has gone through and a receipt is on its way to your email. We've been notified automatically.</p>
-        <p class="ref-line" data-ref-line hidden>Your reference: <strong data-ref></strong></p>
-        <p>If you booked a job, we'll contact you to confirm the time. Questions? Call <a href="tel:{{biz.phoneIntl}}">{{biz.phoneDisplay}}</a>.</p>
-        <a class="btn btn-primary" href="/">Back to home</a>
+        <h1>Booking confirmed</h1>
+        <p class="lead" data-show-if hidden><span data-q="service"></span>, <span data-q="day"></span>.</p>
+        <p>Bring the car at {{dropOff}}. Your receipt has been emailed to you.</p>
+        <p class="muted" data-show-if hidden>Reference: <span data-q="ref"></span></p>
+        <p>To change or cancel, call <a href="tel:{{biz.phoneIntl}}">{{biz.phoneDisplay}}</a>.</p>
+        <a class="btn btn-primary" href="/">Home</a>
       </div>
     </section>

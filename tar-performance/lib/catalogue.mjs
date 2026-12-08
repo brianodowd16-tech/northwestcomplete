@@ -1,37 +1,34 @@
 // ---------------------------------------------------------------
-// Services and online prices – the single source of truth.
+// Services, prices and booking rules. The website, the booking flow and
+// the payment server all read from this file. Amounts are charged by the
+// server from this list, never from the browser.
 //
-// The website, the booking form and the payment server all read from
-// this file, so a price changed here changes everywhere. Amounts are
-// charged by the server from this list, never from the browser.
-//
-//   payNow  – amount (EUR) taken online when the customer books.
-//             0 = no online payment, the booking is sent as an enquiry.
-//   kind    – 'deposit' (balance paid on collection) or 'full'.
-//   from    – optional "from" price shown on the website (deposit services).
-//   blurb   – one line shown in the price list.  hidden – booking form only.
-//
-// !! PLACEHOLDER PRICES – set your real prices before going live !!
+//   payNow  – amount (EUR) paid online when booking.
+//   kind    – 'full' (paid in full) or 'deposit' (balance paid on collection).
+//   from    – optional starting price shown for deposit services.
+//   group   – which daily capacity the booking uses (see CAPACITY).
 // ---------------------------------------------------------------
 export const SERVICES = [
-  { id: 'mechanical',  name: 'Servicing & repairs',      blurb: 'Services, brakes, clutches, timing belts, suspension – all makes.', kind: 'deposit', payNow: 20 },
-  { id: 'diagnostics', name: 'Diagnostics',              blurb: 'Warning light on? We find the fault fast.',                         kind: 'full',    payNow: 50 },
-  { id: 'tyres',       name: 'Tyres',                    blurb: 'Supplied & fitted, balancing, puncture repairs.',                    kind: 'deposit', payNow: 20 },
-  { id: 'remap',       name: 'ECU remapping',            blurb: 'Stage 1, Stage 2 & economy maps. Original file always saved.',       kind: 'deposit', payNow: 50 },
-  { id: 'mini-valet',  name: 'Mini valet',               blurb: 'Hand wash, wheels, interior hoover & wipe-down.',                    kind: 'full',    payNow: 40 },
-  { id: 'full-valet',  name: 'Full valet',               blurb: 'Inside & out: clay bar, shampoo, wax and trims.',                   kind: 'full',    payNow: 120 },
-  { id: 'correction',  name: 'Paint correction & ceramic', blurb: 'Machine polish to remove swirls, plus ceramic protection.',       kind: 'deposit', payNow: 50, from: 300 },
-  { id: 'nct',         name: 'NCT prep / pre-purchase check', blurb: 'We check it over and fix issues before the test or the sale.', kind: 'full',    payNow: 60 },
-  { id: 'other',       name: 'Something else',           blurb: '',                                                                   kind: 'deposit', payNow: 0, hidden: true },
+  { id: 'mechanical',  name: 'Servicing and repairs',  blurb: 'Services, brakes, clutches, timing belts, suspension.', kind: 'deposit', payNow: 40,  group: 'workshop' },
+  { id: 'diagnostics', name: 'Diagnostics',            blurb: 'Fault code reading and fault finding.',                 kind: 'full',    payNow: 100, group: 'workshop' },
+  { id: 'tyres',       name: 'Tyres',                  blurb: 'Supply and fit, balancing, puncture repair.',           kind: 'deposit', payNow: 40,  group: 'workshop' },
+  { id: 'remap',       name: 'ECU remapping',          blurb: 'Stage 1, Stage 2 and economy maps.',                    kind: 'deposit', payNow: 100, group: 'workshop' },
+  { id: 'nct',         name: 'Pre-NCT check',          blurb: 'Inspection before the test or before you buy.',         kind: 'full',    payNow: 120, group: 'workshop' },
+  { id: 'mini-valet',  name: 'Mini valet',             blurb: 'Hand wash, wheels, interior hoover.',                   kind: 'full',    payNow: 80,  group: 'valet' },
+  { id: 'full-valet',  name: 'Full valet',             blurb: 'Clay bar, shampoo, wax, trims.',                        kind: 'full',    payNow: 240, group: 'valet' },
+  { id: 'correction',  name: 'Paint correction and ceramic', blurb: 'Machine polish and ceramic coating.',             kind: 'deposit', payNow: 100, from: 600, group: 'valet' },
 ];
 
 export const CURRENCY = 'EUR';
 
-// true = customers may choose "pay on collection" instead of paying online when booking.
-export const ALLOW_PAY_LATER = true;
+// Bookings each day can take, per group.
+export const CAPACITY = { workshop: 4, valet: 3 };
 
-// Limits for "Pay a bill" (customer enters the amount from their invoice).
-export const INVOICE_MIN = 1;
-export const INVOICE_MAX = 5000;
+// Earliest bookable day (1 = tomorrow) and how far ahead customers can book.
+export const LEAD_DAYS = 1;
+export const WINDOW_DAYS = 21;
+
+// Drop-off time shown to customers.
+export const DROP_OFF = '9:00';
 
 export const findService = id => SERVICES.find(s => s.id === id);

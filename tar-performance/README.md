@@ -1,89 +1,77 @@
 # TAR Performance website
 
-A fast one-page site for TAR Performance (Teelesh, Carrick-on-Shannon) where customers can
-**book and pay online** with **myPOS**, and **pay invoices** by card.
+One-page site where customers book and pay with no forms. Prices and bookings are handled
+automatically.
 
-- **Customer journey:** see the price → tap **Book** → fill in 4 fields → pay on the secure myPOS page.
-- **Automation:**
-  - Every booking lands in your Netlify Forms inbox and sends you an email alert.
-  - myPOS confirms each payment to the site server-to-server. Forged or under-paid confirmations are rejected.
-  - An optional instant "payment received" email can be switched on.
-  - Every change is tested and deployed automatically.
-- **Speed:** about 25 KB of code plus self-hosted fonts. No trackers, no third-party scripts, no cookie banner needed.
+**Customer:** taps **Book** on a service, picks a drop-off day, then pays on the myPOS page. myPOS
+collects their name, email, phone and card.
 
-## How it fits together
+**Site:** when myPOS confirms the payment, the site saves the booking and counts it against that
+day's capacity. A full day can't be booked. If a day fills up while someone is paying, myPOS
+cancels that payment automatically.
+
+**Owner:** you get an email for each booking (optional, see below). Your upcoming bookings are at
+`/api/schedule?key=YOUR_OWNER_KEY`. Customer contact details are on each transaction in myPOS.
+
+## Files
 
 ```
-lib/business.mjs     ← phone, email, hours, address        (edit me)
-lib/catalogue.mjs    ← services and prices                 (edit me)
-src/                 ← pages (home, thanks, payment result, terms, privacy, 404)
+lib/business.mjs     phone, email, address, hours, holiday closures
+lib/catalogue.mjs    services, prices, daily capacity, drop-off time
+lib/schedule.mjs     bookable days and booking storage (Netlify Blobs)
+lib/mypos.mjs        myPOS request signing and verification
 netlify/functions/
-  checkout.mjs       POST /api/checkout       prices the order and signs the myPOS request
-  mypos-notify.mjs   POST /api/mypos/notify   myPOS payment confirmation (the trusted one)
-  mypos-return.mjs   /api/mypos/return/ok|cancel  sends the customer to the result page
-scripts/build.mjs    builds dist/ (fills in details and prices, minifies, sitemap, Google business data)
-tests/               payment security tests
+  availability.mjs   GET  /api/availability?service=…   free days
+  checkout.mjs       POST /api/checkout                 signed myPOS request
+  mypos-notify.mjs   POST /api/mypos/notify             payment confirmation, saves booking
+  mypos-return.mjs   /api/mypos/return/ok|cancel        customer back from myPOS
+  schedule.mjs       GET  /api/schedule?key=…           owner's booking list
+src/                 pages
+scripts/build.mjs    builds dist/
+tests/               tests
 ```
 
-Prices are charged **from `lib/catalogue.mjs` on the server**. A customer can't change the amount in
-their browser. For invoice payments the customer types the amount, and you match it against the invoice number.
+The server always charges the amount from `lib/catalogue.mjs`. Nothing in the browser can change it.
 
-## Go-live checklist
+## Before going live
 
-1. **Your details:** edit `lib/business.mjs` (phone, WhatsApp, email, Eircode, hours, website address).
-2. **Your prices:** edit `lib/catalogue.mjs`. The current prices are placeholders. For each service set
-   `payNow` (what's charged online) and `kind` (`deposit` or `full`).
-   Set `ALLOW_PAY_LATER = false` if you want every booking paid up-front.
-3. **Terms and privacy:** read `src/terms/index.html` and `src/privacy/index.html` and adjust them (cancellation window, etc.).
-4. **Host on Netlify (free tier is fine):**
-   - Add new site → Import from GitHub → pick this repo.
-   - Set **Base directory** to `tar-performance`. The build settings come from `netlify.toml`.
-   - Under **Forms**, turn on form detection and add an email notification to your address.
-   - Under **Domain management**, add your domain (e.g. `tarperformance.ie`). HTTPS is automatic.
-5. **myPOS:** in your myPOS account, create an online store for your domain and download its
-   **configuration pack**. The site sends its own return and notify URLs with each payment, so there's
-   nothing else to set up. myPOS reviews new online stores and expects the website to show your terms,
-   refund policy, privacy policy and contact details. The site already has these pages.
-6. **Netlify environment variables** (Site configuration → Environment variables):
+1. Edit `lib/business.mjs`: phone, email, Eircode, hours, holidays, website address.
+2. Check the prices and daily capacity in `lib/catalogue.mjs`.
+3. Read `src/terms/index.html` and `src/privacy/index.html`.
+4. Netlify: create a site from this GitHub repo with **Base directory** `tar-performance`, then add your domain.
+5. myPOS: create an online store for your domain and download its configuration pack.
+6. Add these Netlify environment variables:
 
    | Variable | Value |
    |---|---|
-   | `MYPOS_CONFIG_PACK` | the configuration pack text from myPOS |
-   | `MYPOS_MODE` | `test` while trying it out, then `live` |
+   | `MYPOS_CONFIG_PACK` | configuration pack from myPOS |
+   | `MYPOS_MODE` | `test`, then `live` |
    | `SITE_URL` | `https://www.yourdomain.ie` |
-   | `RESEND_API_KEY`, `NOTIFY_EMAIL`, `NOTIFY_FROM` | *optional*: instant "payment received" emails via resend.com |
+   | `OWNER_KEY` | a long random string, used for the schedule page |
+   | `RESEND_API_KEY`, `NOTIFY_EMAIL`, `NOTIFY_FROM` | optional: booking emails via resend.com |
 
-   Without `MYPOS_CONFIG_PACK`, test mode uses the public myPOS sandbox, so you can try the full flow
-   with test card `4006 0900 0000 0007`, any future expiry and any CVC. Live mode refuses to start without
-   your real credentials.
-7. **Test, then go live:** make a test booking. Check that it appears in Netlify Forms and in myPOS. Then set `MYPOS_MODE=live`.
-8. **Google:** create or claim your **Google Business Profile** and link it to the site. Submit
-   `https://YOURDOMAIN/sitemap.xml` in Google Search Console.
+7. Make a test booking in test mode with card `4006 0900 0000 0007` (any future expiry, any CVC).
+   It should appear on the schedule page and in myPOS. Then set `MYPOS_MODE=live`.
 
-## Pay-by-link for invoices
+Without `MYPOS_CONFIG_PACK`, test mode uses the public myPOS sandbox. Live mode won't start
+without your own credentials.
 
-Text a customer a link that opens the bill form already filled in:
-
-```
-https://www.yourdomain.ie/?invoice=1042&amount=245.50#pay
-```
+For invoices and balances, use myPOS PayLinks in the myPOS app.
 
 ## Commands
 
 ```bash
-npm ci                 # install
-npm test               # payment security tests
+npm ci
+npm test               # tests
 npm run build          # build to dist/
-npm start              # build + local preview on http://localhost:8888
-npm run check:sandbox  # send real signed requests to the myPOS sandbox and confirm they're accepted
+npm start              # local preview on http://localhost:8888 (bookings kept in memory)
+npm run check:sandbox  # send signed requests to the myPOS sandbox and check they're accepted
 ```
 
-On your own computer, myPOS rejects `http://localhost` callback URLs. Use
-`SITE_URL=https://example.com npm start` to reach the sandbox card page, or test the full flow on a Netlify deploy preview.
+myPOS won't accept `http://localhost` return URLs. For local testing, run
+`SITE_URL=https://example.com npm start`.
 
-GitHub Actions (`.github/workflows/tar-performance.yml`) runs the tests and build on every push. Every Monday it
-re-runs the myPOS sandbox check, so you'll hear about it if myPOS changes something.
+GitHub Actions runs the tests and build on every push. Every Monday it also checks that the myPOS
+sandbox still accepts the site's requests.
 
-## Credits
-
-Fonts: Inter and Barlow Condensed (SIL Open Font License), self-hosted from Fontsource.
+Fonts: Inter and Barlow Condensed (SIL Open Font License).

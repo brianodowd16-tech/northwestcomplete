@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------
-// Business details – edit here and rebuild; every page updates.
-// !! PLACEHOLDERS – replace phone, email, hours and site URL !!
+// Business details. Edit here; every page updates on the next build.
+// Phone, email, Eircode and site URL are placeholders.
 // ---------------------------------------------------------------
 export const BUSINESS = {
   name: 'TAR Performance',
@@ -24,6 +24,7 @@ export const BUSINESS = {
     { days: 'Sat', schema: ['Saturday'], opens: '09:00', closes: '14:00' },
   ],
   closedNote: 'Sun closed',
+  closedDates: ['2026-12-25', '2026-12-26', '2027-01-01'],   // holidays: no bookings on these days (YYYY-MM-DD)
 
   areaServed: ['Carrick-on-Shannon', 'Leitrim', 'Roscommon', 'Boyle', 'Drumshanbo', 'Mohill', 'Dromod', 'Ballinamore'],
   social: [],                            // e.g. ['https://www.facebook.com/tarperformance', 'https://www.instagram.com/tarperformance']

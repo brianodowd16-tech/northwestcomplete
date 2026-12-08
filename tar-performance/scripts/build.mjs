@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { minify } from 'html-minifier-terser';
 import { BUSINESS } from '../lib/business.mjs';
-import { SERVICES, ALLOW_PAY_LATER } from '../lib/catalogue.mjs';
+import { SERVICES, DROP_OFF } from '../lib/catalogue.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(root, 'src');
@@ -28,23 +28,18 @@ const biz = {
   directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${b.name}, ${address}`)}`,
 };
 
-// ---------- Price list & booking options (from the catalogue) ----------
+// ---------- Price list (from the catalogue) ----------
 function priceTag(s) {
-  if (s.kind === 'full') return `${euro(s.payNow)}`;
-  const main = s.from ? `from ${euro(s.from)}` : 'Quote';
-  return `${main}<small>${euro(s.payNow)} deposit</small>`;
+  if (s.kind === 'full') return euro(s.payNow);
+  return s.from ? `from ${euro(s.from)}<small>${euro(s.payNow)} deposit</small>` : `${euro(s.payNow)}<small>deposit</small>`;
 }
-const listed = SERVICES.filter(s => !s.hidden);
+const listed = SERVICES;
 const serviceRows = listed.map(s => `
           <li class="price-row">
             <div><h3>${esc(s.name)}</h3><p>${esc(s.blurb)}</p></div>
             <p class="price-tag">${priceTag(s)}</p>
-            <a href="#book" class="btn btn-primary btn-sm" data-service="${s.id}" aria-label="Book ${esc(s.name)}">Book</a>
+            <button type="button" class="btn btn-primary btn-sm" data-service="${s.id}" aria-label="Book ${esc(s.name)}">Book</button>
           </li>`).join('');
-const serviceOptions = SERVICES.map(s => {
-  const price = !s.payNow ? '' : s.kind === 'full' ? ` – ${euro(s.payNow)}` : ` – ${euro(s.payNow)} deposit`;
-  return `              <option value="${s.id}" data-pay="${s.payNow}" data-kind="${s.kind}">${esc(s.name + price)}</option>`;
-}).join('\n');
 
 // ---------- Structured data for Google (local business) ----------
 function schema() {
@@ -145,8 +140,7 @@ for (const file of pages) {
     year: String(new Date().getFullYear()),
     today,
     serviceRows,
-    serviceOptions,
-    allowPayLater: String(ALLOW_PAY_LATER),
+    dropOff: DROP_OFF,
     'page.title': esc(meta.title),
     'page.description': esc(meta.description),
     'page.path': meta.path,
@@ -179,7 +173,7 @@ for (const file of pages) {
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
     sitemap.sort().map(p => `  <url><loc>${biz.siteUrl}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
-fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nDisallow: /api/\nDisallow: /payment/\nDisallow: /thanks/\n\nSitemap: ${biz.siteUrl}/sitemap.xml\n`);
+fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nDisallow: /api/\nDisallow: /payment/\n\nSitemap: ${biz.siteUrl}/sitemap.xml\n`);
 fs.writeFileSync(path.join(DIST, 'site.webmanifest'), JSON.stringify({
   name: b.name, short_name: 'TAR', start_url: '/', display: 'standalone',
   background_color: '#0b0b0c', theme_color: '#0b0b0c',

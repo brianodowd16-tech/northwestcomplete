@@ -1,21 +1,14 @@
 // POST /api/mypos/notify
-// Server-to-server payment confirmation from myPOS (IPCPurchaseNotify).
-// This – not the customer's browser redirect – is the trusted proof of payment.
-// myPOS needs the exact body "OK"; anything else cancels the transaction,
-// which is what we want for a forged or tampered notification.
-import { findService, CURRENCY } from '../../lib/catalogue.mjs';
+// Server-to-server payment confirmation from myPOS (IPCPurchaseNotify): the
+// only trusted proof of payment. A verified payment is saved as a booking.
+// myPOS needs the exact body "OK"; any other answer cancels the transaction,
+// which is what happens to forged or wrong-amount notifications, and to
+// payments for a day that filled up while the customer was paying.
+import { CAPACITY, CURRENCY } from '../../lib/catalogue.mjs';
 import { loadConfig, verifyCallback, money } from '../../lib/mypos.mjs';
+import { parseOrderId, bookingStore, bookedCounts, findBooking, saveBooking, dayLabel } from '../../lib/schedule.mjs';
 import { readPairs, text } from '../../lib/http.mjs';
 import { sendOwnerEmail } from '../../lib/notify-email.mjs';
-
-/** Amount we expect for an order reference, or null when the customer chose it (bill payments). */
-export function expectedAmount(orderId) {
-  const m = /^TAR-(.+)-[A-Z0-9]+$/.exec(orderId || '');
-  if (!m) return undefined;
-  if (m[1].startsWith('INV-')) return null;
-  const service = findService(m[1].toLowerCase());
-  return service ? money(service.payNow) : undefined;
-}
 
 export function checkNotification(pairs, cfg) {
   if (!verifyCallback(pairs, cfg.publicCert)) return { ok: false, reason: 'bad signature' };
@@ -23,10 +16,28 @@ export function checkNotification(pairs, cfg) {
   if (d.SID !== cfg.sid) return { ok: false, reason: 'wrong store' };
   if (d.IPCmethod !== 'IPCPurchaseNotify') return { ok: true, data: d, ignored: true };
   if (d.Currency !== CURRENCY) return { ok: false, reason: 'wrong currency' };
-  const expected = expectedAmount(d.OrderID);
-  if (expected === undefined) return { ok: false, reason: 'unknown order' };
-  if (expected !== null && money(Number(d.Amount)) !== expected) return { ok: false, reason: 'amount mismatch' };
-  return { ok: true, data: d };
+  const order = parseOrderId(d.OrderID);
+  if (!order) return { ok: false, reason: 'unknown order' };
+  if (money(Number(d.Amount)) !== money(order.service.payNow)) return { ok: false, reason: 'amount mismatch' };
+  return { ok: true, data: d, order };
+}
+
+/** Saves the booking. Returns 'saved', 'duplicate' (myPOS retry) or 'full'. */
+export async function recordBooking(store, order, d, mode) {
+  if (await findBooking(store, order, d.OrderID)) return 'duplicate';
+  const counts = await bookedCounts(store, order.service.group);
+  if ((counts[order.day] || 0) >= CAPACITY[order.service.group]) return 'full';
+  await saveBooking(store, order, {
+    orderId: d.OrderID,
+    service: order.service.name,
+    day: order.day,
+    amount: d.Amount,
+    kind: order.service.kind,
+    trnref: d.IPC_Trnref || '',
+    paidAt: new Date().toISOString(),
+    mode,
+  });
+  return 'saved';
 }
 
 export default async req => {
@@ -53,23 +64,31 @@ export default async req => {
     return text('OK');
   }
 
-  console.log(`PAID ${d.OrderID} ${d.Amount} ${d.Currency} trnref=${d.IPC_Trnref} (${cfg.mode})`);
+  const status = await recordBooking(await bookingStore(), result.order, d, cfg.mode);
+  if (status === 'full') {
+    console.warn(`notify REJECTED ${d.OrderID}: ${result.order.day} is full, payment cancelled`);
+    return text('FULL', 409);
+  }
+  if (status === 'duplicate') return text('OK');
+
+  const { service, day } = result.order;
+  console.log(`BOOKED ${d.OrderID} ${service.name} ${day} ${d.Amount} ${d.Currency} trnref=${d.IPC_Trnref} (${cfg.mode})`);
   try {
     await sendOwnerEmail({
-      subject: `Payment received: €${d.Amount} – ${d.OrderID}`,
+      subject: `New booking: ${service.name}, ${dayLabel(day)}`,
       text: [
-        `A payment has been confirmed by myPOS${cfg.mode === 'test' ? ' (TEST MODE – no real money)' : ''}.`,
+        cfg.mode === 'test' ? 'TEST MODE: no real money.\n' : '',
+        `Service:    ${service.name}`,
+        `Drop-off:   ${dayLabel(day)}`,
+        `Paid:       €${d.Amount}${service.kind === 'deposit' ? ' deposit' : ''}`,
+        `Reference:  ${d.OrderID}`,
+        `myPOS ref:  ${d.IPC_Trnref || '-'}`,
         '',
-        `Order ref:   ${d.OrderID}`,
-        `Amount:      ${d.Amount} ${d.Currency}`,
-        `myPOS ref:   ${d.IPC_Trnref || '-'}`,
-        `Date/time:   ${d.RequestDateTime || '-'}`,
-        '',
-        'The customer\'s booking details are in your Netlify Forms inbox under the same order ref.',
+        'Customer name and email are on this transaction in myPOS.',
       ].join('\n'),
     });
   } catch (err) {
-    // Never fail the payment because an email could not be sent.
+    // The booking is saved either way; never fail a payment over an email.
     console.error('owner email failed:', err.message);
   }
   return text('OK');

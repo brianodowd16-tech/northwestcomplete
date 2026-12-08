@@ -1,5 +1,5 @@
 // Local preview: serves dist/ and runs the payment functions, like Netlify does.
-// Form submissions (Netlify Forms) are printed to the console instead of stored.
+// Bookings are kept in memory (Netlify Blobs on the live site).
 //   npm start            → http://localhost:8888
 // Note: myPOS only calls back to a public https URL, so the payment *notification*
 // can't reach your laptop – test that part on a Netlify deploy preview.
@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import checkout, { config as checkoutCfg } from '../netlify/functions/checkout.mjs';
 import notify, { config as notifyCfg } from '../netlify/functions/mypos-notify.mjs';
 import ret from '../netlify/functions/mypos-return.mjs';
+import availability, { config as availCfg } from '../netlify/functions/availability.mjs';
+import schedule, { config as scheduleCfg } from '../netlify/functions/schedule.mjs';
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const PORT = Number(process.env.PORT) || 8888;
@@ -35,15 +37,10 @@ http.createServer(async (req, res) => {
   try {
     if (url.pathname === checkoutCfg.path) return send(res, await checkout(await toRequest(req)));
     if (url.pathname === notifyCfg.path) return send(res, await notify(await toRequest(req)));
+    if (url.pathname === availCfg.path) return send(res, await availability(await toRequest(req)));
+    if (url.pathname === scheduleCfg.path) return send(res, await schedule(await toRequest(req)));
     const m = /^\/api\/mypos\/return\/(ok|cancel)$/.exec(url.pathname);
     if (m) return send(res, await ret(await toRequest(req), { params: { status: m[1] } }));
-
-    if (req.method === 'POST' && url.pathname === '/') {
-      const r = await toRequest(req);
-      console.log('[form submission]', Object.fromEntries(new URLSearchParams(await r.text())));
-      res.writeHead(200).end('ok');
-      return;
-    }
 
     let file = path.join(DIST, decodeURIComponent(url.pathname));
     if (!file.startsWith(DIST)) throw new Error('bad path');

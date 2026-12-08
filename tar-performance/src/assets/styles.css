@@ -67,7 +67,7 @@ h2 { font-size: clamp(2rem, 4.5vw, 2.8rem); }
 
 /* ---------- Hero ---------- */
 .hero { background: var(--ink); color: #d9dadd; padding: clamp(56px, 10vw, 112px) 0 clamp(56px, 9vw, 96px); }
-.hero h1 { color: var(--white); max-width: 22ch; }
+.hero h1 { color: var(--white); max-width: 20ch; font-size: clamp(2.4rem, 6vw, 4rem); }
 .hero-lead { font-size: 1.15rem; max-width: 46ch; margin-bottom: 2rem; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .hero .btn-ghost { color: var(--white); }
@@ -75,7 +75,6 @@ h2 { font-size: clamp(2rem, 4.5vw, 2.8rem); }
 
 /* ---------- Sections ---------- */
 .section { padding: clamp(56px, 9vw, 96px) 0; }
-.section-tint { background: var(--tint); }
 .note { color: var(--muted); font-size: 0.95rem; margin-top: 1.5rem; max-width: 60ch; }
 
 /* ---------- Price list ---------- */
@@ -87,38 +86,36 @@ h2 { font-size: clamp(2rem, 4.5vw, 2.8rem); }
 .price-row .price-tag small { display: block; font: 500 0.75rem/1.4 var(--body); color: var(--muted); }
 .price-row .btn { min-width: 96px; }
 
-/* ---------- Forms ---------- */
-.form-wrap { max-width: 640px; }
-.form-intro { color: var(--muted); margin-top: -0.6rem; margin-bottom: 1.75rem; }
-.pay-form { display: grid; gap: 1rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.25rem, 4vw, 2rem); }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.pay-form label { display: grid; gap: 0.35rem; font-size: 0.92rem; font-weight: 600; color: var(--ink); }
-.hint { font-weight: 400; color: var(--muted); }
-.pay-form input, .pay-form select {
-  width: 100%; min-height: 50px; padding: 0.7rem 0.85rem;
-  font: 400 1rem/1.3 var(--body); color: var(--text);
-  background: var(--white); border: 1.5px solid #d4d5d2; border-radius: 10px;
-  appearance: none; -webkit-appearance: none;
+/* ---------- Booking dialog ---------- */
+.book-dialog {
+  width: min(560px, 100% - 24px); max-height: calc(100% - 24px); overflow: auto;
+  border: 0; border-radius: 16px; padding: 1.75rem clamp(1.25rem, 4vw, 2rem) 1.5rem;
+  color: var(--text); background: var(--white); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
-.pay-form select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2362666f' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 18px; padding-right: 2.5rem;
+.book-dialog::backdrop { background: rgba(11, 11, 12, 0.6); }
+.book-dialog h2 { font-size: 2rem; margin: 0 2.5rem 0.25rem 0; }
+.book-price { color: var(--muted); margin-bottom: 1.5rem; }
+.book-sub { font: 600 1rem/1.3 var(--body); text-transform: none; letter-spacing: 0; margin: 0; }
+.book-hint { color: var(--muted); font-size: 0.92rem; margin: 0.1rem 0 0.9rem; }
+.dialog-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--tint); cursor: pointer; }
+.dialog-close svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.5rem; margin-bottom: 1rem; }
+.day {
+  display: grid; justify-items: center; gap: 0.1rem; padding: 0.6rem 0.25rem; min-height: 64px;
+  font: 400 0.82rem/1.2 var(--body); color: var(--muted);
+  background: var(--white); border: 1.5px solid #d4d5d2; border-radius: 10px; cursor: pointer;
 }
-.pay-form input:focus, .pay-form select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(11, 11, 12, 0.12); }
-.pay-form .invalid { border-color: var(--accent); }
-.pay-form input::placeholder { color: #9a9da4; }
-
-.pay-choice { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; border: 0; }
-.pay-choice[hidden] { display: none; }
-.pay-form .radio { display: flex; align-items: center; gap: 0.55rem; flex: 1 1 200px; padding: 0.8rem 0.95rem; border: 1.5px solid #d4d5d2; border-radius: 10px; font-weight: 500; cursor: pointer; }
-.pay-form .radio:has(input:checked) { border-color: var(--ink); background: var(--tint); }
-.pay-form .radio input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); appearance: auto; -webkit-appearance: radio; }
-
-.form-status { margin: 0; min-height: 1.2em; font-size: 0.95rem; }
-.form-status:empty { display: none; }
-.form-status.error { color: var(--accent-hover); }
-.secure-note { text-align: center; margin: 0; font-size: 0.85rem; color: var(--muted); }
+.day strong { font-size: 0.98rem; color: var(--ink); }
+.day small { font-size: 0.72rem; }
+.day:hover:not(:disabled) { border-color: var(--ink); }
+.day[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: #c9cacd; }
+.day[aria-checked="true"] strong { color: var(--white); }
+.day:disabled { background: var(--tint); border-color: var(--tint); cursor: not-allowed; opacity: 0.6; }
+.book-status { color: var(--accent-hover); font-size: 0.95rem; margin: 0 0 0.75rem; }
+.book-status:empty { display: none; }
+.secure-note { text-align: center; margin: 0.9rem 0 0; font-size: 0.85rem; color: var(--muted); }
 .secure-note svg { display: inline-block; vertical-align: -2px; margin-right: 0.3rem; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* ---------- Result & legal pages ---------- */
 .result { text-align: center; }
@@ -129,7 +126,6 @@ h2 { font-size: clamp(2rem, 4.5vw, 2.8rem); }
 .result-icon.warn { background: #d97706; }
 .result .lead { font-size: 1.12rem; }
 .result .hero-cta { justify-content: center; }
-.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.6rem; }
 .prose h2 { font-size: 1.5rem; margin-top: 2rem; }
 .prose ul { padding-left: 1.2rem; }
 .prose li { margin-bottom: 0.4rem; }
@@ -150,7 +146,6 @@ h2 { font-size: clamp(2rem, 4.5vw, 2.8rem); }
   body { font-size: 16px; }
   .header-phone span { display: none; }
   .hero-cta .btn { flex: 1 1 100%; }
-  .field-row { grid-template-columns: 1fr; }
   .price-row { gap: 0.5rem 0.9rem; }
   .price-row p { font-size: 0.88rem; }
   .price-row .price-tag { font-size: 1.3rem; }
@@ -161,3 +156,4 @@ h2 { font-size: clamp(2rem, 4.5vw, 2.8rem); }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+.nowrap { white-space: nowrap; }
