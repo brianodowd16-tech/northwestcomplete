@@ -16,22 +16,80 @@ const wa = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Hi compl
 ['#waLink', '#waFloat', '#waFoot'].forEach((s) => ($(s).href = wa));
 $('#mailLink').href = `mailto:${CONFIG.email}`; $('#mailLink').textContent = CONFIG.email; $('#yr').textContent = new Date().getFullYear();
 
-const wave = '<svg viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 60 Q50 40 100 60 T200 60 T300 60 T400 60 V120 H0Z" fill="rgba(255,255,255,.12)"/><path d="M0 80 Q60 62 120 80 T240 80 T360 80 T400 78 V120 H0Z" fill="rgba(11,29,42,.35)"/></svg>';
-$('#xcards').innerHTML = Object.values(EXPERIENCES).map((x) => `
-  <article class="card reveal"><div class="art art-${x.id}">${wave}</div><div class="body">
-    <span class="eyebrow">${x.kind === 'stay' ? `${x.minNights}–${x.maxNights} nights` : `${x.hours} hours · up to ${x.maxGuests} guests`}</span>
-    <h3>${x.name}</h3><p style="color:var(--mute);margin:0 0 14px">${x.blurb}</p>
-    <div class="from">from <b>${fmtEUR(Math.round((x.base || x.perPersonNight) * 0.85))}</b> ${x.kind === 'stay' ? 'per person / night' : `per boat (${x.includedGuests} guests)`}</div>
-    <ul class="ticks">${x.includes.map((i) => `<li>${i}</li>`).join('')}</ul>
-    <a class="btn ${x.id === 'full' ? 'btn-gold' : 'btn-line'}" href="#book" data-pick="${x.id}">Check dates →</a></div></article>`).join('');
-const icons = { spear: '🔱', scuba: '⚓', biggame: '🎣', mixed: '🌊' };
-$('#pcards').innerHTML = Object.values(FOCUS).map((f) => `<div class="pursuit reveal"><span class="ic">${icons[f.id]}</span><h3>${f.name}</h3><p>${f.note}</p></div>`).join('');
-const seasonNotes = ['Dentex, grouper', 'Clear & calm', 'Wrecks at 40 m vis', 'Amberjack run', 'Bluefin arrive', 'Bluefin season', 'Warmest water', 'Lampuki begin', 'Lampuki & dorado', 'Lampuki peak', 'Amberjack, tuna', 'Quiet reefs'];
-$('#season').innerHTML = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, i) => {
-  const f = seasonFactor(`2026-${String(i + 1).padStart(2, '0')}-01`).factor;
-  return `<div class="${f > 1 ? 'peak' : f < 1 ? 'win' : ''}"><b>${m}</b>${f > 1 ? 'Peak' : f < 1 ? '−15%' : 'Shoulder'}<i>${seasonNotes[i]}</i></div>`;
-}).join('');
-$('.bubbles').innerHTML = Array.from({ length: 18 }, () => `<span style="left:${Math.random() * 100}%;animation-duration:${8 + Math.random() * 14}s;animation-delay:${-Math.random() * 20}s;transform:scale(${0.4 + Math.random()})"></span>`).join('');
+// Seeded pseudo-random so the charts look the same on every visit
+const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+// Bathymetric contour lines: wobbly closed rings around an "island" centre
+function contours(w, h, cx, cy, rings, seed, step = 26, labels = true) {
+  const r = rng(seed), harm = Array.from({ length: 5 }, (_, k) => ({ a: r() * 0.22 / (k + 1), p: r() * 6.28, f: k + 2 }));
+  let out = '';
+  for (let i = 1; i <= rings; i++) {
+    const R = i * step, pts = [];
+    for (let t = 0; t <= 64; t++) {
+      const th = (t / 64) * Math.PI * 2;
+      const k = 1 + harm.reduce((s, q) => s + q.a * Math.sin(q.f * th + q.p + i * 0.07), 0);
+      pts.push([cx + Math.cos(th) * R * k * 1.35, cy + Math.sin(th) * R * k]);
+    }
+    out += `<path class="${i % 5 === 0 ? 'major' : ''}" d="M${pts.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join('L')}Z"/>`;
+    if (labels && i % 5 === 0) { const q = pts[8]; out += `<text x="${q[0].toFixed(0)}" y="${q[1].toFixed(0)}">${i * 2} m</text>`; }
+  }
+  return out;
+}
+$('#contours').setAttribute('viewBox', '0 0 1440 900');
+$('#contours').innerHTML = contours(1440, 900, 1120, 260, 34, 7, 24) + '<g opacity=".7"><line x1="0" y1="660" x2="1440" y2="660" stroke="rgba(226,194,140,.12)" stroke-dasharray="2 6"/><line x1="980" y1="0" x2="980" y2="900" stroke="rgba(226,194,140,.12)" stroke-dasharray="2 6"/></g>';
+
+const plate = (seed, cx, cy, extra = '') => `<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1">${contours(400, 250, cx, cy, 16, seed, 13, false)}</g>${extra}</svg>`;
+const ART = {
+  half: plate(11, 300, 60, '<circle cx="300" cy="60" r="26" fill="#e2c28c" opacity=".9"/><path d="M0 150h400" stroke="#e2c28c" stroke-opacity=".5"/>'),
+  full: plate(23, 120, 120, '<path d="M150 150l40-62v62zM135 152h80l-10 14h-62z" fill="#f2eee4" opacity=".85"/>'),
+  escape: plate(5, 240, 200, '<path d="M60 90h70v70H60zM72 102h18v18H72zM100 102h18v18H100z" fill="none" stroke="#e2c28c" stroke-width="1.4"/><circle cx="320" cy="70" r="16" fill="none" stroke="#e2c28c"/>'),
+};
+$('#xcards').innerHTML = Object.values(EXPERIENCES).map((x, i) => `
+  <article class="card"><div class="art">${ART[x.id]}<span class="tag">PLATE 0${i + 1} · ${x.kind === 'stay' ? `${x.minNights}–${x.maxNights} NIGHTS` : `${x.hours} HRS · ≤${x.maxGuests} GUESTS`}</span><span class="no">${['i', 'ii', 'iii'][i]}</span></div><div class="body">
+    <h3>${x.name}</h3><p style="color:var(--mute);margin:0 0 10px">${x.blurb}</p>
+    <div class="from">From<b>${fmtEUR(Math.round((x.base || x.perPersonNight) * 0.85))}</b>${x.kind === 'stay' ? 'per person · per night' : `per boat · ${x.includedGuests} guests`}</div>
+    <ul class="ticks">${x.includes.map((t) => `<li>${t}</li>`).join('')}</ul>
+    <a class="btn ${x.id === 'full' ? 'btn-dark' : 'btn-line'}" href="#book" data-pick="${x.id}">Check dates</a></div></article>`).join('');
+
+const ICON = {
+  spear: '<svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M6 48 44 10M44 10l-9 2M44 10l-2 9M38 16l-6 1M38 16l-1 6"/><path d="M14 30c4-2 8-2 10 2-2 4-6 4-10 2z"/></svg>',
+  scuba: '<svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 30c8-10 30-10 38 0-8 10-30 10-38 0z"/><circle cx="27" cy="30" r="5"/><path d="M27 6v8M23 10h8M40 8c2 2 2 5 0 7M44 5c4 4 4 10 0 14"/></svg>',
+  biggame: '<svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 4c0 18 6 30 22 34"/><path d="M30 38c0 6 4 10 10 8"/><path d="M18 30c6-6 18-6 26 2-8 8-20 8-26 2l-4 4v-10z"/><circle cx="38" cy="31" r="1" fill="currentColor"/></svg>',
+  mixed: '<svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="27" cy="27" r="20"/><path d="M27 27 15 15l16 8zM27 27l12 12-16-8z"/><path d="M7 27h4M43 27h4M27 7v4M27 43v4"/></svg>',
+};
+const icons = { spear: '', scuba: '', biggame: '', mixed: '' };
+$('#pcards').innerHTML = Object.values(FOCUS).map((f, i) => `<div class="pursuit"><div class="depth"><span>0${i + 1}</span><span>${['−8 TO −22 M', '−12 TO −40 M', 'SURFACE · BLUE WATER', 'ANY DEPTH'][i]}</span></div>${ICON[f.id]}<h3>${f.name}</h3><p>${f.note}</p></div>`).join('');
+
+// Tide table: monthly sea temperature line over pricing bars, with what's biting
+const TEMP = [15, 15, 15, 16, 19, 22, 25, 27, 26, 23, 20, 17];
+const CATCH = ['Dentex', 'Grouper', 'Wrecks', 'Amberjack', 'Bluefin', 'Bluefin', 'Warmest', 'Lampuki', 'Dorado', 'Lampuki', 'Tuna', 'Reefs'];
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+(() => {
+  const W = 1100, H = 300, cw = W / 12, y = (t) => 230 - (t - 12) * 11;
+  let g = '';
+  MON.forEach((m, i) => {
+    const f = seasonFactor(`2026-${String(i + 1).padStart(2, '0')}-01`).factor, bh = f * 120;
+    g += `<rect class="bar ${f > 1 ? 'peak' : ''}" x="${i * cw + 8}" y="${260 - bh}" width="${cw - 16}" height="${bh}"/>`;
+    g += `<text x="${i * cw + cw / 2}" y="285" text-anchor="middle">${m}</text><text class="catch" x="${i * cw + cw / 2}" y="${252}" text-anchor="middle">${CATCH[i].toUpperCase()}</text>`;
+    g += `<text class="t" x="${i * cw + cw / 2}" y="${y(TEMP[i]) - 12}" text-anchor="middle">${TEMP[i]}°</text>`;
+  });
+  const pts = TEMP.map((t, i) => [i * cw + cw / 2, y(t)]);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p.join(' ')).join('');
+  g += `<path class="line" d="${d}"/>` + pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#061730" stroke="#e2c28c" stroke-width="1.5"/>`).join('');
+  const cm = new Date().getMonth();
+  g += `<rect x="${cm * cw + 2}" y="0" width="${cw - 4}" height="295" fill="none" stroke="#e0573a" stroke-dasharray="3 4"/><text x="${cm * cw + cw / 2}" y="-6" text-anchor="middle" style="fill:#e0573a">NOW</text>`;
+  $('#season').innerHTML = `<svg viewBox="0 -14 ${W} ${H + 14}" role="img" aria-label="Sea temperature by month, from 15 degrees in winter to 27 in August">${g}</svg>`;
+  $('#wtemp').textContent = `${TEMP[cm]} °C`;
+  const sf = seasonFactor(todayISO());
+  $('#wseason').textContent = `${sf.label.replace(' season', '')}${sf.factor < 1 ? ' · −15%' : sf.factor > 1 ? ' · peak' : ''}`;
+})();
+// Panels: full-bleed chart art
+$('#panel1').insertAdjacentHTML('afterbegin', `<svg class="bg" viewBox="0 0 600 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#e2c28c" stroke-opacity=".3">${contours(600, 540, 420, 180, 26, 41, 16, false)}</g><path d="M80 380 c40-30 90-30 130 0 c-40 30-90 30-130 0z M210 380 l24-18 v36z" fill="none" stroke="#e2c28c" stroke-width="1.5"/></svg>`);
+$('#panel2').insertAdjacentHTML('afterbegin', `<svg class="bg" viewBox="0 0 600 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#e2c28c" stroke-opacity=".3">${contours(600, 540, 160, 380, 26, 77, 16, false)}</g>${[0, 1, 2, 3, 4].map((k) => `<circle cx="${430 + k * 6}" cy="${150 - k * 22}" r="${4 + k * 2}" fill="none" stroke="#f2eee4" stroke-opacity=".6"/>`).join('')}</svg>`);
+
+// Depth gauge follows scroll
+const gdot = $('#gdot'), gval = $('#gval');
+const depth = () => { const f = Math.min(1, scrollY / Math.max(1, document.body.scrollHeight - innerHeight)); gdot.style.top = `${f * 210}px`; gval.textContent = `DEPTH ${(f * 40).toFixed(1)} M`; };
+addEventListener('scroll', depth, { passive: true });
 
 // nav + reveal + mobile bar
 const nav = $('#nav'), mbar = $('#mbar');
@@ -49,7 +107,7 @@ $('#quick').addEventListener('submit', (e) => {
 });
 
 // ---------- booking wizard ----------
-const STEPS = ['Experience', 'Date & guests', 'Extras', 'Details & pay'];
+const STEPS = ['Experience', 'Dates', 'Extras', 'Details'];
 function fixGuests() { const x = EXPERIENCES[S.experience]; S.guests = Math.max(x.minGuests, Math.min(x.maxGuests, S.guests)); if (x.kind === 'stay') S.nights = Math.max(x.minNights, Math.min(x.maxNights, S.nights || 4)); S.addons = S.addons.filter((a) => !(ADDONS.find((z) => z.id === a).not || []).includes(S.experience)); }
 const valid = (i) => [() => S.experience && S.focus, () => S.date && dateOk(S.date) === true, () => true, () => D.name.trim().length > 1 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(D.email) && D.phone.replace(/\D/g, '').length >= 7 && (S.focus !== 'scuba' || D.cert)][i]();
 function goto(i, scroll = true) {
@@ -76,7 +134,7 @@ async function loadAvail() {
 
 function render() {
   fixGuests();
-  $('#steps').innerHTML = STEPS.map((s, i) => `<button role="tab" aria-selected="${i === step}" class="${i === step ? 'on' : ''} ${i < step && valid(i) ? 'done' : ''}" data-go="${i}">${i + 1}. ${s}</button>`).join('');
+  $('#steps').innerHTML = STEPS.map((s, i) => `<button role="tab" aria-selected="${i === step}" class="${i === step ? 'on' : ''} ${i < step && valid(i) ? 'done' : ''}" data-go="${i}">Stop ${i + 1}/4<small>${s}</small></button>`).join('');
   $('#stage').innerHTML = [stepExperience, stepDate, stepExtras, stepDetails][step]();
   renderSummary();
 }
@@ -85,8 +143,8 @@ function stepExperience() {
   return `<h3>What are we planning?</h3><p class="sub">Every option is fully private. You can change anything later.</p>
   <div class="opts c3">${Object.values(EXPERIENCES).map((x) => `<label class="opt"><input type="radio" name="experience" value="${x.id}" ${S.experience === x.id ? 'checked' : ''}><b>${x.name}</b><small>${x.kind === 'stay' ? `from ${fmtEUR(Math.round(x.perPersonNight * 0.85))} pp/night` : `from ${fmtEUR(Math.round(x.base * 0.85))} per boat · ${x.hours}h`}</small></label>`).join('')}</div>
   <div class="addcat">Your pursuit</div>
-  <div class="opts c2">${Object.values(FOCUS).map((f) => `<label class="opt"><input type="radio" name="focus" value="${f.id}" ${S.focus === f.id ? 'checked' : ''}><b>${icons[f.id]} ${f.name}</b><small>${f.note}</small></label>`).join('')}</div>
-  <div class="nav-row"><span></span><button class="btn btn-dark" data-go="1" ${valid(0) ? '' : 'disabled'}>Choose dates →</button></div>`;
+  <div class="opts c2">${Object.values(FOCUS).map((f) => `<label class="opt"><input type="radio" name="focus" value="${f.id}" ${S.focus === f.id ? 'checked' : ''}><b>${f.name}</b><small>${f.note}</small></label>`).join('')}</div>
+  <div class="nav-row"><span></span><button class="btn btn-dark" data-go="1" ${valid(0) ? '' : 'disabled'}>Choose dates</button></div>`;
 }
 
 function stepDate() {
@@ -108,7 +166,7 @@ function stepDate() {
   const half = x.id === 'half' && S.date ? `<div><span class="lbl">Time</span><div class="opts c2" style="min-width:300px">${['am', 'pm'].map((s) => `<label class="opt ${free(S.date)[s] > 0 ? '' : 'dis'}"><input type="radio" name="slot" value="${s}" ${S.slot === s ? 'checked' : ''}><b>${s === 'am' ? 'Morning' : 'Afternoon'}</b><small>${s === 'am' ? '09:00–13:00' : '14:00–18:00 · sunset'}</small></label>`).join('')}</div></div>` : '';
   const ok = S.date ? dateOk(S.date) : null;
   return `<h3>When, and who’s coming?</h3><p class="sub">Live availability across our ${CONFIG.vessels} vessels. Prices shown for your group.</p>
-  <div class="cal"><div class="cal-head"><button data-month="-1" ${prevOk ? '' : 'disabled'} aria-label="Previous month">‹</button><b>${new Date(first + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</b><button data-month="1" aria-label="Next month">›</button></div>
+  <div class="cal"><div class="cal-head"><button data-month="-1" ${prevOk ? '' : 'disabled'} aria-label="Previous month">←</button><b>${new Date(first + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</b><button data-month="1" aria-label="Next month">→</button></div>
   <div class="cal-grid">${cells}</div><div class="legend"><span><i></i>Last boat available</span><span>Winter dates are 15% less · peak Jun–Sep</span></div></div>
   <div class="inline">
     <div><span class="lbl">Guests</span><div class="stepper"><button data-g="-1" aria-label="Fewer guests">−</button><output>${S.guests}</output><button data-g="1" aria-label="More guests">+</button></div></div>
@@ -116,7 +174,7 @@ function stepDate() {
     ${half}
   </div>
   <div class="err">${S.date && ok !== true && ok !== 'Other slot' ? 'Some of those dates are taken. Try another start date or fewer nights.' : ''}</div>
-  <div class="nav-row"><button class="btn btn-line" data-go="0">← Back</button><button class="btn btn-dark" data-go="2" ${valid(1) ? '' : 'disabled'}>Add finishing touches →</button></div>`;
+  <div class="nav-row"><button class="btn btn-line back" data-go="0">Back</button><button class="btn btn-dark" data-go="2" ${valid(1) ? '' : 'disabled'}>Add finishing touches</button></div>`;
 }
 
 function stepExtras() {
@@ -124,7 +182,7 @@ function stepExtras() {
   const unit = { booking: '', person: ' pp', day: ' / day', personDay: ' pp / day' };
   return `<h3>Finishing touches</h3><p class="sub">All optional. You can also add them later from your booking page.</p>
   ${cats.map((c) => `<div class="addcat">${c}</div><div class="opts c2">${ADDONS.filter((a) => a.cat === c && !(a.not || []).includes(S.experience)).map((a) => `<label class="opt"><input type="checkbox" name="addon" value="${a.id}" ${S.addons.includes(a.id) ? 'checked' : ''}><span class="price">${fmtEUR(a.price)}${unit[a.unit]}</span><b>${a.name}</b><small>${a.desc}</small></label>`).join('')}</div>`).join('')}
-  <div class="nav-row"><button class="btn btn-line" data-go="1">← Back</button><button class="btn btn-dark" data-go="3">Continue →</button></div>`;
+  <div class="nav-row"><button class="btn btn-line back" data-go="1">Back</button><button class="btn btn-dark" data-go="3">Continue</button></div>`;
 }
 
 function stepDetails() {
@@ -137,7 +195,7 @@ function stepDetails() {
   <label class="field"><span>Dive certification${S.focus === 'scuba' ? '' : ' <small style="font-weight:400;color:var(--mute)">(optional)</small>'}</span><select name="cert"><option value="">Select…</option>${['None, I want a try-dive', 'Open Water', 'Advanced Open Water', 'Rescue / Divemaster', 'Instructor', 'Freediving certified'].map((c) => `<option ${D.cert === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
   <label class="field"><span>Anything we should know? <small style="font-weight:400;color:var(--mute)">(occasion, allergies, hotel for pick-up)</small></span><textarea name="notes" rows="3">${esc(D.notes)}</textarea></label>
   <div class="err" id="bookErr"></div>
-  <div class="nav-row"><button type="button" class="btn btn-line" data-go="2">← Back</button><button class="btn btn-gold" id="payBtn" ${busy ? 'disabled' : ''}>${busy ? 'Securing your dates…' : `Pay ${fmtEUR(q.deposit)} securely →`}</button></div>
+  <div class="nav-row"><button type="button" class="btn btn-line back" data-go="2">Back</button><button class="btn btn-gold" id="payBtn" ${busy ? 'disabled' : ''}>${busy ? 'Securing your dates…' : `Pay ${fmtEUR(q.deposit)} securely`}</button></div>
   <p style="font-size:13px;color:var(--mute);margin:16px 0 0">🔒 Secure card payment via myPOS. Your dates are held for ${CONFIG.holdMinutes} minutes while you pay. By booking you agree to our <a href="/terms">terms</a>.</p></form>`;
 }
 
@@ -146,13 +204,19 @@ function renderSummary() {
   const x = EXPERIENCES[S.experience], q = currentQuote();
   const when = S.date ? new Date(S.date + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'Choose a date';
   const what = `${FOCUS[S.focus]?.name || 'Choose a pursuit'} · ${S.guests} guest${S.guests > 1 ? 's' : ''}${x.kind === 'stay' ? ` · ${S.nights} nights` : x.id === 'half' && S.date ? ` · ${S.slot === 'pm' ? 'afternoon' : 'morning'}` : ''}`;
-  $('#summary').innerHTML = `<span class="eyebrow">Your trip</span><h4>${x.name}</h4><div class="what">${esc(when)}<br>${esc(what)}</div>
-   ${S.date ? `<ul class="lines">${q.lines.map((l) => `<li><span>${esc(l.label)}${l.note ? ` <small style="opacity:.6">(${esc(l.note)})</small>` : ''}</span><span>${fmtEUR(l.amount)}</span></li>`).join('')}${q.discount ? `<li class="disc"><span>Promo ${esc(promo.code)} (−${promo.pct}%)</span><span>−${fmtEUR(q.discount)}</span></li>` : ''}</ul>
+  const endLbl = q.endDate && x.kind === 'stay' ? new Date(q.endDate + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).toUpperCase() : x.id === 'half' ? (S.slot === 'pm' ? '18:00' : '13:00') : '17:00';
+  const startLbl = S.date ? new Date(S.date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).toUpperCase() : '— —';
+  $('#summary').innerHTML = `<div class="pass"><span class="eyebrow" style="margin:0">Boarding pass</span>
+   <div class="route"><div><small>DEPART</small><b>${startLbl}</b><small>GRAND HARBOUR</small></div><svg viewBox="0 0 52 20" fill="none" stroke="currentColor"><path d="M0 10h46M40 4l6 6-6 6"/><circle cx="10" cy="10" r="2" fill="currentColor"/></svg><div class="r"><small>RETURN</small><b>${S.date ? endLbl : '— —'}</b><small>${x.kind === 'stay' ? `${S.nights} NIGHTS` : `${x.hours} HOURS`}</small></div></div>
+   <h4>${x.name}</h4><div class="what">${esc(when)}<br>${esc(what)}</div></div>
+   <div class="tear"><i></i></div><div class="stub">
+   ${S.date ? `<ul class="lines">${q.lines.map((l) => `<li><span>${esc(l.label)}${l.note ? ` <small style="opacity:.6">· ${esc(l.note)}</small>` : ''}</span><span>${fmtEUR(l.amount)}</span></li>`).join('')}${q.discount ? `<li class="disc"><span>Promo ${esc(promo.code)} −${promo.pct}%</span><span>−${fmtEUR(q.discount)}</span></li>` : ''}</ul>
    <div class="total"><span>Total</span><b>${fmtEUR(q.total)}</b></div>
-   <div class="due"><div class="now"><span>${q.payInFull ? 'Pay in full today' : 'Deposit today (30%)'}</span><span>${fmtEUR(q.deposit)}</span></div>${q.balance ? `<div><span>Balance by ${q.balanceDueDate}</span><span>${fmtEUR(q.balance)}</span></div>` : ''}</div>`
-   : `<p class="empty">Pick a date to see your exact price. Everything is shown upfront, including taxes.</p>`}
+   <div class="due"><div class="now"><span>${q.payInFull ? 'Pay in full today' : 'Deposit today · 30%'}</span><span>${fmtEUR(q.deposit)}</span></div>${q.balance ? `<div><span>Balance by ${q.balanceDueDate}</span><span>${fmtEUR(q.balance)}</span></div>` : ''}</div>`
+   : `<p class="empty">Choose a date to see your exact price. Everything is shown upfront, including taxes.</p>`}
    <ul class="perks">${(q.freeCancelUntil ? [`Free cancellation until ${q.freeCancelUntil}`] : []).concat(x.includes.slice(0, 3)).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
-   <div class="promo"><input id="promoIn" placeholder="Promo code" value="${esc(promo.code)}" aria-label="Promo code"><button id="promoBtn">Apply</button></div><div class="promo-msg" id="promoMsg">${promo.pct ? `✓ ${promo.pct}% off applied` : ''}</div>`;
+   <div class="promo"><input id="promoIn" placeholder="Promo code" value="${esc(promo.code)}" aria-label="Promo code"><button id="promoBtn">Apply</button></div><div class="promo-msg" id="promoMsg">${promo.pct ? `✓ ${promo.pct}% off applied` : ''}</div>
+   <div class="barcode" aria-hidden="true"></div><div class="ref"><span>COMPLETE.HOLIDAY</span><span>${(S.experience + (S.date || '')).toUpperCase().replace(/-/g, '')}</span></div></div>`;
   $('#mbarTotal').textContent = S.date ? fmtEUR(q.total) : ''; $('#mbarWhat').textContent = S.date ? `${x.name} · ${when}` : 'Private charters from €1,233';
 }
 

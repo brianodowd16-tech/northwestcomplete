@@ -30,7 +30,7 @@ export const EXPERIENCES = {
     id: 'full', kind: 'day', name: 'Full-Day Charter', hours: 8,
     blurb: 'Gozo, Comino and the deep reefs. Three sites and a long lunch cooked on board from what you caught.',
     base: 2650, includedGuests: 4, extraGuest: 295, minGuests: 1, maxGuests: 8,
-    includes: ['Everything in the half day', 'Chef on board & catch-to-plate lunch', 'Premium wine pairing', 'Gozo & Comino routes'],
+    includes: ['Private skipper, guide & all equipment', 'Chef on board & catch-to-plate lunch', 'Premium wine pairing', 'Gozo & Comino routes'],
   },
   escape: {
     id: 'escape', kind: 'stay', name: 'All-Inclusive Escape', perPersonNight: 1190,
