@@ -1,3 +1,4 @@
+import { mountConsultant } from './consultant.js';
 import { CONFIG, EXPERIENCES, FOCUS, VESSELS, OCCASIONS, EXTRAS, ADDONS, offers, quote, addDays, todayISO, daysBetween, fmtEUR, occupiedSlots } from './catalog.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -51,7 +52,7 @@ $('#xcards').innerHTML = Object.values(EXPERIENCES).map((x) => `
 
 // nav + mobile bar
 const nav = $('#nav'), mbar = $('#mbar');
-addEventListener('scroll', () => { nav.classList.toggle('solid', scrollY > 40); const b = $('#book').getBoundingClientRect(); mbar.classList.toggle('show', scrollY > innerHeight * 0.8 && !(b.top < innerHeight && b.bottom > 0)); }, { passive: true });
+addEventListener('scroll', () => { nav.classList.toggle('solid', scrollY > 40); const inView = (el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }; mbar.classList.toggle('show', scrollY > innerHeight * 0.8 && !inView($('#book')) && !inView($('#consult'))); }, { passive: true });
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-pick]'); if (!a) return;
   S.experience = a.dataset.pick; S.date = ''; month = null; fix(); goto(0, false);
@@ -165,6 +166,7 @@ function renderSummary() {
    ${q.discount ? `<p class="promo-msg">Includes ${promo.pct}% off with ${esc(promo.code)}</p>` : ''}`
    : `<p class="empty">Choose an arrival day to see the exact price.</p>`}
    <ul class="perks">${q.freeCancelUntil ? `<li>Free cancellation until ${esc(nice(q.freeCancelUntil, { day: 'numeric', month: 'long' }))}</li>` : ''}<li>${esc(x.stay)}</li></ul>`;
+  const mb = $('#mbar .btn'); mb.href = S.date ? '#book' : '#consult'; mb.textContent = S.date ? 'Book' : 'Plan my trip';
   $('#mbarTotal').textContent = S.date ? fmtEUR(q.total) : ''; $('#mbarWhat').textContent = S.date ? `${x.short}, ${nice(S.date, { day: 'numeric', month: 'short' })}` : 'Private trips';
 }
 
@@ -219,6 +221,29 @@ stage.addEventListener('submit', async (e) => {
 });
 
 
+
+
+// ---------- the consultant: first stop for every visitor ----------
+const consultant = mountConsultant($('#consult'), {
+  firstFree(plan, from) {
+    const st = { ...S, experience: plan.trip, nights: plan.nights, guests: plan.guests, addons: plan.addons };
+    const fits = (d) => daysBetween(todayISO(), d) >= CONFIG.leadDaysEscape && avail[d] && occupiedSlots({ ...st, date: d }).every(([dd, s]) => free(dd)[s] > 0);
+    let fallback = null;
+    for (let k = 0; k < 120; k++) {
+      const d = addDays(from, k); if (!fits(d)) continue;
+      fallback ??= d;
+      const dow = new Date(d + 'T00:00:00Z').getUTCDay(); if (dow >= 1 && dow <= 3) return d;
+    }
+    return fallback;
+  },
+  apply(st) {
+    Object.assign(S, { experience: st.experience, focus: st.focus, nights: st.nights, guests: st.guests, addons: [...st.addons], date: st.date });
+    if (!S.date || dateOk(S.date) !== true) S.date = '';
+    month = (st.date || addDays(todayISO(), CONFIG.leadDaysEscape)).slice(0, 7); save();
+    goto(1); toast('Your plan is in. Choose your arrival day, or keep the one suggested.');
+  },
+});
+document.addEventListener('click', (e) => { if (e.target.closest('a[href="#consult"]')) setTimeout(() => consultant.focus(), 450); });
 
 addEventListener('error', () => toast('Something went wrong. Please refresh the page.'));
 addEventListener('unhandledrejection', () => toast('Something went wrong. Please refresh the page.'));
