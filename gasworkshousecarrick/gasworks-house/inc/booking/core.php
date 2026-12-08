@@ -47,6 +47,10 @@ function gwh_booking_defaults() {
 		'arrival_info'         => function_exists( 'gwh_default_arrival_info' ) ? gwh_default_arrival_info() : '',
 		'review_email'         => '1',
 		'review_url'           => '',
+		'recover_email'        => '1',
+		'owner_digest'         => '1',
+		'cleaner_email'        => '',
+		'cruise_email'         => '',
 		'checkin_time'         => '4pm',
 		'checkout_time'        => '11am',
 		'payment_instructions' => "To secure your dates, please pay a 30% deposit within 3 days by bank transfer:\n\nAccount name:\nIBAN:\nBIC:\nReference: your name and arrival date\n\nThe balance is due 14 days before arrival.",
@@ -508,7 +512,7 @@ function gwh_booking_summary( $b ) {
 	if ( (float) $b['paid'] > 0 ) {
 		$lines[] = 'Paid:       ' . gwh_money( $b['paid'] );
 		if ( (float) $b['balance'] > 0 && 'paid' !== $b['balance_status'] ) {
-			$lines[] = 'Balance:    ' . gwh_money( $b['balance'] ) . ', charged automatically to your card on ' . gwh_nice_date( $b['balance_date'] );
+			$lines[] = 'Balance:    ' . gwh_money( $b['balance'] ) . ( 'stripe' === $b['gateway'] || gwh_mypos_token_charges() ? ', charged automatically to your card on ' : ', due on ' ) . gwh_nice_date( $b['balance_date'] );
 		}
 	}
 	if ( $q['deposit'] > 0 ) {

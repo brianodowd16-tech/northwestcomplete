@@ -362,12 +362,14 @@ function gwh_sanitize_booking_settings( $in ) {
 		add_settings_error( 'gwh_booking', 'gwh_mypos', __( 'That myPOS configuration pack couldn\'t be read (it should be one long block of letters and numbers from your myPOS account). It wasn\'t saved.', 'gasworks-house' ) );
 		$out['mypos_config_pack'] = $saved['mypos_config_pack'] ?? '';
 	}
-	foreach ( array( 'arrival_email', 'review_email' ) as $k ) {
+	foreach ( array( 'arrival_email', 'review_email', 'recover_email', 'owner_digest' ) as $k ) {
 		$out[ $k ] = empty( $in[ $k ] ) ? '0' : '1';
 	}
 	$out['arrival_days']       = (string) max( 1, absint( $in['arrival_days'] ?? 3 ) );
 	$out['arrival_info']       = sanitize_textarea_field( $in['arrival_info'] ?? '' );
 	$out['review_url']         = esc_url_raw( $in['review_url'] ?? '' );
+	$out['cleaner_email']      = sanitize_email( $in['cleaner_email'] ?? '' );
+	$out['cruise_email']       = sanitize_email( $in['cruise_email'] ?? '' );
 	$out['deposit_percent'] = (string) min( 100, max( 0, absint( $in['deposit_percent'] ?? 30 ) ) );
 	$out['balance_days']    = (string) absint( $in['balance_days'] ?? 14 );
 
@@ -633,6 +635,24 @@ function gwh_render_booking_settings() {
 						<p><input type="url" name="gwh_booking[review_url]" value="<?php echo esc_attr( $val( 'review_url' ) ); ?>" class="regular-text" placeholder="<?php echo esc_attr( gwh_mod( 'maps_listing_url' ) ); ?>"></p>
 						<p class="description"><?php esc_html_e( 'Review link. Leave blank to use your Google Business Profile link. For a direct "write a review" link, open your profile on Google, click "Ask for reviews" and copy the link.', 'gasworks-house' ); ?></p>
 					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Also automatic', 'gasworks-house' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="gwh_booking[owner_digest]" value="1" <?php checked( '1', $val( 'owner_digest' ) ); ?>> <?php esc_html_e( 'Email me a daily summary at 8am (arrivals, money outstanding, problems). Skipped on quiet days.', 'gasworks-house' ); ?></label><br>
+						<label><input type="checkbox" name="gwh_booking[recover_email]" value="1" <?php checked( '1', $val( 'recover_email' ) ); ?>> <?php esc_html_e( 'Nudge guests who left the payment page, if their dates are still free (once)', 'gasworks-house' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Always on: payment reminders every 3 days (up to 3), an alert to you if money is still unpaid 2 days before arrival, damage holds released when a booking is cancelled, and an alert if the Airbnb calendar stops syncing.', 'gasworks-house' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gwh-cleaner"><?php esc_html_e( 'Cleaner\'s email', 'gasworks-house' ); ?></label></th>
+					<td><input id="gwh-cleaner" type="email" name="gwh_booking[cleaner_email]" value="<?php echo esc_attr( $val( 'cleaner_email' ) ); ?>" class="regular-text">
+						<p class="description"><?php esc_html_e( 'Gets a notice 2 days before every check-out (website and Airbnb), with the next arrival and how many beds to make.', 'gasworks-house' ); ?></p></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gwh-cruise-email"><?php esc_html_e( 'Cruise operator\'s email', 'gasworks-house' ); ?></label></th>
+					<td><input id="gwh-cruise-email" type="email" name="gwh_booking[cruise_email]" value="<?php echo esc_attr( $val( 'cruise_email' ) ); ?>" class="regular-text">
+						<p class="description"><?php esc_html_e( 'When a group pays for a stay with the cruise, the booking request goes straight to the operator (you\'re copied in).', 'gasworks-house' ); ?></p></td>
 				</tr>
 			</tbody></table>
 			<?php submit_button(); ?>

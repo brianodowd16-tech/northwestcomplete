@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'GWH_VERSION', '1.6.0' );
+define( 'GWH_VERSION', '1.7.0' );
 
 require get_template_directory() . '/inc/defaults.php';
 require get_template_directory() . '/inc/customizer.php';
@@ -21,6 +21,7 @@ require get_template_directory() . '/inc/booking/api.php';
 require get_template_directory() . '/inc/booking/payments.php';
 require get_template_directory() . '/inc/booking/mypos.php';
 require get_template_directory() . '/inc/booking/automation.php';
+require get_template_directory() . '/inc/booking/operations.php';
 require get_template_directory() . '/inc/booking/admin.php';
 
 /**

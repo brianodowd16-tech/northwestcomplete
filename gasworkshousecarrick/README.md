@@ -132,6 +132,17 @@ These run by themselves every hour:
 | **Arrival details** to the guest, with a copy to you (includes any unpaid balance and the cruise booking) | 3 days before arrival |
 | **Thank-you + review request** (links to your Google profile) | day after check-out |
 
+| Balance reminder (every 3 days, max 3) and alert to you if still unpaid | from the due date; alert 2 days before arrival |
+| Damage-hold reminder + alert to you if not approved | arrival day |
+| Damage hold released when you cancel or decline a booking | hourly |
+| "Your dates are still free" nudge to guests who left the payment page | ~1 hour later, once |
+| Cleaner turnover notice (website + Airbnb stays, beds to make) | 2 days before each check-out |
+| Cruise booking request to the operator (you're copied) | as soon as the stay is paid |
+| Alert if the Airbnb calendar stops syncing | after 6 hours of failures |
+| Daily summary to you (skipped on quiet days) | 8am |
+
+A **Gasworks House** box on the WordPress dashboard shows upcoming stays, what's paid, and whether payments, Airbnb sync and the scheduler are healthy. Add your cleaner's and the cruise operator's emails under **6. Automatic guest emails**.
+
 Edit the arrival text (fill in parking, how to get in, Wi-Fi) and the review link, or switch the emails off, under **6. Automatic guest emails**. That section also shows when the jobs last ran.
 
 **Set up the Hostinger cron job (important).** WordPress only runs scheduled jobs when someone visits the site. To make payments and emails go out on time:
