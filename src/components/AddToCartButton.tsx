@@ -53,6 +53,7 @@ export function AddToCartButton({ item, withQuantity = false, label, className =
             min={item.minQty}
             max={item.maxQty}
             value={qty}
+            data-nw-qty={item.id}
             onChange={(e) => setQty(Number(e.target.value))}
             onBlur={() => setQty((q) => Math.min(item.maxQty, Math.max(item.minQty, Math.round(q) || item.minQty)))}
             className="w-24 rounded-md border border-slate-300 px-3 py-2 focus:border-sea-500 focus:outline-none focus:ring-2 focus:ring-sea-200"
@@ -62,6 +63,7 @@ export function AddToCartButton({ item, withQuantity = false, label, className =
       <button
         type="button"
         onClick={handleAdd}
+        data-nw-add={JSON.stringify({ id: item.id, name: item.name, price: item.price, unit: item.unit, min: item.minQty, max: item.maxQty })}
         className="inline-flex items-center gap-2 rounded-md bg-sea-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sea-700 focus:outline-none focus:ring-2 focus:ring-sea-300"
       >
         <Icon name={added ? "check" : "cart"} className="h-4 w-4" />

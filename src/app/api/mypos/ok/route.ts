@@ -14,7 +14,7 @@ async function handle(request: Request) {
   const cfg = getMyposConfig();
   const data = cfg ? verifyCallback(cfg, entries) : null;
   const order = data?.orderid ?? "";
-  const target = new URL("/checkout/success", getMarket(marketFromHost(request.headers.get("host"))).url);
+  const target = new URL("/checkout/success", getMarket(marketFromHost()).url);
   if (order) target.searchParams.set("order", order);
   return NextResponse.redirect(target, 303);
 }

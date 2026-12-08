@@ -11,16 +11,9 @@ import { Icon } from "./Icon";
 const NAV = {
   mt: [
     { href: "/services", label: "Services" },
+    { href: "/shop", label: "Detailing" },
     { href: "/boats", label: "Brokerage" },
     { href: "/engine-sourcing", label: "Repower" },
-    { href: "/about", label: "About" },
-    { href: "/contact", label: "Contact" },
-  ],
-  ie: [
-    { href: "/services", label: "Services" },
-    { href: "/shop", label: "Shop" },
-    { href: "/boats", label: "Boats for Sale" },
-    { href: "/engine-sourcing", label: "Engine Sourcing" },
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
   ],
@@ -94,7 +87,7 @@ export function Header({ market }: { market: Market }) {
           >
             {cta}
           </Link>
-          <Link href="/cart" className="relative rounded-md p-2 hover:bg-slate-100" aria-label={`Basket, ${count} items`}>
+          <Link href="/cart" data-nw-cart className="relative rounded-md p-2 hover:bg-slate-100" aria-label={`Basket, ${count} items`}>
             <Icon name="cart" />
             {ready && count > 0 && (
               <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1 text-xs font-bold text-white">

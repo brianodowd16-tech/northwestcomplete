@@ -30,9 +30,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ market
           <li>Couriers, for shop deliveries</li>
         </ul>
         <h2>How long we keep it</h2>
-        <p>Enquiries are kept for up to 2 years. Order and invoice records are kept for 6 years as required by Irish Revenue.</p>
+        <p>Enquiries are kept for up to 2 years. Order and invoice records are kept for 6 years as required by tax law.</p>
         <h2>Your rights</h2>
-        <p>You can request access to, correction or deletion of your data, or object to its processing, by emailing us. You can also complain to the Data Protection Commission (dataprotection.ie).</p>
+        <p>You can request access to, correction or deletion of your data, or object to its processing, by emailing us. You can also complain to the the Information and Data Protection Commissioner (idpc.org.mt).</p>
       </article>
     </>
   );

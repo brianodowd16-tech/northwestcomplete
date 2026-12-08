@@ -65,7 +65,7 @@ export function EnquiryForm({ type, fields = [], submitLabel = "Send enquiry", d
   const all = [...baseFields, ...fields];
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={onSubmit} data-nw-form className="grid gap-4 sm:grid-cols-2">
       {all.map((f) => (
         <label key={f.name} className={`text-sm font-medium text-slate-700 ${f.full || f.type === "textarea" ? "sm:col-span-2" : ""}`}>
           {f.label}

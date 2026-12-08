@@ -3,7 +3,7 @@ import type { Service } from "./services";
 
 type Copy = { name: string; short: string; intro: string };
 
-/** Malta (Northwest Yachting) wording for each service; Ireland uses the copy in services.ts. */
+/** Client-facing wording for each service (services.ts holds the base data and booking options). */
 const malta: Record<string, Copy> = {
   "mechanical-services": {
     name: "Engineering & Maintenance",

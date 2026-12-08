@@ -112,7 +112,7 @@ export function CheckoutForm({ market, countries }: { market: string; countries:
               <>
                 <label className="text-sm font-medium text-slate-700 sm:col-span-2">Address *<input name="address" required autoComplete="street-address" className={input} /></label>
                 <label className="text-sm font-medium text-slate-700">Town / city *<input name="city" required autoComplete="address-level2" className={input} /></label>
-                <label className="text-sm font-medium text-slate-700">Eircode / postcode<input name="zip" autoComplete="postal-code" className={input} /></label>
+                <label className="text-sm font-medium text-slate-700">Postcode<input name="zip" autoComplete="postal-code" className={input} /></label>
               </>
             )}
           </fieldset>

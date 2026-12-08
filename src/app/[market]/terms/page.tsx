@@ -14,7 +14,7 @@ export default async function TermsPage({ params }: { params: Promise<{ market: 
           Template terms — please have these reviewed by a solicitor before launch.
         </p>
         <h2>1. About us</h2>
-        <p>This website is operated by {m.name} ({m.domain}), operating in Ireland and Malta. Contact: {site.email}.</p>
+        <p>This website is operated by {m.name} ({m.domain}), operating in Malta and Gozo. Contact: {site.email}.</p>
         <h2>2. Prices & payment</h2>
         <p>All prices are in euro and include VAT at the applicable rate. Payments are processed securely by myPOS; we never see or store your full card details.</p>
         <h2>3. Services & bookings</h2>
@@ -27,7 +27,7 @@ export default async function TermsPage({ params }: { params: Promise<{ market: 
         </ul>
         <h2>4. Shop orders, delivery & returns</h2>
         <ul>
-          <li>We deliver to the Republic of Ireland, Northern Ireland, Malta and Gozo, usually within 2–4 working days of dispatch in Ireland and longer to Malta.</li>
+          <li>We deliver Northwest Detailing products across Malta and Gozo, usually within 1–2 working days of dispatch.</li>
           <li>Under EU consumer law you may cancel a shop order within 14 days of receipt. Items must be unused and in original packaging. Parts ordered specifically for your engine may be excluded where permitted by law.</li>
           <li>Gift vouchers are valid for two years from purchase and are non-refundable once issued.</li>
         </ul>
@@ -37,9 +37,9 @@ export default async function TermsPage({ params }: { params: Promise<{ market: 
           <li>Reservation deposits are fully refundable if you decide not to proceed following viewing or survey, unless otherwise agreed in writing.</li>
         </ul>
         <h2>6. Liability</h2>
-        <p>Nothing in these terms limits your statutory rights as a consumer under Irish law.</p>
+        <p>Nothing in these terms limits your statutory rights as a consumer under Maltese and EU law.</p>
         <h2>7. Governing law</h2>
-        <p>These terms are governed by the laws of Ireland.</p>
+        <p>These terms are governed by the laws of Malta.</p>
       </article>
     </>
   );

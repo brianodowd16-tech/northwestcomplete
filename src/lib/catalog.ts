@@ -88,9 +88,9 @@ export function getCatalogItem(id: string): CatalogItem | undefined {
 }
 
 export type DeliveryCountry = {
-  code: "IE" | "NI" | "MT";
+  code: "MT";
   /** ISO 3166-1 alpha-3 code sent to myPOS. */
-  iso3: "IRL" | "GBR" | "MLT";
+  iso3: "MLT";
   name: string;
   /** Tracked delivery price in cents. */
   delivery: number;
@@ -99,9 +99,7 @@ export type DeliveryCountry = {
 };
 
 export const COUNTRIES: DeliveryCountry[] = [
-  { code: "IE", iso3: "IRL", name: "Ireland", delivery: 795, freeOver: 10000 },
-  { code: "NI", iso3: "GBR", name: "Northern Ireland", delivery: 795, freeOver: 10000 },
-  { code: "MT", iso3: "MLT", name: "Malta & Gozo", delivery: 1495, freeOver: 15000 },
+  { code: "MT", iso3: "MLT", name: "Malta & Gozo", delivery: 995, freeOver: 10000 },
 ];
 
 export const getCountry = (code: string) => COUNTRIES.find((c) => c.code === code);
@@ -112,5 +110,5 @@ export function deliveryPrice(country: DeliveryCountry, goodsTotal: number, meth
   return country.delivery;
 }
 
-/** Shown in shop copy: the Irish rate and threshold. */
+/** Shown in shop copy. */
 export const SHIPPING = { standard: COUNTRIES[0].delivery, freeOver: COUNTRIES[0].freeOver };

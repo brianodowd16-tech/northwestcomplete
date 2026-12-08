@@ -2,24 +2,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { partners, serviceCopy } from "@/data/content";
 import { services } from "@/data/services";
-import { MARKETS, site, type Market } from "@/lib/site";
+import { site, type Market } from "@/lib/site";
 import { Wordmark } from "./Header";
 import { Icon } from "./Icon";
 
 const EXPLORE = {
   mt: [
+    { href: "/shop", label: "Northwest Detailing" },
     { href: "/boats", label: "Yachts for Sale" },
     { href: "/boats/sell", label: "Sell Your Yacht" },
     { href: "/engine-sourcing", label: "Repower" },
     { href: "/contact?type=quote", label: "Private Consultation" },
-    { href: "/about", label: "About Us" },
-  ],
-  ie: [
-    { href: "/shop", label: "Shop" },
-    { href: "/boats", label: "Boats for Sale" },
-    { href: "/boats/sell", label: "Sell Your Boat" },
-    { href: "/engine-sourcing", label: "Engine Sourcing" },
-    { href: "/contact?type=quote", label: "Get a Quote" },
     { href: "/about", label: "About Us" },
   ],
 };
@@ -30,12 +23,6 @@ const CTA = {
     title: "Speak to",
     accent: `${site.contactName} directly.`,
     body: `One call or message and ${site.contactName} takes it from there: a discreet visit to your berth, a clear proposal and the work done to the highest standard.`,
-  },
-  ie: {
-    eyebrow: `Talk to ${site.contactName}`,
-    title: "Got a job for us?",
-    accent: "Send a photo on WhatsApp.",
-    body: `Snap the engine, the gelcoat or the hull and send it over. ${site.contactName} will come back to you with advice and a price, usually the same day.`,
   },
 };
 
@@ -52,7 +39,6 @@ function EmailText() {
 
 export function Footer({ market }: { market: Market }) {
   const cta = CTA[market.id];
-  const sister = MARKETS[market.sister.id];
   return (
     <footer className="relative mt-16 overflow-hidden bg-navy-950 text-white/80">
       {/* Wave edge rising out of the page background */}
@@ -166,12 +152,6 @@ export function Footer({ market }: { market: Market }) {
               <li className="flex gap-3">
                 <Icon name="pin" className="h-5 w-5 shrink-0 text-sea-300" />
                 {market.region}
-              </li>
-              <li className="flex gap-3">
-                <Icon name="anchor" className="h-5 w-5 shrink-0 text-sea-300" />
-                <a href={sister.url} className="hover:text-sea-300">
-                  Also in {market.sister.label}: {sister.name}
-                </a>
               </li>
               <li className="flex gap-3">
                 <Icon name="clock" className="h-5 w-5 shrink-0 text-sea-300" />

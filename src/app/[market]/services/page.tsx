@@ -9,7 +9,7 @@ import { formatPrice, getMarket } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Marine Services",
-  description: "Book marine mechanical, polishing, fiberglass, welding, electrical, solar, cleaning, brokerage and engine sourcing services in Ireland and Malta.",
+  description: "Book marine mechanical, polishing, fiberglass, welding, electrical, solar, cleaning, brokerage and engine sourcing services for yachts in Malta and Gozo.",
 };
 
 export default async function ServicesPage({ params }: { params: Promise<{ market: string }> }) {
@@ -18,10 +18,10 @@ export default async function ServicesPage({ params }: { params: Promise<{ marke
     <>
       <PageHeader
         eyebrow="Services"
-        title={m.luxury ? "Complete care for your yacht" : "Book online or get a fixed quote"}
+        title="Complete care for your yacht"
         intro={
           m.luxury
-            ? "From planned maintenance to full refits, every service is tailored to your yacht and delivered by our own team. Prices shown are a starting point; your proposal is always bespoke."
+            ? "From planned maintenance to full refits, every service can be booked and paid for online, or start with a tailored proposal. Delivered by our own team across Malta and Gozo."
             : "Standard jobs can be booked and paid for online. Bigger projects start with an inspection or deposit and a fixed written quote."
         }
       />
@@ -48,13 +48,13 @@ export default async function ServicesPage({ params }: { params: Promise<{ marke
               <ul className="mt-3 flex flex-wrap gap-2">
                 {s.options.map((o) => (
                   <li key={o.id} className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700">
-                    {o.name} · {m.luxury && o.unit !== "deposit" ? "from " : ""}{formatPrice(o.price)}{o.unit === "per-foot" ? "/ft" : ""}
+                    {o.name} · {formatPrice(o.price)}{o.unit === "per-foot" ? "/ft" : ""}
                   </li>
                 ))}
               </ul>
             </div>
             <Link href={`/services/${s.slug}`} className="rounded-md bg-sea-600 px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-sea-700">
-              {m.luxury ? "Discover" : "View & book"}
+              View & book
             </Link>
           </article>
         ); })}

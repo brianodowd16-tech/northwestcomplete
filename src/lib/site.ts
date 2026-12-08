@@ -8,7 +8,7 @@ export const site = {
   currency: "eur",
 };
 
-export type MarketId = "mt" | "ie";
+export type MarketId = "mt";
 
 export type Market = {
   id: MarketId;
@@ -22,15 +22,13 @@ export type Market = {
   /** Countries for structured data. */
   countries: string[];
   /** Delivery/checkout countries offered (codes from lib/catalog COUNTRIES). */
-  checkoutCountries: ("IE" | "NI" | "MT")[];
+  checkoutCountries: "MT"[];
   /** Logo image, or null to use the typographic wordmark. */
   logo: { src: string; width: number; height: number } | null;
   /** Online shop for parts and care products. */
   shop: boolean;
   /** Luxury presentation: "from" prices and proposals instead of add-to-basket for standard services. */
   luxury: boolean;
-  /** The sister site, linked from the footer. */
-  sister: { id: MarketId; label: string };
 };
 
 export const MARKETS: Record<MarketId, Market> = {
@@ -45,24 +43,8 @@ export const MARKETS: Record<MarketId, Market> = {
     countries: ["Malta"],
     checkoutCountries: ["MT"],
     logo: null,
-    shop: false,
-    luxury: true,
-    sister: { id: "ie", label: "Ireland" },
-  },
-  ie: {
-    id: "ie",
-    name: "Northwest Boat Maintenance",
-    domain: "ie.northwestboatmaintenance.com",
-    url: process.env.NEXT_PUBLIC_IE_URL ?? "https://ie.northwestboatmaintenance.com",
-    tagline: "Marine engineering, restoration & brokerage in the North West of Ireland",
-    region: "North West of Ireland",
-    areas: ["Donegal", "Sligo", "Leitrim", "Mayo", "Lough Erne", "Killybegs", "Mullaghmore"],
-    countries: ["Ireland"],
-    checkoutCountries: ["IE", "NI"],
-    logo: { src: "/images/northwest-boat-maintenance-logo.png", width: 489, height: 246 },
     shop: true,
-    luxury: false,
-    sister: { id: "mt", label: "Malta" },
+    luxury: true,
   },
 };
 
@@ -72,9 +54,9 @@ export function getMarket(id: string | undefined | null): Market {
   return MARKETS[(id as MarketId) in MARKETS ? (id as MarketId) : "mt"];
 }
 
-/** Which site a request is for, from its host name (ie.* is Ireland, everything else Malta). */
-export function marketFromHost(host: string | null | undefined): MarketId {
-  return host?.toLowerCase().startsWith("ie.") ? "ie" : "mt";
+/** Which site a request is for. Only Malta is served. */
+export function marketFromHost(): MarketId {
+  return "mt";
 }
 
 export function formatPrice(cents: number) {

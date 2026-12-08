@@ -66,9 +66,9 @@ export default async function ServicePage({ params }: { params: Params }) {
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               {lux ? (
                 <>
-                  <li>Tell us about your yacht and what you have in mind.</li>
-                  <li>{site.contactName} visits your berth and sends a detailed written proposal.</li>
-                  <li>Work is scheduled around your plans and your guests.</li>
+                  <li>Book and pay online, or request a tailored proposal.</li>
+                  <li>{site.contactName} confirms a date within one working day, around your plans and your guests.</li>
+                  <li>Any additional work is agreed with you in writing before we start.</li>
                 </>
               ) : (
                 <>
@@ -82,7 +82,7 @@ export default async function ServicePage({ params }: { params: Params }) {
         </section>
 
         <section>
-          <h2 className="font-display text-2xl font-bold text-navy-900">{lux ? "Indicative pricing" : "Book & pay online"}</h2>
+          <h2 className="font-display text-2xl font-bold text-navy-900">{lux ? "Book online or request a proposal" : "Book & pay online"}</h2>
           <div className="mt-5 space-y-4">
             {service.options.map((o) => {
               const item = getCatalogItem(o.id)!;
@@ -91,30 +91,30 @@ export default async function ServicePage({ params }: { params: Params }) {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h3 className="font-semibold text-navy-900">{o.name}</h3>
                     <p className="font-bold text-navy-900">
-                      {lux && o.unit !== "deposit" && <span className="text-sm font-medium text-slate-500">From </span>}
                       {formatPrice(o.price)}
                       <span className="text-sm font-medium text-slate-500">{unitLabel[o.unit]}</span>
                     </p>
                   </div>
                   <p className="mt-1 text-sm text-slate-600">{o.description}</p>
-                  {lux && o.unit !== "deposit" ? (
-                    <Link
-                      href={`/contact?type=quote&service=${encodeURIComponent(copy.name)}`}
-                      className="mt-4 inline-block rounded-full border border-navy-900 px-5 py-2 text-xs font-semibold uppercase tracking-widest text-navy-900 transition hover:bg-navy-900 hover:text-white"
-                    >
-                      Request a proposal
-                    </Link>
-                  ) : (
-                    <AddToCartButton item={item} className="mt-4" label={lux ? "Secure your slot" : undefined} />
-                  )}
+                  <div className="mt-4 flex flex-wrap items-end gap-3">
+                    <AddToCartButton item={item} label={o.unit === "deposit" ? "Secure your slot" : "Book now"} />
+                    {lux && (
+                      <Link
+                        href={`/contact?type=quote&service=${encodeURIComponent(copy.name)}`}
+                        className="rounded-md border border-navy-900 px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-navy-900 hover:text-white"
+                      >
+                        Request a proposal
+                      </Link>
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
           <p className="mt-4 text-sm text-slate-500">
             {lux
-              ? "Prices include VAT and are a starting point; every proposal is tailored to your yacht. We work across Malta and Gozo."
-              : "Prices include VAT. Call-outs outside the North West may carry a travel charge — we'll always confirm before work begins."}
+              ? "Prices include VAT. Per-foot prices use your yacht's overall length. Larger or bespoke projects receive a tailored proposal. We work across Malta and Gozo."
+              : ""}
           </p>
         </section>
       </div>

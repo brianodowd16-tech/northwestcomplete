@@ -6,7 +6,7 @@ import { site, getMarket } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About Us",
-  description: "The team behind Northwest Yachting in Malta and Northwest Boat Maintenance in Ireland.",
+  description: "The team behind Northwest Yachting: discreet yacht care, refit and brokerage in Malta and Gozo.",
 };
 
 const COPY = {
@@ -24,21 +24,6 @@ const COPY = {
       ["pin", "Malta & Gozo", "Grand Harbour, Msida, Portomaso, Manoel Island and Mġarr."],
     ],
     cta: "Arrange a private consultation",
-  },
-  ie: {
-    title: "Marine engineers for the North West",
-    intro: "One trusted team for everything from an annual service to a full restoration, an off-grid power system or the sale of your boat.",
-    body: [
-      "Northwest Boat Maintenance looks after leisure and working boats across Donegal, Sligo, Leitrim and Mayo, on the coast, the loughs and the Shannon–Erne waterway. We bring the workshop to you wherever we can.",
-      "Owners come to us because they're tired of chasing five different trades for one boat. Engine, gelcoat, welding, wiring, solar and cleaning are all under one roof, so jobs are planned together, done once and done right.",
-      "Our engineering background is also why buyers trust the boats we sell and why we're confident sourcing engines: we know what good looks like.",
-    ],
-    cards: [
-      ["shield", "Fully insured", "Public liability and professional cover on every job."],
-      ["check", "Fixed quotes", "Clear written quotes before any major work."],
-      ["pin", "Local & mobile", "Harbours, marinas and loughs across the North West."],
-    ],
-    cta: "Get a quote",
   },
 };
 

@@ -10,7 +10,7 @@ import { formatPrice, getMarket } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Engine Sourcing",
-  description: "New, reconditioned and used marine engines, gearboxes and outboards sourced, supplied and fitted in Ireland and Malta.",
+  description: "New, reconditioned and used marine engines, gearboxes and outboards sourced, supplied and fitted in Malta and Gozo.",
 };
 
 export default async function EngineSourcingPage({ params }: { params: Promise<{ market: string }> }) {

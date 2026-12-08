@@ -5,6 +5,8 @@ import { boats } from "@/data/boats";
 import { services } from "@/data/services";
 import { formatPrice, site, type Market } from "@/lib/site";
 import { Icon } from "./Icon";
+import { ProductCard } from "./ProductCard";
+import { products } from "@/data/products";
 
 const pillars = [
   {
@@ -138,6 +140,26 @@ export function MaltaHome({ market }: { market: Market }) {
               <span className="text-xs font-semibold uppercase tracking-[0.25em] text-sea-300">{fromPrice(featured)} · Discover</span>
             </Link>
           )}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.4em] text-sea-600">Northwest Detailing</p>
+            <h2 className="mt-3 font-display text-4xl text-navy-900 sm:text-5xl">Our care system, bottled</h2>
+            <p className="mt-4 max-w-2xl text-navy-600">
+              Six products, numbered in the order our detailers use them, for owners and crew who want our finish between visits.
+            </p>
+          </div>
+          <Link href="/shop" className="text-sm font-semibold uppercase tracking-widest text-navy-900 underline decoration-sea-400 underline-offset-8">
+            Shop the collection
+          </Link>
+        </div>
+        <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {products.slice(0, 3).map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
         </div>
       </section>
 

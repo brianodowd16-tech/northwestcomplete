@@ -1,142 +1,129 @@
 export type Product = {
   id: string;
   slug: string;
+  /** Number on the bottle: the Northwest Detailing system is used in order. */
+  number: number;
   name: string;
-  category: "Care & Polishing" | "Engine Parts" | "Electrical & Solar" | "Gift Vouchers";
+  /** One-word role shown large on the label. */
+  label: string;
+  size: string;
+  category: "Northwest Detailing";
   description: string;
   details: string[];
+  /** How to use, in steps. */
+  usage: string[];
+  /** Label colour accent on the bottle artwork. */
+  accent: string;
   /** Price in euro cents, VAT inclusive. */
   price: number;
   inStock: boolean;
-  /** Physical goods need shipping; vouchers do not. */
   shippable: boolean;
 };
 
+/**
+ * Northwest Detailing: the white-label care system used by our own detailers,
+ * bottled for owners and crew. Numbered in the order they're used.
+ */
 export const products: Product[] = [
   {
-    id: "prod-polish-kit",
-    slug: "gelcoat-restoration-kit",
-    name: "Gelcoat Restoration Kit",
-    category: "Care & Polishing",
-    description: "The compound, polish and wax we use in the workshop, packaged for DIY touch-ups between professional polishes.",
-    details: ["500ml cutting compound", "500ml finishing polish", "500ml marine carnauba wax", "2 foam applicator pads & microfibre cloth"],
-    price: 7495,
+    id: "nwd-1-wash",
+    slug: "no-1-yacht-wash",
+    number: 1,
+    name: "No. 1 Yacht Wash",
+    label: "Wash",
+    size: "1 L concentrate",
+    category: "Northwest Detailing",
+    description: "pH-neutral, salt-dissolving wash that lifts grime without stripping wax or ceramic protection.",
+    details: ["Makes up to 100 L", "Safe on gelcoat, paint, glass and teak", "Biodegradable surfactants", "Leaves no water spots"],
+    usage: ["Dilute 10 ml per litre of fresh water.", "Wash top-down with a soft mitt.", "Rinse thoroughly and dry with a chamois."],
+    accent: "#8fb8c9",
+    price: 3200,
     inStock: true,
     shippable: true,
   },
   {
-    id: "prod-ceramic-spray",
-    slug: "ceramic-quick-detailer",
-    name: "Ceramic Quick Detailer 1L",
-    category: "Care & Polishing",
-    description: "SiO2 spray sealant to top up ceramic coatings and add a slick, hydrophobic finish after every wash.",
-    details: ["1 litre trigger bottle", "Safe on gelcoat, paint, glass and stainless", "UV protection"],
-    price: 3295,
+    id: "nwd-2-correct",
+    slug: "no-2-gelcoat-correct",
+    number: 2,
+    name: "No. 2 Gelcoat Correct",
+    label: "Correct",
+    size: "500 ml",
+    category: "Northwest Detailing",
+    description: "One-step machine compound that removes oxidation and swirl marks and leaves a deep, glassy finish.",
+    details: ["Diminishing abrasives", "Machine or hand application", "Low dust, easy wipe-off", "Ideal before No. 3 Ceramic Seal"],
+    usage: ["Apply four pea-sized drops to a foam pad.", "Work in 50 cm sections at medium speed.", "Wipe off with a clean microfibre."],
+    accent: "#d8bb84",
+    price: 5800,
     inStock: true,
     shippable: true,
   },
   {
-    id: "prod-mould-cleaner",
-    slug: "mould-mildew-treatment",
-    name: "Mould & Mildew Treatment 1L",
-    category: "Care & Polishing",
-    description: "Kills and prevents mould on interior surfaces, vinyl and canvas — ideal for laying up.",
-    details: ["1 litre concentrate", "Chlorine-free formula", "Treats up to 40m²"],
-    price: 2195,
+    id: "nwd-3-seal",
+    slug: "no-3-ceramic-seal",
+    number: 3,
+    name: "No. 3 Ceramic Seal",
+    label: "Seal",
+    size: "250 ml",
+    category: "Northwest Detailing",
+    description: "SiO₂ ceramic sealant with marine UV inhibitors for up to 12 months of gloss, water beading and salt resistance.",
+    details: ["Up to 12 months' protection", "UV inhibitors for Mediterranean sun", "Hydrophobic, self-cleaning finish", "Covers a 50 ft yacht"],
+    usage: ["Apply to clean, dry, corrected surfaces.", "Spread thinly with an applicator, one panel at a time.", "Buff after two minutes; avoid water for 12 hours."],
+    accent: "#c9a465",
+    price: 8900,
     inStock: true,
     shippable: true,
   },
   {
-    id: "prod-service-kit-outboard",
-    slug: "outboard-service-kit",
-    name: "Outboard Service Kit (specify model)",
-    category: "Engine Parts",
-    description: "Genuine or OEM-equivalent annual service kit for your outboard. Add your engine make, model and serial number at checkout notes or by email and we'll confirm fitment before dispatch.",
-    details: ["Impeller & gasket", "Oil and fuel filters", "Spark plugs", "Gear oil & sump washers", "Anode set where applicable"],
-    price: 8950,
+    id: "nwd-4-gloss",
+    slug: "no-4-gloss-detailer",
+    number: 4,
+    name: "No. 4 Gloss Detailer",
+    label: "Gloss",
+    size: "750 ml spray",
+    category: "Northwest Detailing",
+    description: "Between-wash spray detailer that removes salt and fingerprints and tops up ceramic gloss in minutes.",
+    details: ["Spray-on, wipe-off", "Boosts ceramic coatings", "Streak-free on glass and stainless", "Ideal for crew daily care"],
+    usage: ["Mist onto the surface or a microfibre.", "Wipe in one direction.", "Flip to a dry side and buff."],
+    accent: "#e6d3ad",
+    price: 3800,
     inStock: true,
     shippable: true,
   },
   {
-    id: "prod-impeller",
-    slug: "raw-water-impeller",
-    name: "Raw Water Impeller (specify model)",
-    category: "Engine Parts",
-    description: "Replacement raw water pump impeller. Carry a spare — it's the most common cause of overheating. We'll confirm fitment before dispatch.",
-    details: ["Neoprene impeller with gasket", "Fits most Volvo Penta, Yanmar and Beta pumps"],
-    price: 3850,
+    id: "nwd-5-teak",
+    slug: "no-5-teak-revive",
+    number: 5,
+    name: "No. 5 Teak Revive",
+    label: "Teak",
+    size: "1 L",
+    category: "Northwest Detailing",
+    description: "Gentle two-in-one cleaner and brightener that restores weathered teak to a warm, even golden tone.",
+    details: ["No harsh acids", "Lifts grey weathering and stains", "Preserves caulking", "Leaves a natural, non-slip finish"],
+    usage: ["Wet the teak with fresh water.", "Apply and scrub lightly across the grain.", "Rinse thoroughly and allow to dry."],
+    accent: "#b8904f",
+    price: 4600,
     inStock: true,
     shippable: true,
   },
   {
-    id: "prod-anode-kit",
-    slug: "zinc-anode-kit",
-    name: "Sacrificial Anode Kit",
-    category: "Engine Parts",
-    description: "Hull, shaft and engine anodes to protect against galvanic corrosion. Tell us your boat and we'll pack the right set.",
-    details: ["Zinc or aluminium to suit your waters", "Stainless fixings included"],
-    price: 5900,
+    id: "nwd-6-interior",
+    slug: "no-6-interior-care",
+    number: 6,
+    name: "No. 6 Interior Care",
+    label: "Interior",
+    size: "500 ml",
+    category: "Northwest Detailing",
+    description: "Conditioning cleanser for leather, marine vinyl and upholstery that protects against UV, salt and mildew.",
+    details: ["Cleans and conditions in one step", "UV and mildew protection", "Subtle, fresh scent", "Safe on leather, vinyl and Alcantara"],
+    usage: ["Shake well and apply to a microfibre.", "Work gently into the surface.", "Buff dry with a clean cloth."],
+    accent: "#9c7740",
+    price: 4200,
     inStock: true,
     shippable: true,
-  },
-  {
-    id: "prod-solar-100w",
-    slug: "solar-panel-100w",
-    name: "100W Marine Solar Panel",
-    category: "Electrical & Solar",
-    description: "High-efficiency monocrystalline panel with marine-grade junction box and cabling — the building block of most of our installs.",
-    details: ["100W mono-crystalline", "Anodised aluminium frame", "MC4 connectors, 1m leads"],
-    price: 14900,
-    inStock: true,
-    shippable: true,
-  },
-  {
-    id: "prod-mppt",
-    slug: "mppt-solar-controller",
-    name: "MPPT Solar Charge Controller 20A",
-    category: "Electrical & Solar",
-    description: "Bluetooth-enabled MPPT controller, compatible with lead-acid, AGM and lithium (LiFePO4) batteries.",
-    details: ["20A, 12/24V auto", "Bluetooth app monitoring", "Lithium profiles built in"],
-    price: 13900,
-    inStock: true,
-    shippable: true,
-  },
-  {
-    id: "prod-battery-monitor",
-    slug: "battery-monitor",
-    name: "Smart Battery Monitor",
-    category: "Electrical & Solar",
-    description: "Know exactly how much power you have left. Shunt-based monitor with Bluetooth app.",
-    details: ["500A shunt", "State of charge, time remaining, history", "Bluetooth"],
-    price: 17500,
-    inStock: false,
-    shippable: true,
-  },
-  {
-    id: "prod-voucher-100",
-    slug: "gift-voucher-100",
-    name: "€100 Gift Voucher",
-    category: "Gift Vouchers",
-    description: "Redeemable against any service or shop purchase. Emailed to you after payment — the perfect present for the boat owner who has everything.",
-    details: ["Valid for 2 years", "Emailed within 1 working day"],
-    price: 10000,
-    inStock: true,
-    shippable: false,
-  },
-  {
-    id: "prod-voucher-250",
-    slug: "gift-voucher-250",
-    name: "€250 Gift Voucher",
-    category: "Gift Vouchers",
-    description: "Redeemable against any service or shop purchase — covers a full machine polish on most small boats.",
-    details: ["Valid for 2 years", "Emailed within 1 working day"],
-    price: 25000,
-    inStock: true,
-    shippable: false,
   },
 ];
 
-export const productCategories = Array.from(new Set(products.map((p) => p.category)));
+export const productCategories = ["Northwest Detailing"] as const;
 
 export function getProduct(slug: string) {
   return products.find((p) => p.slug === slug);
