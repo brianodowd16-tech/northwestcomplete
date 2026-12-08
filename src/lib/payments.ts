@@ -2,9 +2,9 @@ import "server-only";
 import { myposConfig } from "./config";
 import { toCents } from "./money";
 import { fromMyPosOrderId, verify, type Fields } from "./mypos";
-import { PAID_STATUSES, addOrderNote, getOrder, updateOrder } from "./woo";
+import { PAID_STATUSES, addOrderNote, getOrder, updateOrder, type WooOrder } from "./woo";
 
-export type NotifyResult = { ok: boolean; status: number; body: string; log: string };
+export type NotifyResult = { ok: boolean; status: number; body: string; log: string; paidOrder?: WooOrder };
 
 const field = (fields: Fields, name: string) => fields.find(([k]) => k === name)?.[1] ?? "";
 
@@ -46,9 +46,9 @@ export async function handleNotify(fields: Fields): Promise<NotifyResult> {
       await addOrderNote(wooId, `myPOS payment REJECTED: paid ${amount} ${currency}, order total ${order.total} ${order.currency}. Ref ${trnref}`).catch(() => {});
       return reply(false, `amount mismatch on ${wooId}: ${amount} ${currency} vs ${order.total} ${order.currency}`);
     }
-    await updateOrder(wooId, { set_paid: true, transaction_id: trnref });
+    const paid = await updateOrder(wooId, { set_paid: true, transaction_id: trnref });
     await addOrderNote(wooId, `Paid by card via myPOS${cfg.mode === "sandbox" ? " (SANDBOX – not a real payment)" : ""}. Transaction ref ${trnref}.`).catch(() => {});
-    return reply(true, `order ${wooId} paid, ref ${trnref}`);
+    return { ...reply(true, `order ${wooId} paid, ref ${trnref}`), paidOrder: paid ?? order };
   }
 
   if (method === "IPCPurchaseRollback") {

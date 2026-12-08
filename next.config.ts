@@ -8,6 +8,7 @@ const wcMovedOff = !["odowdscarrick.com", "www.odowdscarrick.com"].includes(wc.h
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   // The assistant reads the knowledge base from disk at runtime.
   outputFileTracingIncludes: { "/api/assistant": ["./content/**"] },
   images: {

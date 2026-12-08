@@ -7,6 +7,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { assistantEnabled } from "@/lib/assistant";
 import { BRANDS, MERCH, RANGE_COVERS, SITE_URL, STORE } from "@/lib/config";
 import { RANGE_CATEGORIES } from "@/lib/content";
+import { dbConfigured } from "@/lib/db";
 import { getProducts } from "@/lib/woo";
 
 export const revalidate = 300;
@@ -52,8 +53,8 @@ export default async function Home() {
                 For over half a century, families across the region have trusted O&apos;Dowd&apos;s to choose, specify and care for their fires. Explore more than 80 live displays in Carrick-on-Shannon, or start your consultation online.
               </p>
               <div className="hero__actions">
-                <Link href="#consultation" className="btn btn--primary">Start your consultation <Icon name="arrow" size={16} /></Link>
-                <Link href="/range" className="btn btn--outline-light">Explore the range</Link>
+                <Link href="/book" className="btn btn--primary">Book a showroom visit <Icon name="arrow" size={16} /></Link>
+                <Link href="#consultation" className="btn btn--outline-light">Get advice first</Link>
               </div>
           </div>
           <div className="hero__media">
@@ -112,14 +113,14 @@ export default async function Home() {
           <div className="consult__intro">
             <p className="eyebrow">Speak with our team</p>
             <h2>Start your consultation <span className="accent" style={{ color: "var(--ember)" }}>online</span></h2>
-            <p className="lead">Answer a few questions about your home and plans. You&apos;ll get tailored guidance on fuel, heat output and flue options, and our team will follow up to arrange your showroom visit.</p>
+            <p className="lead">Answer five quick questions about your home. You&apos;ll get tailored guidance on fuel, heat output and flue options, then book a showroom visit, home survey or video call in the same window.</p>
             <ul>
               <li><Icon name="check" /> Guidance based on Irish Building Regulations and current fuel rules</li>
               <li><Icon name="check" /> Sizing advice for your room, chimney and the age of your home</li>
               <li><Icon name="check" /> A follow-up from a specialist who has seen it all since 1967</li>
             </ul>
           </div>
-          <Consultation aiEnabled={assistantEnabled()} email={STORE.email} />
+          <Consultation aiEnabled={assistantEnabled()} email={STORE.email} bookingEnabled={dbConfigured()} />
         </div>
       </section>
 
@@ -203,7 +204,7 @@ export default async function Home() {
             </dl>
             <div className="hero__actions">
               <a href={STORE.mapUrl} className="btn btn--dark" target="_blank" rel="noopener">Get directions <Icon name="arrow" size={16} /></a>
-              <Link href="#consultation" className="btn btn--outline">Book a consultation</Link>
+              <Link href="/book" className="btn btn--outline">Book a visit</Link>
             </div>
           </div>
         </div>

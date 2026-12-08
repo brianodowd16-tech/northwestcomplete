@@ -13,13 +13,13 @@ export const CheckoutSchema = z.object({
     .array(z.object({ id: z.number().int().positive(), qty: z.number().int().min(1).max(99) }))
     .min(1)
     .max(50),
+  /** Collection orders only need a name and email; address fields are for future courier delivery. */
   customer: z.object({
-    firstName: text(60),
-    lastName: text(60),
+    name: text(120),
     email: z.string().trim().email().max(120),
-    phone: z.string().trim().min(6).max(30),
-    address1: text(120),
-    city: text(60),
+    phone: z.string().trim().max(30).default(""),
+    address1: z.string().trim().max(120).default(""),
+    city: z.string().trim().max(60).default(""),
     county: z.string().trim().max(60).default(""),
     eircode: z.string().trim().max(10).default(""),
   }),
@@ -80,9 +80,11 @@ export async function startCheckout(req: CheckoutRequest): Promise<{ orderId: nu
   if (!method) throw new CheckoutError("That collection option isn't available. Please refresh and try again.");
 
   const c = req.customer;
+  const [firstName, ...rest] = c.name.split(/\s+/);
+  const lastName = rest.join(" ");
   const address = {
-    first_name: c.firstName,
-    last_name: c.lastName,
+    first_name: firstName,
+    last_name: lastName,
     address_1: c.address1,
     city: c.city,
     state: c.county,
@@ -113,9 +115,9 @@ export async function startCheckout(req: CheckoutRequest): Promise<{ orderId: nu
     customer: {
       email: c.email,
       phone: c.phone,
-      firstName: c.firstName,
-      lastName: c.lastName,
-      country: "IRL",
+      firstName,
+      lastName,
+      country: c.address1 ? "IRL" : "",
       city: c.city,
       zip: c.eircode,
       address: c.address1,

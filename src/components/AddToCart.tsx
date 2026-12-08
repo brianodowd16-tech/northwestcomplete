@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCart, type CartLine } from "./cart";
 
 export function AddToCart({ line, disabled }: { line: Omit<CartLine, "qty">; disabled?: boolean }) {
   const { add } = useCart();
+  const router = useRouter();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const clamp = (n: number) => Math.max(1, Math.min(line.maxQty, n || 1));
@@ -24,6 +26,16 @@ export function AddToCart({ line, disabled }: { line: Omit<CartLine, "qty">; dis
           type="button"
           className="btn btn--primary"
           style={{ flex: 1 }}
+          onClick={() => {
+            add(line, qty);
+            router.push("/checkout");
+          }}
+        >
+          Buy now
+        </button>
+        <button
+          type="button"
+          className="btn btn--outline"
           onClick={() => {
             add(line, qty);
             setAdded(true);

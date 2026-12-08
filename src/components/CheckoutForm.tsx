@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/money";
 import { useCart } from "./cart";
 import { Icon } from "./Icon";
@@ -26,6 +26,15 @@ export function CheckoutForm({ sandbox }: { sandbox: boolean }) {
   const { lines, ready, subtotalCents } = useCart();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState({ name: "", email: "", phone: "" });
+
+  // Prefill from a previous booking or order on this device.
+  useEffect(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem("odowds-details-v1") || "null");
+      if (d) setSaved({ name: d.name ?? "", email: d.email ?? "", phone: d.phone ?? "" });
+    } catch {}
+  }, []);
 
   if (!ready) return <div className="panel" style={{ minHeight: 300 }} aria-busy="true" />;
   if (!lines.length) {
@@ -49,22 +58,17 @@ export function CheckoutForm({ sandbox }: { sandbox: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: lines.map((l) => ({ id: l.id, qty: l.qty })),
-          customer: {
-            firstName: v("firstName"),
-            lastName: v("lastName"),
-            email: v("email"),
-            phone: v("phone"),
-            address1: v("address1"),
-            city: v("city"),
-            county: v("county"),
-            eircode: v("eircode"),
-          },
+          customer: { name: v("name"), email: v("email"), phone: v("phone") },
           fulfilment: "collect",
           notes: v("notes"),
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      try {
+        const prev = JSON.parse(localStorage.getItem("odowds-details-v1") || "{}");
+        localStorage.setItem("odowds-details-v1", JSON.stringify({ ...prev, name: v("name"), email: v("email"), phone: v("phone") }));
+      } catch {}
       postToMyPos(data.url, data.fields);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -79,20 +83,12 @@ export function CheckoutForm({ sandbox }: { sandbox: boolean }) {
         <fieldset className="panel" style={{ margin: 0 }}>
           <legend className="sr-only">Your details</legend>
           <h2>1. Your details</h2>
+          <div className="field"><label htmlFor="name">Full name</label><input id="name" name="name" autoComplete="name" required minLength={2} maxLength={120} defaultValue={saved.name} key={`n${saved.name}`} /></div>
           <div className="row-2">
-            <div className="field"><label htmlFor="firstName">First name</label><input id="firstName" name="firstName" autoComplete="given-name" required maxLength={60} /></div>
-            <div className="field"><label htmlFor="lastName">Last name</label><input id="lastName" name="lastName" autoComplete="family-name" required maxLength={60} /></div>
+            <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="email" required maxLength={120} defaultValue={saved.email} key={`e${saved.email}`} /></div>
+            <div className="field"><label htmlFor="phone">Mobile <span className="muted">(optional)</span></label><input id="phone" name="phone" type="tel" autoComplete="tel" maxLength={30} defaultValue={saved.phone} key={`p${saved.phone}`} /></div>
           </div>
-          <div className="row-2">
-            <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="email" required maxLength={120} /></div>
-            <div className="field"><label htmlFor="phone">Phone</label><input id="phone" name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></div>
-          </div>
-          <div className="field"><label htmlFor="address1">Billing address</label><input id="address1" name="address1" autoComplete="address-line1" required maxLength={120} /></div>
-          <div className="row-2">
-            <div className="field"><label htmlFor="city">Town</label><input id="city" name="city" autoComplete="address-level2" required maxLength={60} /></div>
-            <div className="field"><label htmlFor="county">County</label><input id="county" name="county" autoComplete="address-level1" maxLength={60} /></div>
-          </div>
-          <div className="field" style={{ maxWidth: 220 }}><label htmlFor="eircode">Eircode</label><input id="eircode" name="eircode" autoComplete="postal-code" maxLength={10} /></div>
+          <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>That&apos;s all we need. Your card details go straight to myPOS on the next screen.</p>
         </fieldset>
 
         <section className="panel" aria-labelledby="collect-h">

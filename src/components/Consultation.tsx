@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { describeAnswers, labelFor, nextStep, recommend, stepsFor, type Answers, type Recommendation, type StepId } from "@/lib/consultation";
+import { BookingFlow } from "./BookingFlow";
 import { Icon } from "./Icon";
 
 type Item =
@@ -16,7 +17,7 @@ type Qa = { role: "user" | "assistant"; content: string };
 const GREETING =
   "Hello, and welcome to O'Dowd's. Answer a few quick questions and I'll put together advice for your project. Our team can then pick it up with you.";
 
-export function Consultation({ aiEnabled, email }: { aiEnabled: boolean; email: string }) {
+export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiEnabled: boolean; email: string; bookingEnabled?: boolean }) {
   const [answers, setAnswers] = useState<Answers>({});
   const [items, setItems] = useState<Item[]>([{ kind: "bot", text: GREETING }]);
   const [qa, setQa] = useState<Qa[]>([]);
@@ -24,6 +25,7 @@ export function Consultation({ aiEnabled, email }: { aiEnabled: boolean; email: 
   const [busy, setBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [sent, setSent] = useState(false);
+  const [booking, setBooking] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -54,6 +56,7 @@ export function Consultation({ aiEnabled, email }: { aiEnabled: boolean; email: 
     setQa([]);
     setShowForm(false);
     setSent(false);
+    setBooking(null);
     setFormError(null);
     setItems([{ kind: "bot", text: "No problem, let's start again." }]);
   }
@@ -156,12 +159,44 @@ export function Consultation({ aiEnabled, email }: { aiEnabled: boolean; email: 
           </>
         )}
 
-        {done && !showForm && !sent && (
+        {done && !showForm && !sent && !booking && (
           <div className="consult__actions">
-            <button type="button" className="btn btn--primary btn--sm" onClick={() => setShowForm(true)}>
-              Request a consultation <Icon name="arrow" size={16} />
-            </button>
-            <button type="button" className="btn btn--outline btn--sm" onClick={restart}>Start again</button>
+            {bookingEnabled ? (
+              <>
+                <button type="button" className="btn btn--primary btn--sm" onClick={() => setBooking(answers.project === "service" ? "service" : "showroom")}>
+                  {answers.project === "service" ? "Book a drop-off" : "Book a showroom visit"} <Icon name="arrow" size={16} />
+                </button>
+                {answers.project !== "service" && answers.project !== "outdoor" && (
+                  <button type="button" className="btn btn--outline btn--sm" onClick={() => setBooking("survey")}>Book a home survey</button>
+                )}
+                <button type="button" className="btn btn--outline btn--sm" onClick={() => setBooking("video")}>Video call</button>
+                <button type="button" className="text-btn" onClick={() => setShowForm(true)}>Or ask the team to email me</button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="btn btn--primary btn--sm" onClick={() => setShowForm(true)}>
+                  Request a consultation <Icon name="arrow" size={16} />
+                </button>
+                <button type="button" className="btn btn--outline btn--sm" onClick={restart}>Start again</button>
+              </>
+            )}
+          </div>
+        )}
+
+        {booking && (
+          <div className="consult__booking">
+            <BookingFlow
+              key={booking}
+              compact
+              initialType={booking}
+              context={{
+                consultation: [describeAnswers(answers), reco ? `Recommendation: ${reco.title}` : ""].filter(Boolean).join(" · "),
+                project: answers.project,
+                priority: reco?.priority ?? "normal",
+                source: "consultation",
+              }}
+            />
+            <button type="button" className="text-btn" onClick={() => setBooking(null)}>Back to my recommendation</button>
           </div>
         )}
 

@@ -20,6 +20,11 @@ WooCommerce product webhook ──► /api/revalidate ──► storefront refre
 | --- | --- |
 | Pages | Home, Special Offers (`/shop`), product pages, the full showroom range (`/range`, about 300 models, grouped by brand), Servicing, About, Visit Us (with enquiry form), Terms, Privacy, basket, checkout and order confirmation |
 | Consultation | A guided, clickable consultation on the homepage that recommends fuel, heat output and flue options based on Irish practice. It ends in a consultation request to your team. An optional "ask anything" box answers from the knowledge base using Claude |
+| Self-service booking | `/book`: showroom consultations, home surveys, video calls and servicing drop-offs. It shows live availability with a "next available" shortcut and instant confirmation, sends a calendar invite, and lets customers reschedule or cancel from the link in their email. The same flow sits inside the homepage consultation |
+| Sales pipeline | Every enquiry, booking and paid order becomes a lead that moves through New → Contacted → Visit booked → Visited → Quote sent → Won/Lost. Bookings, completed visits and payments move leads forward automatically, and each lead is scored hot, warm or cool |
+| Automation | Confirmation and cancellation emails with calendar invites, a reminder the day before, a follow-up after the visit, staff alerts for every new enquiry and booking, and an optional webhook to a CRM or Slack. It runs hourly via `vercel.json` |
+| Staff dashboard | `/admin`: headline numbers, a pipeline board, the bookings diary (done, no-show, cancel), lead details with a timeline, notes, stage and value, and CSV export |
+| Checkout | Three fields (name, email, optional mobile), filled in automatically for returning customers, plus "Buy now" on every product |
 | Fulfilment | Click & Collect only for now. Courier partners plug into `src/lib/fulfilment.ts` without touching checkout |
 | Payments | myPOS Checkout (IPC 1.4). Requests are RSA-signed, callbacks are signature-checked, and the order is paid only if the amount and currency match. Repeat callbacks are handled safely, and rollbacks put the order on hold |
 | Safety | The basket only sends product ids and quantities. Prices and stock are re-checked against WooCommerce at checkout, and order pages need the private order key |
@@ -81,7 +86,15 @@ To refresh range pages straight away after editing them, use `https://<site>/api
 3. **Train it on your business:** edit `content/knowledge-base.md`. It's plain Markdown covering your process, products, policies and FAQs. To manage it outside the code, publish it as a plain-text or Markdown URL and set `KNOWLEDGE_BASE_URL`. Changes are picked up within an hour.
 4. **Change the guided questions or the advice:** edit `src/lib/consultation.ts`. It's all plain data and functions, and covered by tests.
 
-### 7. Turn on the 30-minute live-site check
+### 7. Booking platform & pipeline (15 minutes)
+1. **Database:** create a free Postgres database (for example [Neon](https://neon.tech) or Vercel → Storage → Postgres) and set `DATABASE_URL`. The tables are created automatically on first use.
+2. **Secrets:** set `APP_SECRET` (any long random string), `ADMIN_PASSWORD` and `CRON_SECRET`.
+3. **Email:** sign up at [resend.com](https://resend.com), verify `odowdscarrick.com`, and set `RESEND_API_KEY` and `EMAIL_FROM`. Optionally set `STAFF_EMAIL` for alerts.
+4. **Opening hours, appointment types and closed dates:** check `src/lib/booking.ts`. ⚠ The hours there (Mon–Fri 09:30–17:30, Sat 10:00–16:00) are placeholders; confirm them. Capacity per slot, notice periods and durations are set there too.
+5. **Hourly jobs:** `vercel.json` runs reminders and follow-ups every hour. Hourly cron jobs need a Vercel Pro plan; on Hobby, change the schedule to daily.
+6. **Staff:** sign in at `https://<site>/admin`. Every alert email links straight to the lead.
+
+### 8. Turn on the 30-minute live-site check
 In GitHub, go to **Settings → Secrets and variables → Actions → Variables** and add `SITE_URL=https://odowdscarrick.com`. If the site, the catalogue or the payment callback stops responding, the workflow fails and GitHub emails you.
 
 ### Before launch, please review
@@ -100,6 +113,11 @@ src/lib/content.ts      turns the Elementor range pages into structured data
 src/lib/consultation.ts guided consultation questions and recommendation rules
 src/lib/assistant.ts    "ask anything" answers via Claude, grounded in the knowledge base
 src/lib/fulfilment.ts   collection/delivery options (courier partners plug in here)
+src/lib/booking.ts      appointment types, opening hours, availability, calendar invites
+src/lib/crm.ts          leads, bookings and timeline (Postgres; PGlite locally)
+src/lib/automation.ts   emails, reminders, follow-ups, staff alerts, webhooks
+src/lib/pipeline.ts     stages, automatic progression and lead scoring
+src/app/admin           staff dashboard
 content/knowledge-base.md  what the consultation assistant knows
 src/app/...             pages and API routes
 tests/                  unit tests
