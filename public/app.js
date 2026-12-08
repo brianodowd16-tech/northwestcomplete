@@ -103,6 +103,7 @@ async function submit() {
     if (d.pay?.action) return postForm(d.pay);
     location.href = `/booking?id=${d.id}&k=${d.k}&new=1`;
   } catch (e) {
+    if (e instanceof TypeError) return demoDone();
     S.busy = false; render(); $('#err').textContent = e.message;
     if (/taken/.test(e.message)) { booked.add(S.date); S.date = ''; }
   }
