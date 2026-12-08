@@ -48,7 +48,7 @@ const PV = (() => {
     const ok = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json' } });
     await new Promise((r) => setTimeout(r, 160));
     if (u.pathname === '/api/availability') return ok({ today: todayISO(), dates: freeMap() });
-    if (u.pathname === '/api/quote') { const pct = ({ WELCOME10: 10 })[String(body.promo || '').toUpperCase()] || 0; return ok({ ...quote(body.state, { promoPct: pct }), promoValid: !!pct }); }
+    if (u.pathname === '/api/quote') { return ok(quote(body.state)); }
     if (u.pathname === '/api/lead') { const em = String(body.email || '').toLowerCase(); if (em && !db.leads.some((l) => l.email === em)) { db.leads.push({ email: em, name: body.name || '', at: now() }); persist(); } return ok({ id: 'preview' }); }
     if (u.pathname === '/api/book') {
       const st = body.state || {}, d = body.details || {}, q = quote(st, {});
@@ -173,7 +173,7 @@ const PV = (() => {
       <div class="pv-kpi"><div><small>Booked</small><b>${sum((b) => b.total)}</b></div><div><small>Collected</small><b>${sum((b) => b.paid)}</b></div><div><small>Still due</small><b>${sum((b) => b.total - b.paid)}</b></div><div><small>Refunds due</small><b>${fmtEUR(db.bookings.reduce((s, b) => s + (b.refund || 0), 0))}</b></div></div>
       <h4>Bookings</h4>${db.bookings.length ? `<div class="pv-scroll"><table class="pv-t"><thead><tr><th>Ref</th><th>Guest</th><th>Trip</th><th>Arrives</th><th>Status</th><th class="r">Total</th><th class="r">Paid</th></tr></thead><tbody>${db.bookings.slice().reverse().map((b) => `<tr><td>${e(b.ref)}</td><td>${e(b.details.name)}</td><td>${e(EXPERIENCES[b.state.experience].short)}</td><td>${e(dt(b.state.date, { day: 'numeric', month: 'short', year: 'numeric' }))}</td><td>${e(b.status)}</td><td class="r">${fmtEUR(b.total)}</td><td class="r">${fmtEUR(b.paid)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="pv-sub">No bookings yet. Make one on the page and it appears here.</p>'}
       <h4>Emails</h4>${emails.length ? `<ul class="pv-mail">${emails.map((m) => `<li><span>${m.at <= today ? 'Sent' : 'Scheduled'} ${e(dt(m.at, { day: 'numeric', month: 'short' }))}</span><span>${e(m.to)}</span><span>${e(m.subject)}</span></li>`).join('')}</ul>` : '<p class="pv-sub">Confirmations, balance reminders, pre-arrival and thank-you emails are listed here once someone books.</p>'}
-      ${db.leads.length ? `<h4>People who started but have not booked</h4><p class="pv-sub">${db.leads.filter((l) => !db.bookings.some((b) => b.details.email.toLowerCase() === l.email && b.status === 'confirmed')).length} in the follow-up sequence: a saved-plan email after an hour, then a time-limited offer after a day.</p>` : ''}
+      ${db.leads.length ? `<h4>People who started but have not booked</h4><p class="pv-sub">${db.leads.filter((l) => !db.bookings.some((b) => b.details.email.toLowerCase() === l.email && b.status === 'confirmed')).length} in the follow-up sequence: a saved-plan email after an hour, then a short note a day later.</p>` : ''}
       <div class="pv-row" id="pvReset"><button class="btn btn-line" data-r="1">Reset preview data</button></div>`, 'Owner view');
     host.querySelector('#pvReset').addEventListener('click', (ev) => {
       if (ev.target.dataset.r === '1') { ev.currentTarget.innerHTML = '<button class="btn btn-dark" data-r="2">Yes, clear everything</button><button class="btn btn-line" data-r="0">Keep it</button>'; return; }

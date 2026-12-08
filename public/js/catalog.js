@@ -20,7 +20,7 @@ export const CONFIG = {
 };
 
 // Short, all-inclusive trips for a founder or CEO and the people they want with them.
-// Prices are per person, per night, before seasonal adjustment and automatic offers.
+// Prices are per person, per night, before seasonal adjustment. There are no discounts or codes.
 export const EXPERIENCES = {
   harbour: {
     id: 'harbour', kind: 'stay', name: 'The Grand Harbour night', short: 'Grand Harbour',
@@ -83,20 +83,6 @@ export const EXTRAS = [
   { id: 'ivdrip',     cat: 'Spa',    name: 'Recovery IV and hyperbaric session',  unit: 'person',    price: 1440,  desc: 'Medically supervised, after a long day of deep dives.' },
 ];
 export const ADDONS = [...VESSELS, ...OCCASIONS, ...EXTRAS];
-
-// Automatic offers. Applied to the trip itself, never to extras, and they stack up to OFFER_CAP.
-export const OFFER_CAP = 0.2;
-export function offers(state, opts = {}) {
-  const out = [], g = Number(state.guests) || 0;
-  if (g >= 10) out.push({ id: 'group', label: 'Group of 10 or more', pct: 0.15 });
-  else if (g >= 6) out.push({ id: 'group', label: 'Group of 6 or more', pct: 0.1 });
-  if (state.date) {
-    const dow = new Date(state.date + 'T00:00:00Z').getUTCDay();
-    if (dow >= 1 && dow <= 3) out.push({ id: 'midweek', label: 'Arriving Monday to Wednesday', pct: 0.1 });
-    if (daysBetween(todayISO(opts.now), state.date) >= 60) out.push({ id: 'early', label: 'Booked two months ahead', pct: 0.05 });
-  }
-  return out;
-}
 
 // Seasonal pricing. Peak covers the warm-water months.
 export function seasonFactor(date) {
@@ -168,7 +154,6 @@ export function quote(state, opts = {}) {
     }
   }
 
-  const tripSum = lines.reduce((t, l) => t + l.amount, 0);
   const chosen = (state.addons || []).filter((id, i, a) => a.indexOf(id) === i);
   const pick = (grp) => chosen.find((id) => ADDONS.find((z) => z.id === id && z.group === grp));
   const vessel = ADDONS.find((z) => z.id === pick('vessel')) || VESSELS.find((v) => (v.included || []).includes(x.id));
@@ -179,13 +164,6 @@ export function quote(state, opts = {}) {
   const occ = ADDONS.find((z) => z.id === pick('occasion'));
   if (occ) lines.push({ label: `${occ.name}: ${occ.perk.charAt(0).toLowerCase()}${occ.perk.slice(1)}`, amount: 0, addon: occ.id, note: 'included' });
 
-  const off = offers({ ...state, guests }, opts);
-  let pctSum = 0;
-  for (const o of off) {
-    const p = Math.min(o.pct, OFFER_CAP - pctSum); if (p <= 0) break; pctSum += p;
-    lines.push({ label: o.label, amount: -round(tripSum * p), offer: o.id });
-  }
-
   for (const id of chosen) {
     const a = EXTRAS.find((z) => z.id === id);
     if (!a || (a.not || []).includes(x.id)) continue;
@@ -194,7 +172,6 @@ export function quote(state, opts = {}) {
   }
 
   const subtotal = lines.reduce((s, l) => s + l.amount, 0);
-  const saving = -lines.filter((l) => l.offer).reduce((s, l) => s + l.amount, 0);
   const pct = Math.max(0, Math.min(50, Number(opts.promoPct) || 0));
   const discount = round((subtotal * pct) / 100);
   const total = subtotal - discount;
@@ -203,7 +180,7 @@ export function quote(state, opts = {}) {
   const payInFull = daysOut <= CONFIG.balanceDueDays;
   const deposit = payInFull ? total : round(total * CONFIG.depositRate);
   return {
-    errors, lines, subtotal, saving, perGuest: guests ? round((subtotal - discount) / guests) : 0, discount, promoPct: pct, total, deposit, balance: total - deposit, payInFull,
+    errors, lines, subtotal, perGuest: guests ? round((subtotal - discount) / guests) : 0, discount, promoPct: pct, total, deposit, balance: total - deposit, payInFull,
     balanceDueDate: state.date && !payInFull ? addDays(state.date, -CONFIG.balanceDueDays) : null,
     freeCancelUntil: state.date && daysOut > CONFIG.freeCancelDays ? addDays(state.date, -CONFIG.freeCancelDays) : null,
     endDate: state.date ? addDays(state.date, Math.max(0, days - 1) + (x.kind === 'stay' ? 1 : 0)) : null,

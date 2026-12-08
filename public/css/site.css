@@ -167,9 +167,7 @@ h4.grp{font:400 22px var(--display);margin:34px 0 12px}
 .chip:hover span{border-color:var(--navy)}.chip input:checked+span{background:var(--navy);border-color:var(--navy);color:var(--chart)}
 .chip input:focus-visible+span{outline:2px solid var(--brass);outline-offset:2px}
 .perk-note{margin:12px 0 0;font-size:15px;color:var(--navy);border-left:2px solid var(--brass);padding-left:12px}
-.lines li.off span{color:#9fd3b6}
 .summary .pg{font-size:14px;color:#b7c4d4;margin:6px 0 14px}
-.day.deal:not(.sel) small{color:var(--ok)}
 /* the consultant */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .consult-sec{background:var(--abyss);color:var(--chart);padding:96px 0}
@@ -194,11 +192,19 @@ h4.grp{font:400 22px var(--display);margin:34px 0 12px}
 .cs-opt{border:1px solid #c9c1b1;background:#fff;padding:11px 16px;border-radius:999px;font:500 15px var(--sans);color:var(--ink);cursor:pointer;text-align:left}
 .cs-opt:hover{border-color:var(--navy)}.cs-opt:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .cs-opt[aria-pressed=true]{background:var(--navy);color:var(--chart);border-color:var(--navy)}
-.cs-tag{font-size:13px;font-weight:600;color:var(--brass)}
 .cs-rec h3{margin:4px 0 2px;font-size:30px}.cs-meta{color:var(--mute);margin:0 0 14px;font-size:15px}
-.cs-why{margin:0 0 16px;padding-left:18px;font-size:15.5px}.cs-why li{margin:4px 0}
-.cs-lines{list-style:none;padding:12px 0 0;margin:0;border-top:1px solid var(--line);font-size:14.5px}.cs-lines li{display:flex;justify-content:space-between;gap:14px;padding:4px 0}.cs-lines li span:last-child{white-space:nowrap}.cs-lines li.off{color:var(--ok)}
 .cs-total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.cs-total b{font:400 34px var(--display);color:var(--navy)}
 .cs-note{font-size:14px;color:var(--mute);margin:6px 0 0}
 .cs-msg{scroll-margin-top:96px}
 @media(max-width:700px){.consult-sec{padding:64px 0}.cs-points{display:none}.cs{min-height:0}.cs-log{max-height:none;overflow:visible;padding:18px 16px}.cs-act{padding:14px 16px 18px}.cs-msg{max-width:94%}.cs-msg:has(.cs-rec){padding:18px 16px}.cs-total{flex-wrap:wrap}.cs-total b{font-size:30px}.cs-rec h3{font-size:26px}.cs-head{padding:14px 16px}}
+/* planning with Brían */
+.cs-sign{font:44px/1 var(--hand);color:var(--brass2);margin:22px 0 0}
+.cs-who{display:flex;align-items:center;gap:12px}.cs-who i{font:400 20px/1 var(--display);font-style:normal;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:var(--brass2)}
+.cs-act.wait{opacity:.55;pointer-events:none;transition:opacity .2s}
+.cs-lead{font:400 19px var(--display);font-style:italic;color:var(--brass);margin:0 0 4px}
+.cs-days{list-style:none;padding:0;margin:18px 0;counter-reset:none}.cs-days li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--line);font-size:15.5px;line-height:1.6}
+.cs-days li b{font-weight:600;color:var(--navy)}@media(max-width:700px){.cs-days li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.cs-aside{font-size:14.5px;color:var(--mute);margin:0 0 12px}
+.cs-cover{margin:10px 0 0;font-size:14.5px}.cs-cover summary{cursor:pointer;color:var(--navy);font-weight:600}.cs-cover ul{list-style:none;padding:8px 0 0;margin:0}.cs-cover li{display:flex;justify-content:space-between;gap:14px;padding:4px 0}.cs-cover li span:last-child{white-space:nowrap;color:var(--mute)}.cs-cover p{color:var(--mute);margin:8px 0 0}
+.cs-cover summary{font:600 14.5px var(--sans);padding:6px 0;list-style:revert}.cs-cover summary:after{content:none}
+.cs-head .linkbtn{white-space:nowrap}

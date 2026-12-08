@@ -2,10 +2,10 @@
 
 Self-service booking platform and automated sales pipeline for bespoke dive, spearfishing and big-game charters with spa in Malta. Everything runs as one Cloudflare Worker with static assets and a D1 database.
 
-- **/**: marketing site, live-availability calendar, instant quotes, 4-step booking, promo codes, bespoke enquiries
+- **/**: marketing site, live-availability calendar, instant quotes, 4-step booking, a planning conversation that recommends one trip
 - **/manage**: guest self-service: pay balance, add extras (upsell), change date, cancel (auto refund rules), calendar invite
 - **/admin**: KPIs, pipeline kanban, bookings, date blocking, CSV export, activity log (`ADMIN_TOKEN`)
-- **Automations** (cron every 15 min): releases expired holds, sends abandoned-quote emails (1h, then 24h with a 72h 5% code), marks leads lost at 7 days, balance reminders at T-21 and T-14, prep email at T-7, pre-trip email at T-2, completion + review/rebook email at T+1
+- **Automations** (cron every 15 min): releases expired holds, sends abandoned-plan emails (1h, then a gentle 24h note; no discount codes), marks leads lost at 7 days, balance reminders at T-21 and T-14, prep email at T-7, pre-trip email at T-2, completion + review/rebook email at T+1
 
 Prices, add-ons, policies and contact details live in `public/js/catalog.js`, which the browser and the server share.
 

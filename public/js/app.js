@@ -1,5 +1,5 @@
 import { mountConsultant } from './consultant.js';
-import { CONFIG, EXPERIENCES, FOCUS, VESSELS, OCCASIONS, EXTRAS, ADDONS, offers, quote, addDays, todayISO, daysBetween, fmtEUR, occupiedSlots } from './catalog.js';
+import { CONFIG, EXPERIENCES, FOCUS, VESSELS, OCCASIONS, EXTRAS, ADDONS, quote, addDays, todayISO, daysBetween, fmtEUR, occupiedSlots } from './catalog.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -15,7 +15,7 @@ if (!EXPERIENCES[S.experience]) S.experience = FIRST;
 if (!FOCUS[S.focus]) S.focus = 'mixed';
 S.addons = (Array.isArray(S.addons) ? S.addons : []).filter((id) => ADDONS.some((a) => a.id === id));
 let D = Object.assign({ name: '', email: '', phone: '', cert: '', notes: '' }, store.get('ch_details', {}));
-let step = 0, promo = { code: '', pct: 0 }, leadId = store.get('ch_lead', null), avail = {}, month = null, busy = false;
+let step = 0, leadId = store.get('ch_lead', null), avail = {}, month = null, busy = false;
 const save = () => { store.set('ch_state', S); store.set('ch_details', D); };
 
 // ---------- static content ----------
@@ -118,11 +118,11 @@ function stepDate() {
   let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(startDow);
   for (let i = 1; i <= nDays; i++) {
     const d = `${month}-${String(i).padStart(2, '0')}`, ok = dateOk(d);
-    const price = quote({ ...S, date: d }, {}).total, deal = ok === true && offers({ ...S, date: d }).some((o) => o.id === 'midweek');
-    cells += `<button class="day ${deal ? 'deal ' : ''}${S.date === d ? 'sel' : range.includes(d) ? 'range' : ''}" data-date="${d}" ${ok === true ? '' : 'disabled'} aria-label="Arrive ${nice(d)}, ${ok === true ? fmtEUR(price) : 'not available'}"><span>${i}</span><small>${ok === true ? short(price) : ok === 'Booked' && !(free(d).am > 0 && free(d).pm > 0) ? 'Taken' : ''}</small></button>`;
+    const price = quote({ ...S, date: d }, {}).total;
+    cells += `<button class="day ${S.date === d ? 'sel' : range.includes(d) ? 'range' : ''}" data-date="${d}" ${ok === true ? '' : 'disabled'} aria-label="Arrive ${nice(d)}, ${ok === true ? fmtEUR(price) : 'not available'}"><span>${i}</span><small>${ok === true ? short(price) : ok === 'Booked' && !(free(d).am > 0 && free(d).pm > 0) ? 'Taken' : ''}</small></button>`;
   }
   const ok = S.date ? dateOk(S.date) : null;
-  return `<h3>When would you like to arrive?</h3><p class="sub">Each price is the total for ${S.guests} guests and ${S.nights} night${S.nights > 1 ? 's' : ''}, with your boat and extras. Arrivals Monday to Wednesday are 10% less on the trip${S.guests >= 6 ? `, and groups of ${S.guests >= 10 ? '10' : '6'} or more get ${S.guests >= 10 ? '15' : '10'}% off` : ', and groups of 6 or more get 10% off'}.</p>
+  return `<h3>When would you like to arrive?</h3><p class="sub">Each price is the total for ${S.guests} guests and ${S.nights} night${S.nights > 1 ? 's' : ''}, with your boat and anything you have added. Nothing else is charged.</p>
   <div class="inline" style="margin:0 0 22px">
     <div><span class="lbl">Guests</span><div class="stepper"><button data-g="-1" aria-label="Fewer guests">−</button><output>${S.guests}</output><button data-g="1" aria-label="More guests">+</button></div></div>
     <div><span class="lbl">Nights</span><div class="stepper"><button data-n="-1" aria-label="Fewer nights">−</button><output>${S.nights}</output><button data-n="1" aria-label="More nights">+</button></div></div>
@@ -154,26 +154,19 @@ function checkDetails() {
   const el = document.getElementById(bad[0]); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
   $('#bookErr').textContent = bad[1]; return false;
 }
-const currentQuote = () => quote(S, { promoPct: promo.pct });
+const currentQuote = () => quote(S);
 function renderSummary() {
   const x = EXPERIENCES[S.experience], q = currentQuote();
-  const lines = q.lines.slice(1).map((l) => `<li class="${l.offer ? 'off' : ''}"><span>${esc(l.offer ? l.label : l.amount === 0 ? l.label.split(':')[0] : l.label)}</span><span>${l.amount === 0 ? 'Included' : (l.amount < 0 ? '−' : '') + fmtEUR(Math.abs(l.amount))}</span></li>`).join('');
+  const lines = q.lines.slice(1).map((l) => `<li><span>${esc(l.amount === 0 ? l.label.split(':')[0] : l.label)}</span><span>${l.amount === 0 ? 'Included' : fmtEUR(l.amount)}</span></li>`).join('');
   $('#summary').innerHTML = `<h4>${x.name}</h4><div class="when">${S.date ? `${esc(nice(S.date))} to ${esc(nice(q.endDate))}<br>` : ''}${S.guests} guests, ${S.nights} night${S.nights > 1 ? 's' : ''}</div>
    ${S.date ? `<ul class="lines"><li><span>The trip</span><span>${fmtEUR(q.lines[0]?.amount || 0)}</span></li>${lines}</ul>
    <div class="total"><span>Total, all included</span><b>${fmtEUR(q.total)}</b></div>
-   <p class="pg">${fmtEUR(q.perGuest)} a guest${q.saving ? `. Offers save you ${fmtEUR(q.saving)}` : ''}.</p>
    <div class="due"><div class="now"><span>${q.payInFull ? 'Paid in full today' : 'Deposit today'}</span><span>${fmtEUR(q.deposit)}</span></div>${q.balance ? `<div><span>Balance, due ${esc(nice(q.balanceDueDate, { day: 'numeric', month: 'short' }))}</span><span>${fmtEUR(q.balance)}</span></div>` : ''}</div>
-   ${q.discount ? `<p class="promo-msg">Includes ${promo.pct}% off with ${esc(promo.code)}</p>` : ''}`
+   `
    : `<p class="empty">Choose an arrival day to see the exact price.</p>`}
    <ul class="perks">${q.freeCancelUntil ? `<li>Free cancellation until ${esc(nice(q.freeCancelUntil, { day: 'numeric', month: 'long' }))}</li>` : ''}<li>${esc(x.stay)}</li></ul>`;
   const mb = $('#mbar .btn'); mb.href = S.date ? '#book' : '#consult'; mb.textContent = S.date ? 'Book' : 'Plan my trip';
   $('#mbarTotal').textContent = S.date ? fmtEUR(q.total) : ''; $('#mbarWhat').textContent = S.date ? `${x.short}, ${nice(S.date, { day: 'numeric', month: 'short' })}` : 'Private trips';
-}
-
-async function applyPromo(code) {
-  code = (code || '').trim().toUpperCase(); if (!code) return;
-  const r = await fetch('/api/quote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: S, promo: code }) }).then((r) => r.json()).catch(() => ({}));
-  if (r.promoValid) { promo = { code, pct: r.promoPct }; render(); }
 }
 
 let leadTimer;
@@ -209,7 +202,7 @@ stage.addEventListener('submit', async (e) => {
   if (!checkDetails()) return;
   busy = true; render();
   try {
-    const r = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: S, details: D, promo: promo.code, leadId, website: e.target.website?.value }) });
+    const r = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: S, details: D, leadId, website: e.target.website?.value }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Something went wrong');
     store.set('ch_last', { ref: j.ref, t: j.token });
@@ -240,7 +233,7 @@ const consultant = mountConsultant($('#consult'), {
     Object.assign(S, { experience: st.experience, focus: st.focus, nights: st.nights, guests: st.guests, addons: [...st.addons], date: st.date });
     if (!S.date || dateOk(S.date) !== true) S.date = '';
     month = (st.date || addDays(todayISO(), CONFIG.leadDaysEscape)).slice(0, 7); save();
-    goto(1); toast('Your plan is in. Choose your arrival day, or keep the one suggested.');
+    goto(1); toast('The date is pencilled in. Keep it, or choose another.');
   },
 });
 document.addEventListener('click', (e) => { if (e.target.closest('a[href="#consult"]')) setTimeout(() => consultant.focus(), 450); });
@@ -254,7 +247,6 @@ addEventListener('unhandledrejection', () => toast('Something went wrong. Please
     const r = await fetch(`/api/resume/${encodeURIComponent(p.get('resume'))}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     if (r) { if (r.state && EXPERIENCES[r.state.experience]) Object.assign(S, r.state); Object.assign(D, { name: r.name || D.name, email: r.email || D.email, phone: r.phone || D.phone }); leadId = p.get('resume'); store.set('ch_lead', leadId); toast('Welcome back. Your plan is as you left it.'); }
   }
-  if (p.get('promo')) await applyPromo(p.get('promo'));
   if (p.get('resume') || p.get('promo')) history.replaceState(null, '', location.pathname + location.hash);
   if (S.date && daysBetween(todayISO(), S.date) < CONFIG.leadDaysEscape) S.date = '';
   step = S.date ? 1 : 0;

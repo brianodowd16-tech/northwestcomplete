@@ -49,15 +49,8 @@ async function availability(env, from, days) {
   return out;
 }
 
-// ---------------- promos ----------------
-async function promoPct(env, code) {
-  code = clean(code, 40).toUpperCase();
-  if (!code) return 0;
-  const fixed = parseJSON(env.PROMO_CODES || '{}', {});
-  if (fixed[code]) return Number(fixed[code]);
-  const lead = await env.DB.prepare('SELECT promo_expires FROM leads WHERE promo_code=?').bind(code).first();
-  return lead && lead.promo_expires > now() ? 5 : 0;
-}
+// No discounts or codes, by design: the price is the price.
+async function promoPct() { return 0; }
 
 function sanitizeState(s = {}) {
   return {
@@ -325,10 +318,8 @@ export async function runPipeline(env) {
         `<p>I've kept your plan${st ? `: <b>${esc(summarise(st))}</b>` : ''}. You can pick up where you left off, and cancel free of charge up to ${CONFIG.freeCancelDays} days before.</p><p>Your dates are not held until the deposit is paid.</p>`, { url: resume, label: 'Return to my plan' }));
       await setFlag(env, 'leads', l.id, 'a1');
     } else if (f.a1 && !f.a2 && t - l.updated_at > 86400000 && l.source !== 'enquiry') {
-      const code = `COMPLETE-${rand(5)}`;
-      await env.DB.prepare('UPDATE leads SET promo_code=?, promo_expires=? WHERE id=?').bind(code, t + 72 * 3600000, l.id).run();
-      await send(env, l.email, 'Your dates are still open', layout(env, `Still thinking it over, ${esc((l.name || '').split(' ')[0] || 'there')}?`,
-        `<p>Summer dates go first, because I only run two trips at a time. If you confirm in the next 72 hours, this code takes 5% off: <b>${code}</b></p>`, { url: `${resume.replace('#book', '')}&promo=${code}#book`, label: 'Return to my plan' }));
+      await send(env, l.email, 'Your dates are still open', layout(env, `Still thinking it over, ${first}?`,
+        `<p>Take your time. The dates you looked at are open as I write this. I only run two trips at a time, so if they matter to you, the deposit is what keeps them.</p>`, { url: resume, label: 'Return to my plan' }));
       await setFlag(env, 'leads', l.id, 'a2');
     } else if (t - l.updated_at > 7 * 86400000) {
       await env.DB.prepare("UPDATE leads SET stage='lost' WHERE id=?").bind(l.id).run();
@@ -361,7 +352,7 @@ export async function runPipeline(env) {
     if (daysBetween(b.end_date || b.start_date, today) >= 1) {
       await env.DB.prepare("UPDATE bookings SET status='completed', updated_at=? WHERE id=?").bind(t, b.id).run();
       await send(env, b.email, 'Thank you', layout(env, `Grazzi, ${first}.`,
-        `<p>Thank you for coming. I hope the sea was kind to you. If you would like to come back, the same house and crew can be booked from the link below.</p>`, { url: `${base}/?promo=RETURN10#book`, label: 'Plan another trip' }));
+        `<p>Thank you for coming. I hope the sea was kind to you. If you would like to come back, the same house and crew can be booked from the link below.</p>`, { url: `${base}/#consult`, label: 'Plan another trip' }));
     }
   }
   await log(env, 'cron', null, { expired: expired.length, leads: leads.length, bookings: bookings.length });
