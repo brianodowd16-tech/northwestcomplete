@@ -16,7 +16,7 @@ function gwh_defaults() {
 		'hero_image'       => '',
 		'hero_eyebrow'     => 'Carrick-on-Shannon · Co. Roscommon',
 		'hero_heading'     => 'The party house for hens & stags on the Shannon.',
-		'hero_text'        => 'A whole-house stay for groups of up to 30, minutes from Carrick\'s pubs, boats and late bars. Bring the whole crew. We\'ve got the space and the local know-how.',
+		'hero_text'        => 'The whole house for up to 30, a short walk from Carrick\'s pubs, boats and late bars. Six bedrooms, a party room and one long table for the whole crew.',
 		'meta_description' => 'Gasworks House is a hen and stag party house on Station Road, Carrick-on-Shannon, sleeping up to 30. Whole-house stays for big groups, a short stroll from the town\'s pubs and river.',
 
 		// Booking & contact.
@@ -59,6 +59,6 @@ function gwh_defaults() {
 		'reviews'          => '',
 
 		// FAQ.
-		'faq'              => "Do you take hen and stag groups? | Yes — that's exactly who Gasworks House is for. Tell us about your group when you send your request.\nHow do we book? | Pick your dates in the calendar, send a request, and we'll confirm within 24 hours with deposit details. Your dates are held while we check. You can also book through Airbnb.\nIs there a minimum stay? | Yes. The minimum is shown in the key facts at the top of the page, and the calendar won't let you pick a shorter stay.\nCan you help organise activities? | Absolutely. Let us know what you're planning and we'll point you to trusted local boats, bars and activity providers.\nCan we decorate the house? | Of course — balloons and banners are welcome. We just ask for no confetti, glitter or anything stuck to the walls.\nAre there house rules? | We ask groups to keep noise down late at night out of respect for our neighbours, and to treat the house as if it were your own. The full rules are shared when you book.",
+		'faq'              => "Do you take hen and stag groups? | Yes, that's exactly who Gasworks House is for: the whole house is yours, with no other guests.\nWhy book direct instead of Airbnb? | No booking-site fees, so it costs less for the same house, and you deal with us directly.\nWhat's the damage deposit? | A €300 hold on your card the day before you arrive. It isn't a charge and is released 2 days after check-out if everything's fine.\nHow do we book? | Pick your dates in the calendar below and pay a 30% deposit by card, Apple Pay or Google Pay. You're confirmed instantly, and the balance is due 14 days before you arrive.\nIs there a minimum stay? | Yes. The minimum is shown in the key facts at the top of the page, and the calendar won't let you pick a shorter stay.\nCan you help organise activities? | Absolutely. Let us know what you're planning and we'll point you to trusted local boats, bars and activity providers.\nCan we decorate the house? | Of course — balloons and banners are welcome. We just ask for no confetti, glitter or anything stuck to the walls.\nAre there house rules? | We ask groups to keep noise down late at night out of respect for our neighbours, and to treat the house as if it were your own. The full rules are shared when you book.",
 	);
 }

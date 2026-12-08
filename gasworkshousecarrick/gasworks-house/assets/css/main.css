@@ -585,3 +585,14 @@ p { margin: 0 0 1em; }
 
 .page-main { padding: clamp(56px, 8vw, 96px) 0; min-height: 60vh; }
 .entry + .entry { margin-top: 48px; }
+
+/* ---------- Sales-focused hero ---------- */
+.btn-lg { padding: 17px 30px; font-size: 17px; }
+.hero-actions .btn-ghost svg { width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; }
+.hero-trust { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 26px; margin: -20px 0 40px; padding: 0; font-size: 15px; color: rgba(255, 255, 255, .86); }
+.hero-trust li::before { content: "✓"; color: var(--gold); font-weight: 800; margin-right: 8px; }
+.hero-trust strong { color: #fff; }
+.hero { min-height: 92svh; }
+@media (max-width: 600px) { .hero-actions .btn { flex: 1 1 100%; text-align: center; } .hero-trust { flex-direction: column; } }
+.hero .hero-title { font-size: clamp(42px, 6.2vw, 84px); max-width: 15ch; }
+.hero .hero-text { max-width: 560px; }

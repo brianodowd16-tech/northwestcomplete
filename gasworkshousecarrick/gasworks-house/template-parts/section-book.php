@@ -5,15 +5,14 @@
  * @package gasworks-house
  */
 
-$gwh_airbnb = gwh_mod( 'airbnb_url' );
 ?>
 <section class="section section-dark" id="book">
 	<div class="wrap">
 		<p class="kicker"><?php esc_html_e( 'Book direct', 'gasworks-house' ); ?></p>
-		<h2 class="section-title"><?php esc_html_e( 'Pick your dates.', 'gasworks-house' ); ?></h2>
+		<h2 class="section-title"><?php esc_html_e( 'Lock in your weekend.', 'gasworks-house' ); ?></h2>
 		<p class="muted book-lead"><?php
 		echo esc_html( gwh_payments_enabled()
-			? __( 'Book directly with us and skip the booking-site fees. Choose your dates, pay your deposit securely, and you\'re confirmed straight away.', 'gasworks-house' )
+			? __( 'Live availability, no booking fees. Pick your dates, pay the deposit, and the house is yours. Popular weekends go months ahead.', 'gasworks-house' )
 			: __( 'Book directly with us and skip the booking-site fees. Choose your dates, send a request, and we\'ll confirm within 24 hours. Your dates are held while we check.', 'gasworks-house' ) );
 		?></p>
 		<?php $gwh_p = gwh_pricing(); ?>
@@ -131,7 +130,7 @@ $gwh_airbnb = gwh_mod( 'airbnb_url' );
 
 		<div class="book-extra">
 			<ol class="steps">
-				<li><strong><?php esc_html_e( 'Pick your dates', 'gasworks-house' ); ?></strong><span><?php esc_html_e( 'Live availability, synced with Airbnb.', 'gasworks-house' ); ?></span></li>
+				<li><strong><?php esc_html_e( 'Pick your dates', 'gasworks-house' ); ?></strong><span><?php esc_html_e( 'Live availability, always up to date.', 'gasworks-house' ); ?></span></li>
 				<?php if ( gwh_payments_enabled() ) : ?>
 					<li><strong><?php esc_html_e( 'Pay your deposit', 'gasworks-house' ); ?></strong><span><?php esc_html_e( 'Securely by card, Apple Pay or Google Pay.', 'gasworks-house' ); ?></span></li>
 					<li><strong><?php esc_html_e( 'You\'re booked', 'gasworks-house' ); ?></strong><span><?php esc_html_e( 'Instant confirmation by email.', 'gasworks-house' ); ?></span></li>
@@ -142,21 +141,6 @@ $gwh_airbnb = gwh_mod( 'airbnb_url' );
 			</ol>
 
 			<div class="book-side">
-				<?php if ( $gwh_airbnb ) : ?>
-					<div class="airbnb-alt">
-						<p><strong><?php esc_html_e( 'Prefer Airbnb?', 'gasworks-house' ); ?></strong> <?php esc_html_e( 'You can book us there too.', 'gasworks-house' ); ?></p>
-						<?php if ( gwh_mod( 'airbnb_embed' ) && preg_match( '#/rooms/(\d+)#', $gwh_airbnb, $gwh_room ) ) : ?>
-							<?php $gwh_airbnb_host = wp_parse_url( $gwh_airbnb, PHP_URL_HOST ); ?>
-							<?php // Airbnb's script is heavy: main.js loads it only when this box scrolls near view. ?>
-							<div class="airbnb-embed-frame" data-id="<?php echo esc_attr( $gwh_room[1] ); ?>" data-view="home" data-hide-price="true" data-airbnb-sdk="<?php echo esc_url( 'https://' . $gwh_airbnb_host . '/embeddable/airbnb_jssdk' ); ?>" style="width:100%;max-width:450px;height:300px">
-								<a class="btn btn-ghost" href="<?php echo esc_url( $gwh_airbnb ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View on Airbnb', 'gasworks-house' ); ?></a>
-							</div>
-						<?php else : ?>
-							<a class="btn btn-ghost" href="<?php echo esc_url( $gwh_airbnb ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View on Airbnb', 'gasworks-house' ); ?></a>
-						<?php endif; ?>
-					</div>
-				<?php endif; ?>
-
 				<?php if ( gwh_whatsapp_url() || gwh_mod( 'contact_phone' ) ) : ?>
 					<div class="ask">
 						<p><strong><?php esc_html_e( 'Questions first?', 'gasworks-house' ); ?></strong> <?php esc_html_e( 'Message or call us, we\'re happy to help plan the weekend.', 'gasworks-house' ); ?></p>
