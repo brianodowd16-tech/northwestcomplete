@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{page.title}}</title>
+  <meta name="description" content="{{page.description}}">
+  <meta name="robots" content="{{page.robots}}">
+  <link rel="canonical" href="{{biz.siteUrl}}{{page.path}}">
+  <meta name="theme-color" content="#0b0b0c">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_IE">
+  <meta property="og:site_name" content="{{biz.name}}">
+  <meta property="og:title" content="{{page.title}}">
+  <meta property="og:description" content="{{page.description}}">
+  <meta property="og:url" content="{{biz.siteUrl}}{{page.path}}">
+  <meta property="og:image" content="{{biz.siteUrl}}/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="/assets/fonts/barlow-condensed-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <script src="/assets/main.js" defer></script>
+{{page.head}}
+</head>
+<body class="{{page.bodyClass}}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="logo" aria-label="{{biz.name}} home"><span class="logo-mark">TAR</span><span class="logo-text">Performance</span></a>
+      <div class="header-actions">
+        <a href="tel:{{biz.phoneIntl}}" class="header-phone" aria-label="Call {{biz.phoneDisplay}}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+          <span>{{biz.phoneDisplay}}</span>
+        </a>
+        <a href="/#book" class="btn btn-primary btn-sm">Book</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+{{content}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <p class="footer-name">{{biz.name}}</p>
+        <p>{{biz.street}}, {{biz.town}}, {{biz.county}} {{biz.eircode}}<br>{{biz.hoursText}}</p>
+      </div>
+      <p class="footer-links">
+        <a href="tel:{{biz.phoneIntl}}">{{biz.phoneDisplay}}</a>
+        <a href="mailto:{{biz.email}}">{{biz.email}}</a>
+        <a href="{{biz.directionsUrl}}" target="_blank" rel="noopener">Directions</a>
+      </p>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; {{year}} {{biz.legalName}} · Secure card payments by myPOS</p>
+      <p><a href="/terms/">Terms &amp; refunds</a> · <a href="/privacy/">Privacy</a></p>
+    </div>
+  </footer>
+</body>
+</html>

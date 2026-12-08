@@ -1,0 +1,115 @@
+---
+{
+  "title": "TAR Performance | Mechanic, Tyres, Remapping & Detailing – Carrick-on-Shannon",
+  "description": "Servicing, repairs, diagnostics, tyres, ECU remapping and valeting in Teelesh, Carrick-on-Shannon. Clear prices. Book and pay online in a minute.",
+  "path": "/",
+  "bodyClass": "home",
+  "schema": true
+}
+---
+    <section class="hero">
+      <div class="container">
+        <h1>Car repairs, tyres, remapping &amp; valeting.<br><span class="accent">Booked in a minute.</span></h1>
+        <p class="hero-lead">One garage in {{biz.town}} for everything your car needs. Clear prices, honest advice, pay securely online.</p>
+        <div class="hero-cta">
+          <a href="#book" class="btn btn-primary btn-lg">Book now</a>
+          <a href="tel:{{biz.phoneIntl}}" class="btn btn-ghost btn-lg">Call {{biz.phoneDisplay}}</a>
+        </div>
+        <p class="hero-meta">{{biz.street}}, {{biz.town}} · {{biz.hoursShort}}</p>
+      </div>
+    </section>
+
+    <section id="services" class="section">
+      <div class="container">
+        <h2>Services &amp; prices</h2>
+        <ul class="price-list">
+{{serviceRows}}
+        </ul>
+        <p class="note">Mechanical and tyre work is quoted before we start – nothing goes ahead without your OK. Deposits come off your final bill.</p>
+      </div>
+    </section>
+
+    <section id="book" class="section section-tint">
+      <div class="container form-wrap">
+        <h2>Book online</h2>
+        <p class="form-intro">Pick a service and a day. We'll text you to confirm the time.</p>
+
+        <form class="pay-form" id="booking-form" name="booking" method="POST" action="/thanks/"
+              data-netlify="true" netlify-honeypot="bot-field" data-allow-later="{{allowPayLater}}" novalidate>
+          <input type="hidden" name="form-name" value="booking">
+          <input type="hidden" name="order_ref" value="">
+          <input type="hidden" name="payment" value="">
+          <p class="hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+
+          <label>Service
+            <select name="service" required>
+              <option value="">Choose a service…</option>
+{{serviceOptions}}
+            </select>
+          </label>
+          <div class="field-row">
+            <label>Name
+              <input type="text" name="name" autocomplete="name" required>
+            </label>
+            <label>Phone
+              <input type="tel" name="phone" autocomplete="tel" required>
+            </label>
+          </div>
+          <div class="field-row">
+            <label>Email
+              <input type="email" name="email" autocomplete="email" required>
+            </label>
+            <label>Preferred day
+              <input type="date" name="date">
+            </label>
+          </div>
+          <label><span>Car &amp; notes <span class="hint">(optional)</span></span>
+            <input type="text" name="notes" maxlength="200" placeholder="e.g. 2019 Golf TDI – brakes squealing">
+          </label>
+
+          <fieldset class="pay-choice" hidden>
+            <legend class="sr-only">Payment</legend>
+            <label class="radio"><input type="radio" name="pay_option" value="now" checked> <span data-pay-now-label>Pay now</span></label>
+            <label class="radio"><input type="radio" name="pay_option" value="later"> <span>Pay on collection</span></label>
+          </fieldset>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Send booking</button>
+          <p class="form-status" role="status" aria-live="polite"></p>
+          <p class="secure-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Secure card payment by myPOS · <a href="/terms/">Terms &amp; refunds</a></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="pay" class="section">
+      <div class="container form-wrap">
+        <h2>Pay a bill</h2>
+        <p class="form-intro">Car ready? Pay your invoice by card and skip the wait at collection.</p>
+
+        <form class="pay-form" id="bill-form" name="bill-payment" method="POST" action="/thanks/"
+              data-netlify="true" netlify-honeypot="bot-field" novalidate>
+          <input type="hidden" name="form-name" value="bill-payment">
+          <input type="hidden" name="order_ref" value="">
+          <p class="hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+
+          <div class="field-row">
+            <label>Invoice no.
+              <input type="text" name="invoice" required autocapitalize="characters" placeholder="e.g. 1042">
+            </label>
+            <label>Amount (€)
+              <input type="text" name="amount" required inputmode="decimal" placeholder="0.00">
+            </label>
+          </div>
+          <div class="field-row">
+            <label>Name
+              <input type="text" name="name" autocomplete="name" required>
+            </label>
+            <label>Email
+              <input type="email" name="email" autocomplete="email" required>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Pay securely</button>
+          <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>

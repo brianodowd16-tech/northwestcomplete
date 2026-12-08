@@ -1,0 +1,30 @@
+name: TAR Performance site
+
+on:
+  push:
+    paths: ['tar-performance/**', '.github/workflows/tar-performance.yml']
+  pull_request:
+    paths: ['tar-performance/**']
+  schedule:
+    - cron: '17 7 * * 1'   # Mondays: confirm myPOS still accepts the site's payments
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: tar-performance
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tar-performance/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: myPOS sandbox accepts signed payments
+        run: npm run check:sandbox
