@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Consultant } from "@/components/Consultant";
 import { PackageCards } from "@/components/PackageCards";
 import { PageHeader } from "@/components/PageHeader";
 import { site } from "@/lib/site";
@@ -14,8 +15,11 @@ export default function PackagesPage() {
       <PageHeader
         eyebrow="Annual packages"
         title="One annual price for the care of your yacht"
-        intro={`Choose a package, enter your yacht's length and book online. ${site.contactName} then plans the year's work with you and carries it out at your berth.`}
+        intro={`Not sure which suits your yacht? Start with the five-question consultation below. ${site.contactName} then plans the year's work with you and carries it out at your berth.`}
       />
+      <section className="mx-auto max-w-3xl px-4 pt-16 sm:px-6">
+        <Consultant />
+      </section>
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <PackageCards />
         <p className="mt-8 text-sm text-navy-500">

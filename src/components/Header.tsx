@@ -33,7 +33,7 @@ export function Wordmark({ market, compact = false, light = false }: { market: M
 
 export function Header({ market }: { market: Market }) {
   const nav = NAV[market.id];
-  const cta = "View packages";
+  const cta = "Start consultation";
   const pathname = usePathname();
   const { count, ready } = useCart();
   const [open, setOpen] = useState(false);
@@ -79,7 +79,7 @@ export function Header({ market }: { market: Market }) {
 
         <div className="flex items-center justify-end gap-2">
           <Link
-            href="/services"
+            href="/#consult"
             className="hidden bg-navy-950 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-sea-200 transition hover:bg-navy-800 sm:inline-block"
           >
             {cta}
@@ -123,7 +123,7 @@ export function Header({ market }: { market: Market }) {
             </Link>
           ))}
           <Link
-            href="/services"
+            href="/#consult"
             onClick={() => setOpen(false)}
             className="mt-2 block rounded-md bg-brass-500 px-3 py-3 text-center font-semibold text-navy-950"
           >
