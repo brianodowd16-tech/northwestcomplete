@@ -20,7 +20,7 @@ export const CONFIG = {
   ],
   addons: [],
   // month index 0-11 -> multiplier
-  season: [0.85, 0.85, 0.9, 1, 1.05, 1.15, 1.2, 1.2, 1.15, 1.05, 0.9, 0.85],
+  season: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // one price all year
 };
 
 export const CURRENCIES = ['USD', 'GBP', 'EUR', 'AUD'];
@@ -37,9 +37,8 @@ export const OPTIONS = {
   days: [{ v: 3, label: '3 days', mult: 1 }, { v: 4, label: '4 days', mult: 1.3 }, { v: 5, label: '5 days', mult: 1.55 }],
   privacy: [{ v: 'private', label: 'Private', desc: 'Your venues and yachts are private on the day.', pct: 0 },
             { v: 'total', label: 'Total exclusivity', desc: 'Every venue, hotel and yacht closed to others for your whole stay.', pct: 0.2 }],
-  pay: [{ v: 'deposit', label: '30% deposit', desc: 'Balance due 90 days before arrival.' }, { v: 'full', label: 'Pay in full', desc: '5% off the total.' }],
+  pay: [{ v: 'deposit', label: '30% deposit', desc: 'Balance 90 days before arrival.' }, { v: 'full', label: 'Settle in full', desc: 'One transfer. Nothing further to arrange.' }],
 };
-export const OFFERS = { payFull: 0.05, early: 0.03, earlyDays: 365 };
 
 // the wedding occupies `days` consecutive dates starting at `date`
 export const span = (date, days = CONFIG.days) => [...Array(Math.max(1, +days || CONFIG.days))].map((_, i) => new Date(Date.parse(date + 'T12:00:00Z') + i * 864e5).toISOString().slice(0, 10));
@@ -58,8 +57,6 @@ export function quote({ date, packageId, guests, days = 3, privacy = 'private', 
   let sub = lines.reduce((s, l) => s + l.amount, 0);
   if (m !== 1) { const a = sub * (m - 1); lines.push({ label: m < 1 ? `Off-season rate, ${Math.round((1 - m) * 100)}% off` : `Peak-season rate, +${Math.round((m - 1) * 100)}%`, amount: a, offer: m < 1 }); sub += a; }
   if (P.pct) { const a = sub * P.pct; lines.push({ label: `${P.label}, +${P.pct * 100}%`, amount: a }); sub += a; }
-  if (date && Date.parse(date) - Date.now() >= OFFERS.earlyDays * 864e5) { const a = -sub * OFFERS.early; lines.push({ label: `Reserved 12+ months ahead, ${OFFERS.early * 100}% off`, amount: a, offer: true }); sub += a; }
-  if (full) { const a = -sub * OFFERS.payFull; lines.push({ label: `Paid in full, ${OFFERS.payFull * 100}% off`, amount: a, offer: true }); sub += a; }
   const total = Math.round(sub);
   return { packageId: pkg.id, guests: g, days: D.v, privacy: P.v, pay: full ? 'full' : 'deposit', seasonMultiplier: m, lines, total, deposit: full ? total : Math.round(total * CONFIG.depositPct) };
 }

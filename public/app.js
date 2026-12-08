@@ -58,7 +58,7 @@ function month(y, m) {
   let h = `<div class="cal"><b>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</b><div class="d">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => `<span>${x}</span>`).join('')}${'<i></i>'.repeat(off)}`;
   for (let i = 1; i <= days; i++) {
     const d = iso(new Date(Date.UTC(y, m, i))), dis = d < iso(MIN) || span(d, S.days).some((x) => taken.has(x));
-    const cls = [d === S.date ? 'sel' : sel.includes(d) ? 'in' : '', taken.has(d) ? 'taken' : '', CONFIG.season[m] >= 1.15 ? 'peak' : ''].join(' ');
+    const cls = [d === S.date ? 'sel' : sel.includes(d) ? 'in' : '', taken.has(d) ? 'taken' : ''].join(' ');
     h += `<button type="button" data-d="${d}" ${dis ? 'disabled' : ''} class="${cls}" aria-label="${day(d)}${dis ? ', unavailable' : ''}">${i}</button>`;
   }
   return h + '</div></div>';
@@ -74,7 +74,7 @@ function render() {
     if (S.month == null) { const b = S.date ? new Date(S.date) : MIN; S.month = b.getUTCFullYear() * 12 + b.getUTCMonth(); }
     const y = Math.floor(S.month / 12), m = S.month % 12;
     body = `<h3>Arrival</h3><div class="cal-h"><button type="button" data-mv="-1" aria-label="Previous month">‹</button><span class="muted">${S.date ? `<b class="ink">${range(S.date)}</b>` : 'Pick the first day.'}</span><button type="button" data-mv="1" aria-label="Next month">›</button></div>
-    <div class="cals">${month(y, m)}${month(Math.floor((S.month + 1) / 12), (S.month + 1) % 12)}</div><p class="legend">Dot: peak season. Struck through: taken.</p>`;
+    <div class="cals">${month(y, m)}${month(Math.floor((S.month + 1) / 12), (S.month + 1) % 12)}</div><p class="legend">Struck-through dates are taken.</p>`;
   } else if (S.step === 1) {
     const seg = (k, list) => `<div class="seg" role="group">${list.map((o) => `<button type="button" class="${String(S[k]) === String(o.v) ? 'on' : ''}" data-k="${k}" data-v="${o.v}"><b>${o.label}</b>${o.desc ? `<small>${o.desc}</small>` : ''}</button>`).join('')}</div>`;
     body = `<h3>Scope</h3><div class="opts">${CONFIG.packages.map((x) => `<button type="button" class="opt ${x.id === S.packageId ? 'on' : ''}" data-pkg="${x.id}"><span class="chk">✓</span><span><b>${x.name}</b><small>${x.guestsIncluded} guests included, up to ${x.maxGuests}</small></span><span class="pr">${F(quote({ ...S, packageId: x.id, guests: x.guestsIncluded, pay: 'deposit' }).total)}</span></button>`).join('')}</div>
