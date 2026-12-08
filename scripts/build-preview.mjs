@@ -1,52 +1,45 @@
-// Builds preview/complete-preview.html: the real site in one self-contained file,
-// with the API simulated in the browser so the whole booking flow can be tried anywhere.
+// Builds preview/complete-preview.html: the real site in one self-contained file. The API, the
+// myPOS page, the guest booking page and the owner view are simulated in the browser
+// (scripts/preview-layer.js), so the whole automated journey can be tried anywhere.
 import fs from 'fs';
 const r = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 let html = r('public/index.html');
-const css = r('public/css/site.css').replace('.reveal{opacity:0;transform:translateY(28px);', '.reveal{');
+const css = r('public/css/site.css') + `
+#pv{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:16px}#pv[hidden]{display:none}
+.pv-back{position:absolute;inset:0;background:rgba(7,26,51,.72)}
+.pv-sheet{position:relative;background:var(--paper);color:var(--ink);width:min(680px,100%);max-height:calc(100svh - 32px);overflow:auto;padding:clamp(22px,4vw,40px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.pv-x{position:absolute;right:10px;top:8px;width:44px;height:44px;border:0;background:none;font-size:28px;cursor:pointer;color:var(--mute)}
+.pv-sheet h3{font-size:clamp(28px,4vw,36px);margin:0 0 6px}.pv-sheet h4{font:400 22px var(--display);margin:28px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
+.pv-k{font-size:14px;font-weight:600;color:var(--brass);margin:0 0 6px}.pv-sub{color:var(--mute);font-size:15.5px;margin:0 0 12px}
+.pv-note{background:#efe9dd;padding:12px 14px;font-size:14.5px;margin:16px 0}
+.pv-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+.pv-msg{color:var(--err);font-size:15px;min-height:1.2em;margin:12px 0 0}
+.pv-ok{background:#e4f0e9;color:#1f5c40;padding:12px 14px;margin:0 0 18px;font-weight:600;font-size:15px}
+.pv-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:16px 0;font-size:15.5px}.pv-dl dt{color:var(--mute)}.pv-dl dd{margin:0;text-align:right}
+.pv-ex{display:grid;gap:8px}
+.pv-danger{color:var(--err)!important;box-shadow:inset 0 0 0 1px var(--err)!important}.btn-dark.pv-danger{background:var(--err);color:#fff!important}
+.pv-copy{width:100%;min-height:96px;margin-top:10px;font:14px var(--sans);padding:10px;border:1px solid var(--line)}
+.pv-list{display:grid;gap:8px;margin-top:12px}.pv-item{display:block;text-align:left;width:100%;border:1px solid var(--line);background:#fff;padding:14px 16px;cursor:pointer}.pv-item:hover{border-color:var(--navy)}.pv-item b{display:block;font-weight:600}.pv-item span{font-size:14px;color:var(--mute)}
+.pv-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}.pv-kpi div{background:#fff;border:1px solid var(--line);padding:12px 14px}.pv-kpi small{display:block;color:var(--mute);font-size:13px}.pv-kpi b{font:400 24px var(--display);white-space:nowrap}
+.pv-scroll{overflow-x:auto}.pv-t{width:100%;border-collapse:collapse;font-size:14px}.pv-t th,.pv-t td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.pv-t th{color:var(--mute);font-weight:600}.pv-t .r{text-align:right}
+.pv-mail{list-style:none;padding:0;margin:0;font-size:14px}.pv-mail li{display:grid;grid-template-columns:118px 170px minmax(0,1fr);gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.pv-mail li span{overflow-wrap:anywhere}.pv-mail li span:first-child{color:var(--mute)}
+@media(max-width:600px){.pv-mail li{grid-template-columns:minmax(0,1fr)}.pv-mail li{gap:0}}
+.pv-foot{margin-top:24px;font-size:14px}
+.pv-pill{position:fixed;left:16px;bottom:16px;z-index:45;background:var(--abyss);color:var(--chart);border:1px solid rgba(243,239,230,.25);padding:10px 14px;font:600 13.5px var(--sans);cursor:pointer}
+@media(max-width:1020px){.pv-pill{bottom:84px}}`;
 const logo = 'data:image/svg+xml;base64,' + Buffer.from(r('public/brand/logo.svg')).toString('base64');
 const catalog = r('public/js/catalog.js').replace(/^export /gm, '');
-const app = r('public/js/app.js').replace(/^import .*$/m, '').replace('location.href = j.payUrl;', 'showConfirm(j);');
-const shim = `
-const DEMO_BOOKED = (() => { const out = {}; let s = 4242; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 400; i++) { const d = addDays(todayISO(), i); const v = rnd(); out[d] = v < 0.08 ? { am: 0, pm: 0 } : v < 0.2 ? { am: 1, pm: 1 } : v < 0.26 ? { am: 0, pm: 2 } : { am: 2, pm: 2 }; } return out; })();
-const realFetch = window.fetch.bind(window);
-window.fetch = async (url, opt = {}) => {
-  const u = new URL(url, 'https://complete.holiday'), body = opt.body ? JSON.parse(opt.body) : {};
-  const ok = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json' } });
-  await new Promise((res) => setTimeout(res, 120));
-  if (u.pathname === '/api/availability') return ok({ today: todayISO(), dates: DEMO_BOOKED });
-  if (u.pathname === '/api/quote') { const pct = ({ WELCOME10: 10, RETURN10: 10 })[String(body.promo || '').toUpperCase()] || 0; return ok({ ...quote(body.state, { promoPct: pct }), promoValid: !!pct }); }
-  if (u.pathname === '/api/lead') return ok({ id: 'demo-lead' });
-  if (u.pathname === '/api/enquiry') return ok({ ok: true });
-  if (u.pathname === '/api/book') { const q = quote(body.state, {}); if (q.errors.length) return ok({ error: q.errors[0] }, 400); return ok({ ref: 'CH-' + Math.random().toString(36).slice(2, 8).toUpperCase(), token: 'demo', payUrl: '#' }); }
-  if (u.pathname.startsWith('/api/')) return ok({ error: 'Not available in the preview' }, 404);
-  return realFetch(url, opt);
-};
-function showConfirm(j) {
-  const q = quote(S, { promoPct: promo.pct }); const o = document.getElementById('confirm');
-  o.querySelector('[data-c=ref]').textContent = j.ref;
-  o.querySelector('[data-c=what]').textContent = summarise(S);
-  o.querySelector('[data-c=name]').textContent = D.name;
-  o.querySelector('[data-c=total]').textContent = fmtEUR(q.total);
-  o.querySelector('[data-c=dep]').textContent = fmtEUR(q.deposit);
-  o.querySelector('[data-c=bal]').textContent = q.balance ? fmtEUR(q.balance) + ' due ' + q.balanceDueDate : 'Nothing further';
-  o.hidden = false; o.querySelector('button').focus(); busy = false; render();
-}
-document.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) document.getElementById('confirm').hidden = true; });
-`;
-const overlay = `<style>#confirm{position:fixed;inset:0;z-index:150;background:rgba(6,23,48,.72);display:grid;place-items:center;padding:16px}#confirm[hidden]{display:none}</style><div id="confirm" hidden role="dialog" aria-modal="true" aria-label="Booking confirmed">
-<div class="summary" style="position:relative;top:0;max-width:440px;width:100%"><div class="pass"><span class="kicker" style="margin:0">Booking confirmed</span><h4 style="font-size:32px;margin-top:10px">You’re booked, <span data-c="name"></span>.</h4><div class="what" data-c="what"></div></div>
-<div class="tear"><i></i></div><div class="stub"><ul class="lines"><li><span>Reference</span><span data-c="ref"></span></li><li><span>Total</span><span data-c="total"></span></li><li><span>Deposit paid</span><span data-c="dep"></span></li><li><span>Balance</span><span data-c="bal"></span></li></ul>
-<p style="color:#9fb0c5;font-size:13.5px;margin:0 0 18px">On the live site you would now pay on the myPOS card page, then get a confirmation email, a calendar invite and a link to manage the booking. Brían calls within the hour. In this preview no card is charged.</p>
-<button class="btn btn-gold" data-close style="width:100%">Close</button></div></div></div>`;
+const layer = r('scripts/preview-layer.js');
+const app = r('public/js/app.js').replace(/^import .*$/m, '').replace('location.href = j.payUrl;', 'PV.startPay(j);').replaceAll('<a href="/terms">', '<a href="#" data-open="terms">');
+if (!app.includes('PV.startPay(j);')) throw new Error('payment hook not found in app.js');
 html = html
-  .replace(/<title>[^<]*<\/title>/, '<title>complete. Malta stays</title>\n<meta name="claude:search" content="Website preview for owner-run all-inclusive dive and fishing stays in Malta and Gozo. Visitors compare three stays, read a short note from the founder and book in three steps with a live calendar and an itemised quote. Calm navy and brass styling with an illustrated dusk scene of a boat and a freediver.">')
+  .replace(/<title>[^<]*<\/title>/, '<title>complete. Malta stays</title>\n<meta name="claude:search" content="Interactive website preview for owner-run all-inclusive dive and fishing stays in Malta and Gozo. Visitors compare three stays and book in three steps with a live calendar, a simulated card payment, a self-service booking page for extras, date changes and cancellation, and an owner view of bookings and automated emails. Calm navy and brass styling with an illustrated dusk scene.">')
   .replace('<link rel="stylesheet" href="/css/site.css">', `<style>${css}</style>`)
   .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${logo}">`)
   .replaceAll('/brand/logo.svg', logo)
-  .replaceAll('href="/manage"', 'href="#book"').replaceAll('href="/terms"', 'href="#faq"').replaceAll('href="/"', 'href="#"')
-  .replace('<script type="module" src="/js/app.js"></script>', `${overlay}<script>{\n${catalog}\n${shim}\n${app}\n}</script>`);
+  .replaceAll('href="/manage"', 'href="#" data-open="mine"').replaceAll('href="/terms"', 'href="#" data-open="terms"').replaceAll('href="/"', 'href="#"')
+  .replace('<div class="legal">', '<div class="legal"><button class="linkbtn" style="color:inherit" data-open="owner">Owner view (preview)</button>')
+  .replace('<script type="module" src="/js/app.js"></script>', `<button class="pv-pill" data-open="owner">Owner view</button><script>{\n${catalog}\n${layer}\n${app}\n}</script>`);
 fs.mkdirSync(new URL('../preview/', import.meta.url), { recursive: true });
 fs.writeFileSync(new URL('../preview/complete-preview.html', import.meta.url), html);
 console.log('preview/complete-preview.html', (html.length / 1024).toFixed(0) + ' KB');

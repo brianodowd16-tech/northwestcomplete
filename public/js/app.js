@@ -4,7 +4,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); };
-const short = (n) => (n >= 1000 ? `€${(n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.0', '')}k` : `€${n}`);
+const short = (n) => (n >= 1000 ? `€${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.0', '')}k` : `€${n}`);
 const nice = (d, o = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
 const FIRST = Object.keys(EXPERIENCES)[1];
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -18,9 +18,7 @@ let step = 0, promo = { code: '', pct: 0 }, leadId = store.get('ch_lead', null),
 const save = () => { store.set('ch_state', S); store.set('ch_details', D); };
 
 // ---------- static content ----------
-const wa = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Hello Brían, I’m thinking about a stay in Malta.')}`;
-['#waLink', '#waFloat'].forEach((s) => $(s) && ($(s).href = wa));
-$('#mailText').textContent = CONFIG.email; $('#yr').textContent = new Date().getFullYear();
+$('#yr').textContent = new Date().getFullYear();
 $('#fromPrice').textContent = fmtEUR(Math.round(Math.min(...Object.values(EXPERIENCES).map((x) => x.perPersonNight)) * 0.85));
 
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -120,7 +118,7 @@ function stepDate() {
 
 function stepDetails() {
   const q = currentQuote();
-  return `<h3>Your details</h3><p class="sub">Brían will call or message you within the hour.</p>
+  return `<h3>Your details</h3><p class="sub">Your confirmation, itinerary and booking page arrive the moment you pay.</p>
   <form id="details" novalidate><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
   <div class="row2"><label class="field"><span>Full name</span><input id="dName" name="name" autocomplete="name" required value="${esc(D.name)}"></label>
   <label class="field"><span>Email</span><input id="dEmail" name="email" type="email" autocomplete="email" required value="${esc(D.email)}"></label></div>
@@ -132,6 +130,13 @@ function stepDetails() {
   <p style="font-size:14px;color:var(--mute);margin:16px 0 0">Secure card payment by myPOS. Your dates are held while you pay. <a href="/terms">Booking terms</a>.</p></form>`;
 }
 
+function checkDetails() {
+  const bad = !D.name.trim() || D.name.trim().length < 2 ? ['dName', 'Please add your full name'] : !emailRe.test(D.email.trim()) ? ['dEmail', 'Please check your email address'] : D.phone.replace(/\D/g, '').length < 7 ? ['dPhone', 'Please add a mobile number for the skipper'] : S.focus === 'scuba' && !D.cert ? ['dCert', 'Please choose your dive certification'] : null;
+  document.querySelectorAll('#details [aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+  if (!bad) return true;
+  const el = document.getElementById(bad[0]); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
+  $('#bookErr').textContent = bad[1]; return false;
+}
 const currentQuote = () => quote(S, { promoPct: promo.pct });
 function renderSummary() {
   const x = EXPERIENCES[S.experience], q = currentQuote();
@@ -140,8 +145,7 @@ function renderSummary() {
    <div class="due"><div class="now"><span>${q.payInFull ? 'Paid in full today' : 'Deposit today'}</span><span>${fmtEUR(q.deposit)}</span></div>${q.balance ? `<div><span>Balance, due ${esc(nice(q.balanceDueDate, { day: 'numeric', month: 'short' }))}</span><span>${fmtEUR(q.balance)}</span></div>` : ''}</div>
    ${q.discount ? `<p class="promo-msg">Includes ${promo.pct}% off with ${esc(promo.code)}</p>` : ''}`
    : `<p class="empty">Choose an arrival day to see the exact price.</p>`}
-   <ul class="perks">${q.freeCancelUntil ? `<li>Free cancellation until ${esc(nice(q.freeCancelUntil, { day: 'numeric', month: 'long' }))}</li>` : ''}<li>${esc(x.stay)}</li></ul>
-   <div class="direct">Questions? <a href="${wa}" target="_blank" rel="noopener">Message Brían</a></div>`;
+   <ul class="perks">${q.freeCancelUntil ? `<li>Free cancellation until ${esc(nice(q.freeCancelUntil, { day: 'numeric', month: 'long' }))}</li>` : ''}<li>${esc(x.stay)}</li></ul>`;
   $('#mbarTotal').textContent = S.date ? fmtEUR(q.total) : ''; $('#mbarWhat').textContent = S.date ? `${x.short}, ${nice(S.date, { day: 'numeric', month: 'short' })}` : 'All-inclusive stays';
 }
 
@@ -166,7 +170,7 @@ document.addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]'); if (go && !go.disabled) { e.preventDefault(); goto(+go.dataset.go); return; }
   const d = e.target.closest('[data-date]'); if (d) { S.date = d.dataset.date; save(); render(); return; }
   const m = e.target.closest('[data-month]'); if (m) { const [y, mo] = month.split('-').map(Number); month = new Date(Date.UTC(y, mo - 1 + +m.dataset.month, 1)).toISOString().slice(0, 7); render(); return; }
-  const g = e.target.closest('[data-g]'); if (g) { const x = EXPERIENCES[S.experience], b = S.guests; S.guests = Math.max(x.minGuests, Math.min(x.maxGuests, S.guests + +g.dataset.g)); if (b === S.guests) toast(+g.dataset.g > 0 ? `For more than ${x.maxGuests}, message Brían` : `This stay is for at least ${x.minGuests}`); save(); render(); return; }
+  const g = e.target.closest('[data-g]'); if (g) { const x = EXPERIENCES[S.experience], b = S.guests; S.guests = Math.max(x.minGuests, Math.min(x.maxGuests, S.guests + +g.dataset.g)); if (b === S.guests) toast(+g.dataset.g > 0 ? `${x.short} takes up to ${x.maxGuests} guests` : `${x.short} is for at least ${x.minGuests} guests`); save(); render(); return; }
   const n = e.target.closest('[data-n]'); if (n) { const x = EXPERIENCES[S.experience], b = S.nights; S.nights = Math.max(x.minNights, Math.min(x.maxNights, S.nights + +n.dataset.n)); if (b === S.nights) toast(`${x.short} is ${x.nightsLabel}`); save(); render(); return; }
 });
 stage.addEventListener('change', (e) => {
@@ -178,7 +182,7 @@ stage.addEventListener('change', (e) => {
 stage.addEventListener('input', (e) => { if (e.target.form?.id === 'details' && ['name', 'email', 'phone'].includes(e.target.name)) { D[e.target.name] = e.target.value; save(); captureLead(); } });
 stage.addEventListener('submit', async (e) => {
   e.preventDefault(); if (busy) return;
-  if (!valid(2)) { $('#bookErr').textContent = !D.name.trim() ? 'Please add your name' : !emailRe.test(D.email) ? 'Please check your email address' : D.phone.replace(/\D/g, '').length < 7 ? 'Please add a phone number' : 'Please choose your dive certification'; return; }
+  if (!checkDetails()) return;
   busy = true; render();
   try {
     const r = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: S, details: D, promo: promo.code, leadId, website: e.target.website?.value }) });
@@ -192,11 +196,10 @@ stage.addEventListener('submit', async (e) => {
   }
 });
 
-$('#enquiry').addEventListener('submit', async (e) => {
-  e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const m = $('#enqMsg');
-  const r = await fetch('/api/enquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...f, state: S }) }).then((r) => r.json()).catch(() => ({ error: 'That didn’t send. Please message Brían on WhatsApp instead.' }));
-  if (r.ok) { e.target.reset(); m.style.color = 'var(--ok)'; m.textContent = 'Thank you. Brían will reply today.'; } else m.textContent = r.error;
-});
+
+
+addEventListener('error', () => toast('Something went wrong. Please refresh the page.'));
+addEventListener('unhandledrejection', () => toast('Something went wrong. Please refresh the page.'));
 
 (async () => {
   const p = new URLSearchParams(location.search);

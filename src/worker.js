@@ -80,7 +80,7 @@ function layout(env, title, body, cta) {
 <tr><td style="padding:32px;font:16px/1.6 -apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <h1 style="font:400 26px Georgia,serif;margin:0 0 16px">${title}</h1>${body}
 ${cta ? `<p style="margin:28px 0"><a href="${cta.url}" style="background:#c8a96a;color:#0b1d2a;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:600;display:inline-block">${cta.label}</a></p>` : ''}
-<p style="color:#6b7a86;font-size:13px;margin-top:32px">Reply to this email, or message me on WhatsApp at +${CONFIG.whatsapp}. It is my own phone.</p><p style="font:italic 20px Georgia,serif;margin:4px 0 0;color:#0b2545">Brían</p>
+<p style="color:#6b7a86;font-size:13px;margin-top:32px">Everything about your stay can be managed from your booking page.</p><p style="font:italic 20px Georgia,serif;margin:4px 0 0;color:#0b2545">Brían</p>
 </td></tr></table></td></tr></table></body>`;
 }
 
@@ -151,7 +151,7 @@ async function finalizePayment(env, orderId, providerRef, req) {
   if (wasHold) {
     await env.DB.prepare("UPDATE leads SET stage='won', booking_ref=?, value=?, updated_at=? WHERE email=?").bind(nb.ref, nb.total, now(), nb.email).run();
     await send(env, nb.email, `Confirmed: ${EXPERIENCES[nb.experience].name}, ${nb.start_date} (${nb.ref})`, layout(env, `You’re booked, ${esc(nb.name.split(' ')[0])}.`,
-      `<p>Your private ${esc(EXPERIENCES[nb.experience].name.toLowerCase())} is confirmed. I'll be in touch within the hour to go through the details with you: who is diving, any allergies, flight times, and anything you are celebrating.</p>${bookingTable(nb)}
+      `<p>Your private ${esc(EXPERIENCES[nb.experience].name.toLowerCase())} is confirmed. Your booking page is below. Add your flight times, allergies and anything you are celebrating there, and your full itinerary will follow a week before you arrive.</p>${bookingTable(nb)}
        ${nb.total > nb.paid ? `<p>The balance of ${eur(nb.total - nb.paid)} is due by <b>${addDays(nb.start_date, -CONFIG.balanceDueDays)}</b>. I'll send you a payment link a week before that.</p>` : ''}
        <p>From your booking page you can add extras, change your date or download a calendar invite.</p>`, { url: manageUrl(env, nb, req), label: 'Manage your booking' }));
     await notifyOwner(env, `New booking ${nb.ref}: ${eur(nb.total)}`, `<p>${esc(nb.name)} · ${esc(nb.email)} · ${esc(nb.phone)}</p>${bookingTable(nb)}<p>Certification: ${esc(nb.cert)}<br>Notes: ${esc(nb.notes)}</p>`);
@@ -247,19 +247,19 @@ async function bookingAction(env, req, body) {
       return json({ payUrl: `/api/pay/${orderId}` });
     }
     case 'cancel': {
-      if (!pb.can.cancel) return bad('This booking can no longer be cancelled online. Please message me and I’ll sort it out.');
+      if (!pb.can.cancel) return bad('This booking can no longer be cancelled online. It is inside the cancellation window.');
       const refund = b.status === 'confirmed' && pb.can.cancelRefund ? b.paid : 0;
       await env.DB.batch([
         env.DB.prepare("UPDATE bookings SET status='cancelled', refund_due=?, updated_at=? WHERE id=?").bind(refund, t, b.id),
         env.DB.prepare('DELETE FROM slots WHERE booking_id=?').bind(b.id),
       ]);
       await log(env, 'booking.cancelled', b.ref, { refund });
-      await send(env, b.email, `Cancelled: ${b.ref}`, layout(env, 'Your booking is cancelled.', `<p>${refund ? `A full refund of ${eur(refund)} is on its way to your card. It usually arrives within 5–10 working days.` : b.paid ? 'This cancellation is inside the 45-day window, so the amount paid is non-refundable. Your concierge will contact you about any credit we can offer.' : 'Nothing was charged.'}</p><p>We hope to welcome you to Malta another time.</p>`));
+      await send(env, b.email, `Cancelled: ${b.ref}`, layout(env, 'Your booking is cancelled.', `<p>${refund ? `A full refund of ${eur(refund)} is on its way to your card. It usually arrives within 5–10 working days.` : b.paid ? 'This cancellation is inside the 45-day window, so the amount paid is non-refundable. Moving your dates is free until 14 days before arrival.' : 'Nothing was charged.'}</p><p>We hope to welcome you to Malta another time.</p>`));
       await notifyOwner(env, `Cancellation ${b.ref}${refund ? `: REFUND ${eur(refund)} due` : ''}`, `<p>${esc(b.name)} cancelled. ${refund ? `Issue a refund of <b>${eur(refund)}</b> in the myPOS dashboard, then mark it as refunded in the admin.` : 'No refund due.'}</p>`);
       return json({ ok: true, refund: refund / 100 });
     }
     case 'reschedule': {
-      if (!pb.can.reschedule) return bad('Online date changes close 14 days before your trip. Message me and I’ll see what I can do.');
+      if (!pb.can.reschedule) return bad('Online date changes close 14 days before your trip. Dates can no longer be changed online.');
       const ns = { ...stateOf(b), date: clean(body.date, 10), slot: body.slot === 'pm' ? 'pm' : 'am' };
       const q = quote(ns, { promoPct: b.total ? Math.round((b.discount / (b.total + b.discount)) * 100) : 0 });
       if (q.errors.length) return bad(q.errors[0]);
@@ -322,13 +322,13 @@ export async function runPipeline(env) {
     const resume = `${base}/?resume=${l.id}#book`;
     if (!f.a1 && l.source !== 'enquiry') {
       await send(env, l.email, 'Your Malta plan is saved', layout(env, `Your plan is saved, ${first}`,
-        `<p>I've kept your plan${st ? `: <b>${esc(summarise(st))}</b>` : ''}. You can pick up where you left off, and cancel free of charge up to ${CONFIG.freeCancelDays} days before.</p><p>If you would rather talk it through first, reply with a good time and I'll call you.</p>`, { url: resume, label: 'Return to my plan' }));
+        `<p>I've kept your plan${st ? `: <b>${esc(summarise(st))}</b>` : ''}. You can pick up where you left off, and cancel free of charge up to ${CONFIG.freeCancelDays} days before.</p><p>Your dates are not held until the deposit is paid.</p>`, { url: resume, label: 'Return to my plan' }));
       await setFlag(env, 'leads', l.id, 'a1');
     } else if (f.a1 && !f.a2 && t - l.updated_at > 86400000 && l.source !== 'enquiry') {
       const code = `COMPLETE-${rand(5)}`;
       await env.DB.prepare('UPDATE leads SET promo_code=?, promo_expires=? WHERE id=?').bind(code, t + 72 * 3600000, l.id).run();
       await send(env, l.email, 'Your dates are still open', layout(env, `Still thinking it over, ${esc((l.name || '').split(' ')[0] || 'there')}?`,
-        `<p>Summer dates go first, because we only run a few stays at a time. If anything about the plan isn't right (dates, the house, who is coming), tell me and I'll rework it. If you'd like it held while you decide, this code takes 5% off for the next 72 hours: <b>${code}</b></p>`, { url: `${resume.replace('#book', '')}&promo=${code}#book`, label: 'Return to my plan' }));
+        `<p>Summer dates go first, because we only run a few stays at a time. If you confirm in the next 72 hours, this code takes 5% off: <b>${code}</b></p>`, { url: `${resume.replace('#book', '')}&promo=${code}#book`, label: 'Return to my plan' }));
       await setFlag(env, 'leads', l.id, 'a2');
     } else if (t - l.updated_at > 7 * 86400000) {
       await env.DB.prepare("UPDATE leads SET stage='lost' WHERE id=?").bind(l.id).run();
@@ -350,18 +350,18 @@ export async function runPipeline(env) {
     }
     if (days <= 7 && days > 2 && !f.prep) {
       await send(env, b.email, `One week to go: let's plan your ${EXPERIENCES[b.experience].name.toLowerCase()}`, layout(env, `One week to go, ${first}.`,
-        `<p>Send me anything I should know before you land: flight numbers, allergies, fin sizes, logbook, and whether anyone is celebrating. You can still add a photographer or extra spa time from your booking page.</p>`, { url: link, label: 'Add finishing touches' }));
+        `<p>Add your flight numbers, allergies and fin sizes on your booking page, so the crew has them before you land. You can still add a photographer or extra spa time there.</p>`, { url: link, label: 'Add finishing touches' }));
       await setFlag(env, 'bookings', b.id, 'prep');
     }
     if (days <= 2 && days >= 0 && !f.pre) {
       await send(env, b.email, `See you ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in two days'}: ${b.ref}`, layout(env, 'Almost time.',
-        `<p>Meeting point: <b>${CONFIG.harbour}</b> I'll meet you at arrivals myself, and message you the evening before with the plan for your first day and the sea forecast.</p><p>Bring: swimwear, sunscreen (reef-safe), a towel and your certification card. Everything else is on board.</p>`, { url: link, label: 'Booking details' }));
+        `<p>Meeting point: <b>${CONFIG.harbour}</b> Your driver will meet you at arrivals. The plan for your first day and the sea forecast arrive by email the evening before.</p><p>Bring: swimwear, sunscreen (reef-safe), a towel and your certification card. Everything else is on board.</p>`, { url: link, label: 'Booking details' }));
       await setFlag(env, 'bookings', b.id, 'pre');
     }
     if (daysBetween(b.end_date || b.start_date, today) >= 1) {
       await env.DB.prepare("UPDATE bookings SET status='completed', updated_at=? WHERE id=?").bind(t, b.id).run();
       await send(env, b.email, 'Thank you', layout(env, `Grazzi, ${first}.`,
-        `<p>Thank you for coming. I hope the sea was kind to you. If you'd like to come back, tell me the month and I'll hold the same house and crew for you.</p><p>If you have a minute, a few lines about the trip would mean a lot. Just reply to this email.</p>`, { url: `${base}/?promo=RETURN10#book`, label: 'Plan another stay' }));
+        `<p>Thank you for coming. I hope the sea was kind to you. If you would like to come back, the same house and crew can be booked from the link below.</p>`, { url: `${base}/?promo=RETURN10#book`, label: 'Plan another stay' }));
     }
   }
   await log(env, 'cron', null, { expired: expired.length, leads: leads.length, bookings: bookings.length });
@@ -516,7 +516,7 @@ async function api(req, env, ctx) {
 export default {
   async fetch(req, env, ctx) {
     try { return await api(req, env, ctx); }
-    catch (e) { console.error(e); return bad('Something went wrong. Please try again or message us on WhatsApp.', 500); }
+    catch (e) { console.error(e); return bad('Something went wrong. Please try again in a moment.', 500); }
   },
   async scheduled(event, env, ctx) { ctx.waitUntil(runPipeline(env)); },
 };

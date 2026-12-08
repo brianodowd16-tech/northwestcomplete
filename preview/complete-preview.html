@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>complete. Malta stays</title>
-<meta name="claude:search" content="Website preview for owner-run all-inclusive dive and fishing stays in Malta and Gozo. Visitors compare three stays, read a short note from the founder and book in three steps with a live calendar and an itemised quote. Calm navy and brass styling with an illustrated dusk scene of a boat and a freediver.">
+<meta name="claude:search" content="Interactive website preview for owner-run all-inclusive dive and fishing stays in Malta and Gozo. Visitors compare three stays and book in three steps with a live calendar, a simulated card payment, a self-service booking page for extras, date changes and cancellation, and an owner view of bookings and automated emails. Calm navy and brass styling with an illustrated dusk scene.">
 <meta name="description" content="Private all-inclusive stays in Malta and Gozo: a sea-view suite or villa, your own boat and crew every day, daily spa treatments, every meal and transfer. Planned personally by Brían, after twenty years in the trade.">
 <meta name="theme-color" content="#071a33">
 <link rel="canonical" href="https://complete.holiday/">
@@ -171,14 +171,40 @@ footer .legal{margin-top:48px;padding-top:20px;border-top:1px solid rgba(243,239
 @media(max-width:1020px){.wa{bottom:86px}}
 .toast{position:fixed;left:50%;top:24px;transform:translate(-50%,-150%);visibility:hidden;background:var(--navy);color:var(--chart);padding:14px 22px;border-radius:3px;z-index:100;transition:transform .3s;font-size:15px}.toast.show{transform:translate(-50%,0);visibility:visible}
 .hp{position:absolute;left:-9999px}
-</style>
+
+.callfirst{font-size:15px;color:var(--mute);margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.linkbtn{background:none;border:0;padding:0;color:var(--navy);font-weight:600;text-decoration:underline;cursor:pointer;font-size:inherit}
+.field [aria-invalid=true]{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
+
+#pv{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:16px}#pv[hidden]{display:none}
+.pv-back{position:absolute;inset:0;background:rgba(7,26,51,.72)}
+.pv-sheet{position:relative;background:var(--paper);color:var(--ink);width:min(680px,100%);max-height:calc(100svh - 32px);overflow:auto;padding:clamp(22px,4vw,40px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.pv-x{position:absolute;right:10px;top:8px;width:44px;height:44px;border:0;background:none;font-size:28px;cursor:pointer;color:var(--mute)}
+.pv-sheet h3{font-size:clamp(28px,4vw,36px);margin:0 0 6px}.pv-sheet h4{font:400 22px var(--display);margin:28px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
+.pv-k{font-size:14px;font-weight:600;color:var(--brass);margin:0 0 6px}.pv-sub{color:var(--mute);font-size:15.5px;margin:0 0 12px}
+.pv-note{background:#efe9dd;padding:12px 14px;font-size:14.5px;margin:16px 0}
+.pv-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+.pv-msg{color:var(--err);font-size:15px;min-height:1.2em;margin:12px 0 0}
+.pv-ok{background:#e4f0e9;color:#1f5c40;padding:12px 14px;margin:0 0 18px;font-weight:600;font-size:15px}
+.pv-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;margin:16px 0;font-size:15.5px}.pv-dl dt{color:var(--mute)}.pv-dl dd{margin:0;text-align:right}
+.pv-ex{display:grid;gap:8px}
+.pv-danger{color:var(--err)!important;box-shadow:inset 0 0 0 1px var(--err)!important}.btn-dark.pv-danger{background:var(--err);color:#fff!important}
+.pv-copy{width:100%;min-height:96px;margin-top:10px;font:14px var(--sans);padding:10px;border:1px solid var(--line)}
+.pv-list{display:grid;gap:8px;margin-top:12px}.pv-item{display:block;text-align:left;width:100%;border:1px solid var(--line);background:#fff;padding:14px 16px;cursor:pointer}.pv-item:hover{border-color:var(--navy)}.pv-item b{display:block;font-weight:600}.pv-item span{font-size:14px;color:var(--mute)}
+.pv-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}.pv-kpi div{background:#fff;border:1px solid var(--line);padding:12px 14px}.pv-kpi small{display:block;color:var(--mute);font-size:13px}.pv-kpi b{font:400 24px var(--display);white-space:nowrap}
+.pv-scroll{overflow-x:auto}.pv-t{width:100%;border-collapse:collapse;font-size:14px}.pv-t th,.pv-t td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.pv-t th{color:var(--mute);font-weight:600}.pv-t .r{text-align:right}
+.pv-mail{list-style:none;padding:0;margin:0;font-size:14px}.pv-mail li{display:grid;grid-template-columns:118px 170px minmax(0,1fr);gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.pv-mail li span{overflow-wrap:anywhere}.pv-mail li span:first-child{color:var(--mute)}
+@media(max-width:600px){.pv-mail li{grid-template-columns:minmax(0,1fr)}.pv-mail li{gap:0}}
+.pv-foot{margin-top:24px;font-size:14px}
+.pv-pill{position:fixed;left:16px;bottom:16px;z-index:45;background:var(--abyss);color:var(--chart);border:1px solid rgba(243,239,230,.25);padding:10px 14px;font:600 13.5px var(--sans);cursor:pointer}
+@media(max-width:1020px){.pv-pill{bottom:84px}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TravelAgency","name":"complete.","url":"https://complete.holiday","founder":{"@type":"Person","name":"Brían"},"description":"Private all-inclusive dive, spearfishing and fishing stays with spa in Malta and Gozo.","areaServed":["Malta","Gozo","Comino"],"address":{"@type":"PostalAddress","addressLocality":"Valletta","addressCountry":"MT"},"priceRange":"€€€€"}</script>
 </head>
 <body>
 <a href="#book" class="hp">Skip to booking</a>
 <header class="nav" id="nav"><div class="wrap">
   <a class="logo" href="#" aria-label="complete. home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PCEtLSBjb21wbGV0ZS4gbWFyazogc3VuIG9uIHRoZSBob3Jpem9uLiBSZXBsYWNlIHdpdGggdGhlIGZpbmFsIGxvZ28gZmlsZSB3aGVuIGF2YWlsYWJsZS4gLS0+CjxjaXJjbGUgY3g9IjI0IiBjeT0iMjQiIHI9IjIzIiBmaWxsPSIjMGIyNTQ1Ii8+PGNsaXBQYXRoIGlkPSJjIj48Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSIyMyIvPjwvY2xpcFBhdGg+CjxnIGNsaXAtcGF0aD0idXJsKCNjKSI+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNiIgcj0iMTEiIGZpbGw9IiNkM2FiNmUiLz48cmVjdCB5PSIyNiIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjIyIiBmaWxsPSIjMGIyNTQ1Ii8+CjxwYXRoIGQ9Ik05IDI5LjVoMzBNMTMgMzNoMjJNMTcgMzYuNWgxNCIgc3Ryb2tlPSIjZDNhYjZlIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPgo8Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSIyMi4zIiBmaWxsPSJub25lIiBzdHJva2U9IiNkM2FiNmUiIHN0cm9rZS13aWR0aD0iMS4yIi8+PC9zdmc+Cg==" alt="" width="38" height="38"><span>complete<b>.</b><small>Malta, by Brían</small></span></a>
-  <nav><a href="#stays">The stays</a><a href="#brian">About Brían</a><a href="#book">Your booking</a><a class="btn btn-gold" href="#book">Check dates</a></nav>
+  <nav><a href="#stays">The stays</a><a href="#brian">Brían</a><a href="#" data-open="mine">Your booking</a><a class="btn btn-gold" href="#book">Check dates</a></nav>
 </div></header>
 
 <section class="hero" aria-label="Introduction" style="padding:0">
@@ -220,24 +246,24 @@ footer .legal{margin-top:48px;padding-top:20px;border-top:1px solid rgba(243,239
     <rect width="1440" height="900" fill="url(#fade)"/>
   </svg>
   <div class="wrap">
-    <h1>Malta from the water, all taken care of.</h1>
-    <p class="lede">Three all-inclusive stays. A sea-view suite or a private villa, your own boat and crew every day, a spa treatment every day, and every meal and transfer. I plan each one myself.</p>
+    <h1>Private dive and fishing stays in Malta, all inclusive.</h1>
+    <p class="lede">A sea-view suite or a private villa, your own boat and crew every day, a daily spa treatment, and every meal and transfer. Book online in three steps.</p>
     <div class="ctas"><a class="btn btn-gold" href="#book">Check dates and prices</a></div>
     <div class="facts"><span>From <b id="fromPrice">€1,012</b> per person a night, all in</span><span>Free cancellation up to 45 days before</span></div>
   </div>
 </section>
 
 <section id="stays"><div class="wrap">
-  <div class="head"><div><span class="kicker">The stays</span><h2>Three stays. Everything included.</h2></div><p class="lede">One price covers the stay, the boat and crew, the spa, every meal and drink, and every transfer.</p></div>
+  <div class="head"><div><h2>The stays</h2></div><p class="lede">One price per person per night covers the house, the boat and crew, the spa, every meal and drink, and every transfer.</p></div>
   <div class="packages" id="xcards"></div>
 </div></section>
 
 <section class="paper" id="brian"><div class="wrap">
   <div class="letter">
     
-    <span class="kicker">A note from Brían</span>
+    
     <p>I have spent twenty years in this trade, at sea and ashore. The best trips I ever ran were the ones where one person looked after everything, from the airport to the last dive. So that is how complete. works.</p>
-    <p>When you book, you get my number. I choose the suite or villa, the skipper and the sites, and I take only a few stays at a time so each one is done properly.</p>
+    <p>I choose every suite and villa, every skipper and every dive site myself, and I take only a few stays at a time.</p>
     <div class="sig" aria-hidden="true">Brían</div>
     <div class="who">Brían, founder of complete.</div>
   </div>
@@ -248,15 +274,15 @@ footer .legal{margin-top:48px;padding-top:20px;border-top:1px solid rgba(243,239
 
 
 <section class="paper"><div class="wrap incl">
-  <div><span class="kicker">Included</span><h2>What the price covers.</h2>
-    <ul><li>Your suite, farmhouse or villa</li><li>A private boat, skipper and guide every day</li><li>All diving, spearfishing and fishing equipment</li><li>Breakfast, lunch on board and dinner</li><li>Wine, beer and soft drinks throughout</li><li>One spa treatment per guest per day</li><li>Airport, harbour and ferry transfers</li><li>Fuel, marina fees and park permits</li><li>Brían’s phone number, day and night</li></ul></div>
-  <div class="no"><span class="kicker">Not included</span><ul style="columns:1"><li>Flights</li><li>Travel and dive insurance</li><li>Tips. They are never expected.</li><li>Extras you add, such as a photographer</li></ul></div>
+  <div><h2>Included</h2>
+    <ul><li>Your suite, farmhouse or villa</li><li>A private boat, skipper and guide every day</li><li>All diving, spearfishing and fishing equipment</li><li>Breakfast, lunch on board and dinner</li><li>Wine, beer and soft drinks throughout</li><li>One spa treatment per guest per day</li><li>Airport, harbour and ferry transfers</li><li>Fuel, marina fees and park permits</li><li>A skipper on call throughout the stay</li></ul></div>
+  <div class="no"><h2>Not included</h2><ul style="columns:1"><li>Flights</li><li>Travel and dive insurance</li><li>Gratuities, which are optional</li><li>Extras you add, such as a photographer</li></ul></div>
 </div></section>
 
 
 
 <section id="book" aria-label="Book"><div class="wrap">
-  <div class="head"><div><span class="kicker">Dates and prices</span><h2>Choose your dates.</h2></div><p class="lede">Live availability. A 30% deposit holds your dates, with a full refund if you cancel 45 days or more before.</p></div>
+  <div class="head"><div><h2>Availability</h2></div><p class="lede">Book directly. A 30% deposit confirms the stay; the balance is due 14 days before arrival. Full refund if you cancel 45 days or more ahead.</p></div>
   <div class="booker">
     <div><div class="steps" id="steps" role="tablist"></div><div class="stage" id="stage" aria-live="polite"></div></div>
     <aside class="summary" id="summary" aria-label="Your quote"></aside>
@@ -264,48 +290,33 @@ footer .legal{margin-top:48px;padding-top:20px;border-top:1px solid rgba(243,239
 </div></section>
 
 <section class="paper" id="faq"><div class="wrap faq">
-  <div><span class="kicker">Questions</span><h2>Things people ask.</h2></div>
+  <div><h2>Questions</h2></div>
   <div>
   <details><summary>Do I need to be a certified diver?</summary><p>Only for scuba. Freediving, spearfishing, fishing and swimming need no certificate. If you would like to learn, add a private instructor and you can do a try-dive or a full Open Water course during the stay.</p></details>
   <details><summary>Can people who don’t dive come along?</summary><p>Yes. Partners, children and friends are welcome on the boat to swim, snorkel or just enjoy the lunch. The villa stay suits families especially well.</p></details>
-  <details><summary>What if the weather is bad?</summary><p>The skipper decides on the morning. If it isn’t safe to go out, we move the day, or swap it for something ashore: a private tour of Mdina, a long lunch, the spa. You never lose a sea day to weather without something in its place.</p></details>
-  <details><summary>How does payment work?</summary><p>A 30% deposit by card confirms the booking, on our secure myPOS payment page. I send a payment link for the balance, which is due 14 days before you arrive. If you book within 14 days, you pay in full.</p></details>
+  <details><summary>What if the weather is bad?</summary><p>The skipper decides each morning. If it isn’t safe to go out, the sea day moves, or is swapped for a private tour of Mdina, a long lunch or extra spa time.</p></details>
+  <details><summary>How does payment work?</summary><p>A 30% deposit by card confirms the booking, on a secure myPOS page. A payment link for the balance is emailed automatically; it is due 14 days before arrival. Bookings made within 14 days are paid in full.</p></details>
   <details><summary>Can I cancel or change my dates?</summary><p>Cancel at least 45 days before for a full refund. You can move your dates yourself on your booking page until 14 days before, as long as the new dates are free.</p></details>
   
   
   </div>
 </div></section>
 
-<section class="dark" id="contact"><div class="wrap grid2">
-  <div><span class="kicker">Talk to Brían</span><h2>Rather talk it through first?</h2><p class="lede">Tell me roughly when and who is coming. I reply to every message myself, the same day.</p>
-    <div class="contact-direct"><b>Email</b><span id="mailText"></span></div>
-    <div class="contact-direct"><b>WhatsApp</b><a id="waLink" target="_blank" rel="noopener">Message Brían on WhatsApp</a></div></div>
-  <form id="enquiry" class="contact-form">
-    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <div class="row2"><label class="field"><span>Name</span><input id="enqName" name="name" required autocomplete="name"></label><label class="field"><span>Email</span><input id="enqEmail" name="email" type="email" required autocomplete="email"></label></div>
-    
-    <label class="field"><span>Your message</span><textarea id="enqMsg2" name="message" rows="4" required placeholder="Roughly when, how many of you, and what you would like to do"></textarea></label>
-    <button class="btn btn-dark" style="width:100%">Send to Brían</button><div class="err" id="enqMsg"></div>
-  </form>
-</div></section>
+
 
 <footer><div class="wrap">
   <div class="cols">
     <div><a class="logo" href="#"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PCEtLSBjb21wbGV0ZS4gbWFyazogc3VuIG9uIHRoZSBob3Jpem9uLiBSZXBsYWNlIHdpdGggdGhlIGZpbmFsIGxvZ28gZmlsZSB3aGVuIGF2YWlsYWJsZS4gLS0+CjxjaXJjbGUgY3g9IjI0IiBjeT0iMjQiIHI9IjIzIiBmaWxsPSIjMGIyNTQ1Ii8+PGNsaXBQYXRoIGlkPSJjIj48Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSIyMyIvPjwvY2xpcFBhdGg+CjxnIGNsaXAtcGF0aD0idXJsKCNjKSI+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNiIgcj0iMTEiIGZpbGw9IiNkM2FiNmUiLz48cmVjdCB5PSIyNiIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjIyIiBmaWxsPSIjMGIyNTQ1Ii8+CjxwYXRoIGQ9Ik05IDI5LjVoMzBNMTMgMzNoMjJNMTcgMzYuNWgxNCIgc3Ryb2tlPSIjZDNhYjZlIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPgo8Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSIyMi4zIiBmaWxsPSJub25lIiBzdHJva2U9IiNkM2FiNmUiIHN0cm9rZS13aWR0aD0iMS4yIi8+PC9zdmc+Cg==" alt="" width="38" height="38"><span>complete<b>.</b><small>Malta, by Brían</small></span></a><p style="max-width:380px;margin-top:18px">All-inclusive dive, spearfishing and fishing stays in Malta and Gozo, planned personally.</p></div>
     <div><h5>The stays</h5><a href="#stays">Valletta &amp; the Grand Harbour</a><a href="#stays">Malta &amp; Gozo</a><a href="#stays">Private villa &amp; yacht</a></div>
-    <div><h5>Guests</h5><a href="#book">Your booking</a><a href="#faq">Questions</a><a href="#faq">Booking terms</a><a href="#contact">Contact Brían</a></div>
+    <div><h5>Guests</h5><a href="#" data-open="mine">Your booking</a><a href="#faq">Questions</a><a href="#" data-open="terms">Booking terms</a></div>
   </div>
-  <div class="legal"><span>© <span id="yr"></span> complete.holiday</span><span>Card payments are handled securely by myPOS</span></div>
+  <div class="legal"><button class="linkbtn" style="color:inherit" data-open="owner">Owner view (preview)</button><span>© <span id="yr"></span> complete.holiday</span><span>Card payments are handled securely by myPOS</span></div>
 </div></footer>
 
-<a class="wa" id="waFloat" target="_blank" rel="noopener" aria-label="Message Brían on WhatsApp"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.6 2.1 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg></a>
+
 <div class="mbar" id="mbar"><div><small id="mbarWhat">All-inclusive stays</small><b id="mbarTotal"></b></div><a class="btn btn-gold" href="#book">Dates and prices</a></div>
 <div class="toast" id="toast" role="status"></div>
-<style>#confirm{position:fixed;inset:0;z-index:150;background:rgba(6,23,48,.72);display:grid;place-items:center;padding:16px}#confirm[hidden]{display:none}</style><div id="confirm" hidden role="dialog" aria-modal="true" aria-label="Booking confirmed">
-<div class="summary" style="position:relative;top:0;max-width:440px;width:100%"><div class="pass"><span class="kicker" style="margin:0">Booking confirmed</span><h4 style="font-size:32px;margin-top:10px">You’re booked, <span data-c="name"></span>.</h4><div class="what" data-c="what"></div></div>
-<div class="tear"><i></i></div><div class="stub"><ul class="lines"><li><span>Reference</span><span data-c="ref"></span></li><li><span>Total</span><span data-c="total"></span></li><li><span>Deposit paid</span><span data-c="dep"></span></li><li><span>Balance</span><span data-c="bal"></span></li></ul>
-<p style="color:#9fb0c5;font-size:13.5px;margin:0 0 18px">On the live site you would now pay on the myPOS card page, then get a confirmation email, a calendar invite and a link to manage the booking. Brían calls within the hour. In this preview no card is charged.</p>
-<button class="btn btn-gold" data-close style="width:100%">Close</button></div></div></div><script>{
+<button class="pv-pill" data-open="owner">Owner view</button><script>{
 // Single source of truth for products, pricing and policy.
 // Imported by the browser (live quotes) AND the Worker (authoritative quotes),
 // so the price a guest sees is always the price they are charged.
@@ -331,21 +342,21 @@ const CONFIG = {
 const EXPERIENCES = {
   harbour: {
     id: 'harbour', kind: 'stay', name: 'Valletta & the Grand Harbour', short: 'Valletta',
-    nightsLabel: '3 to 6 nights', perPersonNight: 1290, minGuests: 2, maxGuests: 6, minNights: 3, maxNights: 6,
+    nightsLabel: '3 to 6 nights', perPersonNight: 2580, minGuests: 2, maxGuests: 6, minNights: 3, maxNights: 6,
     blurb: 'A sea-view suite in Valletta and the boat waiting below it each morning. Good for a first visit, or a long weekend that is really about the water.',
     stay: 'Five-star suite overlooking the Grand Harbour',
     includes: ['Private boat, skipper and guide every day', 'Breakfast, lunch on board and dinner each night', 'One spa treatment per guest per day', 'Airport and harbour transfers', 'All dive, spearfishing and fishing equipment'],
   },
   gozo: {
     id: 'gozo', kind: 'stay', name: 'Malta & Gozo', short: 'Malta & Gozo',
-    nightsLabel: '6 to 10 nights', perPersonNight: 1190, minGuests: 2, maxGuests: 8, minNights: 6, maxNights: 10,
+    nightsLabel: '6 to 10 nights', perPersonNight: 2380, minGuests: 2, maxGuests: 8, minNights: 6, maxNights: 10,
     blurb: 'Half the week in Valletta, half in a restored farmhouse on Gozo. The Gozo side is quieter and the diving is the best on the islands: Dwejra, the Inland Sea, Xlendi.',
     stay: 'Valletta suite, then a private farmhouse with pool on Gozo',
     includes: ['Everything in the Valletta stay', 'Private farmhouse on Gozo with its own pool', 'Ferry or helicopter crossing, your choice', 'Dinner in Marsaxlokk from your own catch', 'A private chef for two evenings on Gozo'],
   },
   villa: {
     id: 'villa', kind: 'stay', name: 'Private villa & yacht', short: 'Villa & yacht',
-    nightsLabel: '7 to 14 nights', perPersonNight: 1690, minGuests: 4, maxGuests: 8, minNights: 7, maxNights: 14,
+    nightsLabel: '7 to 14 nights', perPersonNight: 3380, minGuests: 4, maxGuests: 8, minNights: 7, maxNights: 14,
     blurb: 'For families and groups. A whole villa with staff, and a crewed motor yacht instead of a day boat, so you can stay out at Comino overnight if the weather is right.',
     stay: 'Whole villa with house staff, chef and pool',
     includes: ['Crewed motor yacht every day, with overnights possible', 'House chef, housekeeping and a driver', 'Spa therapist who comes to the villa', 'Big-game fishing days with a sportfisher', 'Every meal, drink and transfer'],
@@ -361,15 +372,15 @@ const FOCUS = {
 
 // unit: booking | person | day | personDay   (day = nights of the stay)
 const ADDONS = [
-  { id: 'photo',      cat: 'At sea', name: 'Underwater photographer and film', unit: 'day',       price: 390, desc: 'Edited film and stills, delivered before you fly home.' },
-  { id: 'instructor', cat: 'At sea', name: 'Private PADI instructor',          unit: 'day',       price: 350, desc: 'One-to-one coaching, a try-dive or a full course.' },
-  { id: 'gear',       cat: 'At sea', name: 'Pro equipment upgrade',            unit: 'personDay', price: 60,  desc: 'Carbon fins, low-volume masks, tuned spearguns.' },
-  { id: 'caviar',     cat: 'Table',  name: 'Champagne and caviar on board',    unit: 'booking',   price: 290, desc: 'Dom Pérignon and 50g of Oscietra, once during the stay.' },
-  { id: 'massage',    cat: 'Spa',    name: 'A second daily treatment',         unit: 'personDay', price: 160, desc: 'Massage, facial or hammam, on top of the one included.' },
-  { id: 'couples',    cat: 'Spa',    name: 'Couples’ sea-salt ritual',         unit: 'booking',   price: 420, desc: 'Salt scrub, hammam and massage, side by side.' },
-  { id: 'ivdrip',     cat: 'Spa',    name: 'Recovery IV and hyperbaric session', unit: 'person',  price: 240, desc: 'Medically supervised, after a long day of deep dives.' },
-  { id: 'heli',       cat: 'Travel', name: 'Helicopter to Gozo',               unit: 'booking',   price: 1800, desc: 'Fifteen minutes over the islands instead of the ferry.' },
-  { id: 'driver',     cat: 'Travel', name: 'Chauffeur on call all week',       unit: 'day',       price: 480, desc: 'A car and driver for ten hours a day.', not: ['villa'] },
+  { id: 'photo',      cat: 'At sea', name: 'Underwater photographer and film', unit: 'day',       price: 780, desc: 'Edited film and stills, delivered before you fly home.' },
+  { id: 'instructor', cat: 'At sea', name: 'Private PADI instructor',          unit: 'day',       price: 700, desc: 'One-to-one coaching, a try-dive or a full course.' },
+  { id: 'gear',       cat: 'At sea', name: 'Pro equipment upgrade',            unit: 'personDay', price: 120,  desc: 'Carbon fins, low-volume masks, tuned spearguns.' },
+  { id: 'caviar',     cat: 'Table',  name: 'Champagne and caviar on board',    unit: 'booking',   price: 580, desc: 'Dom Pérignon and 50g of Oscietra, once during the stay.' },
+  { id: 'massage',    cat: 'Spa',    name: 'A second daily treatment',         unit: 'personDay', price: 320, desc: 'Massage, facial or hammam, on top of the one included.' },
+  { id: 'couples',    cat: 'Spa',    name: 'Couples’ sea-salt ritual',         unit: 'booking',   price: 840, desc: 'Salt scrub, hammam and massage, side by side.' },
+  { id: 'ivdrip',     cat: 'Spa',    name: 'Recovery IV and hyperbaric session', unit: 'person',  price: 480, desc: 'Medically supervised, after a long day of deep dives.' },
+  { id: 'heli',       cat: 'Travel', name: 'Helicopter to Gozo',               unit: 'booking',   price: 3600, desc: 'Fifteen minutes over the islands instead of the ferry.' },
+  { id: 'driver',     cat: 'Travel', name: 'Chauffeur on call all week',       unit: 'day',       price: 960, desc: 'A car and driver for ten hours a day.', not: ['villa'] },
 ];
 
 // Seasonal pricing. Peak covers the warm-water months.
@@ -426,7 +437,7 @@ function quote(state, opts = {}) {
   if (!state.date || !/^\d{4}-\d{2}-\d{2}$/.test(state.date)) errors.push('Choose a date');
   else {
     const lead = x.kind === 'stay' ? CONFIG.leadDaysEscape : CONFIG.leadDaysCharter;
-    if (daysBetween(todayISO(opts.now), state.date) < lead) errors.push(`Please book at least ${lead} days ahead, or message Brían about sooner dates`);
+    if (daysBetween(todayISO(opts.now), state.date) < lead) errors.push(`Stays can be booked from ${lead} days ahead`);
   }
 
   if (state.date) {
@@ -477,33 +488,204 @@ function summarise(state) {
   return `${x.name}, ${state.nights} nights from ${state.date}, ${state.guests} guests, ${f.toLowerCase()}`;
 }
 
+// Preview-only layer. Stands in for the Worker API, the myPOS page, the guest booking page
+// and the owner dashboard, so the whole automated journey runs inside one static page.
+// Bookings persist in this browser (localStorage) and block their own dates.
+const PV = (() => {
+  const KEY = 'ch_preview_db_v2';
+  const blank = () => ({ bookings: [], emails: [], leads: [] });
+  let db = blank();
+  try { const raw = localStorage.getItem(KEY); if (raw) { const j = JSON.parse(raw); if (j && Array.isArray(j.bookings)) db = Object.assign(blank(), j); } } catch {}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+  const now = () => Date.now();
+  const e = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const dt = (d, o = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
+  const ref = () => 'CH-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
 
-const DEMO_BOOKED = (() => { const out = {}; let s = 4242; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 400; i++) { const d = addDays(todayISO(), i); const v = rnd(); out[d] = v < 0.08 ? { am: 0, pm: 0 } : v < 0.2 ? { am: 1, pm: 1 } : v < 0.26 ? { am: 0, pm: 2 } : { am: 2, pm: 2 }; } return out; })();
-const realFetch = window.fetch.bind(window);
-window.fetch = async (url, opt = {}) => {
-  const u = new URL(url, 'https://complete.holiday'), body = opt.body ? JSON.parse(opt.body) : {};
-  const ok = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json' } });
-  await new Promise((res) => setTimeout(res, 120));
-  if (u.pathname === '/api/availability') return ok({ today: todayISO(), dates: DEMO_BOOKED });
-  if (u.pathname === '/api/quote') { const pct = ({ WELCOME10: 10, RETURN10: 10 })[String(body.promo || '').toUpperCase()] || 0; return ok({ ...quote(body.state, { promoPct: pct }), promoValid: !!pct }); }
-  if (u.pathname === '/api/lead') return ok({ id: 'demo-lead' });
-  if (u.pathname === '/api/enquiry') return ok({ ok: true });
-  if (u.pathname === '/api/book') { const q = quote(body.state, {}); if (q.errors.length) return ok({ error: q.errors[0] }, 400); return ok({ ref: 'CH-' + Math.random().toString(36).slice(2, 8).toUpperCase(), token: 'demo', payUrl: '#' }); }
-  if (u.pathname.startsWith('/api/')) return ok({ error: 'Not available in the preview' }, 404);
-  return realFetch(url, opt);
-};
-function showConfirm(j) {
-  const q = quote(S, { promoPct: promo.pct }); const o = document.getElementById('confirm');
-  o.querySelector('[data-c=ref]').textContent = j.ref;
-  o.querySelector('[data-c=what]').textContent = summarise(S);
-  o.querySelector('[data-c=name]').textContent = D.name;
-  o.querySelector('[data-c=total]').textContent = fmtEUR(q.total);
-  o.querySelector('[data-c=dep]').textContent = fmtEUR(q.deposit);
-  o.querySelector('[data-c=bal]').textContent = q.balance ? fmtEUR(q.balance) + ' due ' + q.balanceDueDate : 'Nothing further';
-  o.hidden = false; o.querySelector('button').focus(); busy = false; render();
-}
-document.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) document.getElementById('confirm').hidden = true; });
+  // expire unpaid holds after the hold window
+  db.bookings.forEach((b) => { if (b.status === 'hold' && now() - b.created > CONFIG.holdMinutes * 60000) b.status = 'expired'; });
+  persist();
+
+  // Seeded "other guests" so the calendar looks like a real season
+  const BASE = {}; { let s = 4242; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; let busyRun = 0;
+    for (let i = 0; i < 420; i++) { const d = addDays(todayISO(), i); if (busyRun <= 0 && r() < 0.05) busyRun = 4 + Math.floor(r() * 6); const used = busyRun-- > 0 ? 1 : 0; BASE[d] = { am: CONFIG.vessels - used, pm: CONFIG.vessels - used }; } }
+  const activeB = (b) => b.status === 'confirmed' || (b.status === 'hold' && now() - b.created < CONFIG.holdMinutes * 60000);
+  function freeMap(exclude) {
+    const m = JSON.parse(JSON.stringify(BASE));
+    db.bookings.filter((b) => activeB(b) && b.ref !== exclude).forEach((b) => occupiedSlots(b.state).forEach(([d, s]) => { if (m[d]) m[d][s] = Math.max(0, m[d][s] - 1); }));
+    return m;
+  }
+  const fits = (state, exclude) => { const m = freeMap(exclude); return occupiedSlots(state).every(([d, s]) => m[d] && m[d][s] > 0); };
+
+  // The automated emails the live system sends, with when they go out
+  function scheduleEmails(b) {
+    const q = quote(b.state); const end = q.endDate;
+    const items = [
+      [todayISO(), b.details.email, `Confirmed: ${EXPERIENCES[b.state.experience].name}, ${dt(b.state.date)} (${b.ref})`],
+      [todayISO(), 'Brían', `New booking ${b.ref}: ${fmtEUR(b.total)}`],
+    ];
+    if (b.total > b.paid) items.push([addDays(b.state.date, -21), b.details.email, `Balance due ${dt(addDays(b.state.date, -14), { day: 'numeric', month: 'short' })}: payment link`], [addDays(b.state.date, -14), b.details.email, 'Balance reminder, if still unpaid']);
+    items.push([addDays(b.state.date, -7), b.details.email, 'One week to go: flights, allergies, finishing touches'], [addDays(b.state.date, -2), b.details.email, 'Arrival details and the first day’s plan'], [addDays(end, 1), b.details.email, 'Thank you, and an invitation to return']);
+    items.forEach(([at, to, subject]) => db.emails.push({ at, to, subject, ref: b.ref }));
+  }
+
+  // ---- API stand-in ----
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (url, opt = {}) => {
+    let u; try { u = new URL(url, 'https://complete.holiday'); } catch { return realFetch(url, opt); }
+    if (!u.pathname.startsWith('/api/')) return realFetch(url, opt);
+    let body = {}; try { body = opt.body ? JSON.parse(opt.body) : {}; } catch {}
+    const ok = (j, st = 200) => new Response(JSON.stringify(j), { status: st, headers: { 'content-type': 'application/json' } });
+    await new Promise((r) => setTimeout(r, 160));
+    if (u.pathname === '/api/availability') return ok({ today: todayISO(), dates: freeMap() });
+    if (u.pathname === '/api/quote') { const pct = ({ WELCOME10: 10 })[String(body.promo || '').toUpperCase()] || 0; return ok({ ...quote(body.state, { promoPct: pct }), promoValid: !!pct }); }
+    if (u.pathname === '/api/lead') { const em = String(body.email || '').toLowerCase(); if (em && !db.leads.some((l) => l.email === em)) { db.leads.push({ email: em, name: body.name || '', at: now() }); persist(); } return ok({ id: 'preview' }); }
+    if (u.pathname === '/api/book') {
+      const st = body.state || {}, d = body.details || {}, q = quote(st, {});
+      if (q.errors.length) return ok({ error: q.errors[0] }, 400);
+      if (String(d.name || '').trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d.email || '').trim()) || String(d.phone || '').replace(/\D/g, '').length < 7) return ok({ error: 'Please check your name, email and phone number' }, 400);
+      if (st.focus === 'scuba' && !d.cert) return ok({ error: 'Please choose your dive certification' }, 400);
+      if (!fits(st)) return ok({ error: 'Those dates were just taken. Please choose another date.' }, 409);
+      const b = { ref: ref(), status: 'hold', state: JSON.parse(JSON.stringify(st)), details: { name: String(d.name).trim().slice(0, 120), email: String(d.email).trim().slice(0, 200), phone: String(d.phone).trim().slice(0, 40), cert: d.cert || '' }, total: q.total, deposit: q.deposit, paid: 0, refund: 0, moves: 0, created: now() };
+      db.bookings.push(b); persist();
+      return ok({ ref: b.ref, token: 'preview', payUrl: '#' });
+    }
+    return ok({ error: 'Not available in the preview' }, 404);
+  };
+
+  // ---- sheets (dialogs) ----
+  const host = document.createElement('div'); host.id = 'pv'; document.body.appendChild(host);
+  let lastFocus = null;
+  function open(html, label) {
+    lastFocus = document.activeElement;
+    host.innerHTML = `<div class="pv-back" data-pv-close></div><div class="pv-sheet" role="dialog" aria-modal="true" aria-label="${e(label)}"><button class="pv-x" data-pv-close aria-label="Close">×</button><div class="pv-body">${html}</div></div>`;
+    host.hidden = false; document.documentElement.style.overflow = 'hidden';
+    setTimeout(() => (host.querySelector('.pv-body [autofocus], .pv-body button, .pv-x') || host).focus(), 30);
+  }
+  function close() { host.hidden = true; host.innerHTML = ''; document.documentElement.style.overflow = ''; try { lastFocus && lastFocus.focus(); } catch {} }
+  host.hidden = true;
+  document.addEventListener('keydown', (ev) => {
+    if (host.hidden) return;
+    if (ev.key === 'Escape' && !host.querySelector('[data-busy]')) close();
+    if (ev.key === 'Tab') { const f = [...host.querySelectorAll('button:not([disabled]), input, a[href], select')]; if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (ev.shiftKey && document.activeElement === a) { z.focus(); ev.preventDefault(); } else if (!ev.shiftKey && document.activeElement === z) { a.focus(); ev.preventDefault(); } }
+  });
+  host.addEventListener('click', (ev) => { if (ev.target.closest('[data-pv-close]') && !host.querySelector('[data-busy]')) close(); });
+
+  const find = (r) => db.bookings.find((b) => b.ref === r);
+
+  // Simulated myPOS hosted page. No card fields: this is a preview.
+  function pay(b, kind, amount, onPaid) {
+    open(`<p class="pv-k">Secure payment</p><h3>${fmtEUR(amount)}</h3>
+      <p class="pv-sub">${e(EXPERIENCES[b.state.experience].name)}, ${e(dt(b.state.date))}. ${kind === 'deposit' ? (amount < b.total ? '30% deposit.' : 'Paid in full.') : kind === 'balance' ? 'Balance.' : 'Extras.'}</p>
+      <div class="pv-note">On the live site this is myPOS’s secure card page. In this preview no card details are asked for and nothing is charged.</div>
+      <div class="pv-row"><button class="btn btn-gold" id="pvApprove">Approve test payment</button><button class="btn btn-line" id="pvDecline">Simulate a declined card</button></div><p class="pv-msg" id="pvMsg" role="alert"></p>`, 'Payment');
+    host.querySelector('#pvDecline').onclick = () => { host.querySelector('#pvMsg').textContent = 'The card was declined and nothing was charged. Your dates are still held; try again.'; };
+    host.querySelector('#pvApprove').onclick = (ev) => {
+      const btn = ev.currentTarget; btn.disabled = true; btn.textContent = 'Processing…'; btn.setAttribute('data-busy', '');
+      setTimeout(() => { b.paid += amount; onPaid(); persist(); manage(b.ref, kind === 'deposit' ? 'Booked. Your confirmation email is on its way.' : 'Payment received. A receipt is on its way.'); }, 1100);
+    };
+  }
+
+  function startPay(j) {
+    const b = find(j.ref); if (!b) return;
+    pay(b, 'deposit', b.deposit, () => {
+      b.status = 'confirmed'; scheduleEmails(b);
+      try { localStorage.removeItem('ch_state'); } catch {}
+      S.date = ''; busy = false; step = 0; render(); loadAvail();
+    });
+    busy = false; render();
+  }
+
+  // Guest booking page
+  function manage(r, banner) {
+    const b = find(r); if (!b) return mine();
+    const q = quote(b.state), days = daysBetween(todayISO(), b.state.date), x = EXPERIENCES[b.state.experience];
+    const owed = b.total - b.paid;
+    const canMove = b.status === 'confirmed' && days >= CONFIG.rescheduleDays && b.moves < 2;
+    const canAdd = b.status === 'confirmed' && days >= 2;
+    const canCancel = (b.status === 'confirmed' || b.status === 'hold') && days > 0;
+    const refundable = b.status === 'confirmed' && days >= CONFIG.freeCancelDays;
+    const extras = ADDONS.filter((a) => !(b.state.addons || []).includes(a.id) && !(a.not || []).includes(b.state.experience));
+    const statusTxt = { confirmed: 'Confirmed', hold: 'Awaiting payment', cancelled: 'Cancelled', expired: 'Hold expired' }[b.status];
+    open(`${banner ? `<div class="pv-ok" role="status">${e(banner)}</div>` : ''}
+      <p class="pv-k">${statusTxt} · ${e(b.ref)}</p><h3>${e(x.name)}</h3>
+      <p class="pv-sub">${e(dt(b.state.date))} to ${e(dt(q.endDate))}, ${b.state.nights} nights, ${b.state.guests} guests</p>
+      <dl class="pv-dl"><dt>Total</dt><dd>${fmtEUR(b.total)}</dd><dt>Paid</dt><dd>${fmtEUR(b.paid)}</dd>${owed > 0 && b.status !== 'cancelled' ? `<dt>Balance</dt><dd>${fmtEUR(owed)}, due ${e(dt(addDays(b.state.date, -14), { day: 'numeric', month: 'short' }))}</dd>` : ''}${b.refund ? `<dt>Refund</dt><dd>${fmtEUR(b.refund)} on its way</dd>` : ''}${(b.state.addons || []).length ? `<dt>Extras</dt><dd>${b.state.addons.map((id) => e(ADDONS.find((a) => a.id === id)?.name)).join(', ')}</dd>` : ''}</dl>
+      <div class="pv-row">${owed > 0 && (b.status === 'confirmed' || b.status === 'hold') ? `<button class="btn btn-gold" data-a="pay">Pay ${fmtEUR(owed)}</button>` : ''}${b.status === 'confirmed' ? '<button class="btn btn-line" data-a="cal">Copy calendar details</button>' : ''}</div>
+      ${canAdd && extras.length ? `<h4>Add to your stay</h4><div class="pv-ex">${extras.map((a) => `<label class="opt"><input type="checkbox" value="${a.id}"><span class="price">${fmtEUR(quote({ ...b.state, addons: [a.id] }).lines.find((l) => l.addon === a.id)?.amount || a.price)}</span><b>${e(a.name)}</b><small>${e(a.desc)}</small></label>`).join('')}</div><div class="pv-row"><button class="btn btn-dark" data-a="add" disabled>Add extras</button></div>` : ''}
+      ${canMove ? `<h4>Move your dates</h4><p class="pv-sub">Free until 14 days before arrival, if the new dates are open.</p><div class="pv-row"><label class="field" style="margin:0"><span>New arrival date</span><input type="date" id="pvDate" min="${addDays(todayISO(), CONFIG.leadDaysEscape)}" value="${b.state.date}"></label><button class="btn btn-line" data-a="move">Move booking</button></div>` : ''}
+      ${canCancel ? `<h4>Cancel</h4><p class="pv-sub">${b.status === 'hold' ? 'Releases the held dates. Nothing has been charged.' : refundable ? `More than 45 days out, so the ${fmtEUR(b.paid)} paid is refunded in full.` : 'Inside 45 days, so payments are non-refundable. Moving your dates is free until 14 days before.'}</p><div class="pv-row" id="pvCancelRow"><button class="btn btn-line pv-danger" data-a="cancel">Cancel booking</button></div>` : ''}
+      <p class="pv-msg" id="pvMsg" role="alert"></p>
+      <p class="pv-foot"><button class="linkbtn" data-a="all">All bookings in this browser</button></p>`, 'Your booking');
+    const msg = (t) => { const m = host.querySelector('#pvMsg'); if (m) m.textContent = t; };
+    const exBox = host.querySelector('.pv-ex');
+    const extraDelta = () => { const ids = [...host.querySelectorAll('.pv-ex input:checked')].map((i) => i.value); return { ids, delta: ids.length ? quote({ ...b.state, addons: [...(b.state.addons || []), ...ids] }).subtotal - quote(b.state).subtotal : 0 }; };
+    if (exBox) exBox.addEventListener('change', () => { const { delta } = extraDelta(); const btn = host.querySelector('[data-a=add]'); btn.disabled = !delta; btn.textContent = delta ? `Add extras, ${fmtEUR(delta)}` : 'Add extras'; });
+    host.querySelector('.pv-body').addEventListener('click', async (ev) => {
+      const a = ev.target.closest('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'pay') pay(b, b.status === 'hold' ? 'deposit' : 'balance', b.status === 'hold' ? b.deposit : owed, () => { if (b.status === 'hold') { b.status = 'confirmed'; scheduleEmails(b); } });
+      if (a === 'all') mine();
+      if (a === 'add') { const { ids, delta } = extraDelta(); if (!delta) return; pay(b, 'extras', delta, () => { b.state.addons = [...(b.state.addons || []), ...ids]; b.total += delta; db.emails.push({ at: todayISO(), to: b.details.email, subject: `Receipt: extras added to ${b.ref}`, ref: b.ref }); }); }
+      if (a === 'move') {
+        const nd = host.querySelector('#pvDate').value;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(nd)) return msg('Please choose a date.');
+        if (nd === b.state.date) return msg('That is your current arrival date.');
+        const ns = { ...b.state, date: nd }, nq = quote(ns);
+        if (nq.errors.length) return msg(nq.errors[0]);
+        if (!fits(ns, b.ref)) return msg('Those dates are taken. Please try another arrival day.');
+        b.state = ns; b.total = Math.max(nq.total, b.paid); b.moves++; db.emails = db.emails.filter((m) => m.ref !== b.ref || m.at <= todayISO()); scheduleEmails(b); db.emails.push({ at: todayISO(), to: b.details.email, subject: `New dates confirmed: ${dt(nd)}`, ref: b.ref }); persist(); loadAvail(); manage(b.ref, `Moved to ${dt(nd)}. Confirmation sent.`);
+      }
+      if (a === 'cancel') { host.querySelector('#pvCancelRow').innerHTML = '<button class="btn btn-dark pv-danger" data-a="cancel2">Yes, cancel it</button><button class="btn btn-line" data-a="keep">Keep my booking</button>'; host.querySelector('[data-a=keep]').focus(); }
+      if (a === 'keep') manage(b.ref);
+      if (a === 'cancel2') { b.refund = refundable ? b.paid : 0; b.status = 'cancelled'; db.emails = db.emails.filter((m) => m.ref !== b.ref || m.at <= todayISO()); db.emails.push({ at: todayISO(), to: b.details.email, subject: `Cancelled: ${b.ref}${b.refund ? `, refund of ${fmtEUR(b.refund)}` : ''}`, ref: b.ref }); persist(); loadAvail(); manage(b.ref, b.refund ? `Cancelled. ${fmtEUR(b.refund)} is being refunded to your card.` : 'Cancelled.'); }
+      if (a === 'cal') {
+        const txt = `complete. ${x.name}\n${dt(b.state.date)} to ${dt(q.endDate)}\nBooking ${b.ref}\n${CONFIG.harbour}`;
+        try { await navigator.clipboard.writeText(txt); msg('Calendar details copied.'); }
+        catch { msg(''); const t = document.createElement('textarea'); t.className = 'pv-copy'; t.value = txt; t.readOnly = true; ev.target.closest('.pv-row').after(t); t.select(); }
+      }
+    });
+  }
+
+  function mine() {
+    const list = db.bookings.filter((b) => b.status !== 'expired').slice().reverse();
+    open(`<p class="pv-k">Your booking</p><h3>${list.length ? 'Bookings in this browser' : 'No bookings yet'}</h3>
+      ${list.length ? `<div class="pv-list">${list.map((b) => `<button class="pv-item" data-ref="${e(b.ref)}"><b>${e(EXPERIENCES[b.state.experience].name)}</b><span>${e(dt(b.state.date))}, ${b.state.nights} nights · ${e(b.ref)} · ${b.status === 'hold' ? 'awaiting payment' : e(b.status)}</span></button>`).join('')}</div>` : '<p class="pv-sub">Once you book, your booking page lives here. On the live site, guests open it from the link in their confirmation email.</p><div class="pv-row"><button class="btn btn-gold" data-pv-close data-go-book>Check dates</button></div>'}`, 'Your booking');
+    host.querySelectorAll('[data-ref]').forEach((el) => (el.onclick = () => manage(el.dataset.ref)));
+    const gb = host.querySelector('[data-go-book]'); if (gb) gb.addEventListener('click', () => setTimeout(() => document.getElementById('book').scrollIntoView({ behavior: 'smooth' }), 50));
+  }
+
+  function owner() {
+    const live = db.bookings.filter((b) => b.status === 'confirmed');
+    const sum = (f) => fmtEUR(live.reduce((s, b) => s + f(b), 0));
+    const emails = db.emails.slice().sort((a, b) => a.at.localeCompare(b.at));
+    const today = todayISO();
+    open(`<p class="pv-k">Owner view</p><h3>What the automation has done</h3>
+      <div class="pv-kpi"><div><small>Booked</small><b>${sum((b) => b.total)}</b></div><div><small>Collected</small><b>${sum((b) => b.paid)}</b></div><div><small>Still due</small><b>${sum((b) => b.total - b.paid)}</b></div><div><small>Refunds due</small><b>${fmtEUR(db.bookings.reduce((s, b) => s + (b.refund || 0), 0))}</b></div></div>
+      <h4>Bookings</h4>${db.bookings.length ? `<div class="pv-scroll"><table class="pv-t"><thead><tr><th>Ref</th><th>Guest</th><th>Stay</th><th>Arrives</th><th>Status</th><th class="r">Total</th><th class="r">Paid</th></tr></thead><tbody>${db.bookings.slice().reverse().map((b) => `<tr><td>${e(b.ref)}</td><td>${e(b.details.name)}</td><td>${e(EXPERIENCES[b.state.experience].short)}</td><td>${e(dt(b.state.date, { day: 'numeric', month: 'short', year: 'numeric' }))}</td><td>${e(b.status)}</td><td class="r">${fmtEUR(b.total)}</td><td class="r">${fmtEUR(b.paid)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="pv-sub">No bookings yet. Make one on the page and it appears here.</p>'}
+      <h4>Emails</h4>${emails.length ? `<ul class="pv-mail">${emails.map((m) => `<li><span>${m.at <= today ? 'Sent' : 'Scheduled'} ${e(dt(m.at, { day: 'numeric', month: 'short' }))}</span><span>${e(m.to)}</span><span>${e(m.subject)}</span></li>`).join('')}</ul>` : '<p class="pv-sub">Confirmations, balance reminders, pre-arrival and thank-you emails are listed here once someone books.</p>'}
+      ${db.leads.length ? `<h4>People who started but have not booked</h4><p class="pv-sub">${db.leads.filter((l) => !db.bookings.some((b) => b.details.email.toLowerCase() === l.email && b.status === 'confirmed')).length} in the follow-up sequence: a saved-plan email after an hour, then a time-limited offer after a day.</p>` : ''}
+      <div class="pv-row" id="pvReset"><button class="btn btn-line" data-r="1">Reset preview data</button></div>`, 'Owner view');
+    host.querySelector('#pvReset').addEventListener('click', (ev) => {
+      if (ev.target.dataset.r === '1') { ev.currentTarget.innerHTML = '<button class="btn btn-dark" data-r="2">Yes, clear everything</button><button class="btn btn-line" data-r="0">Keep it</button>'; return; }
+      if (ev.target.dataset.r === '2') { db = blank(); persist(); loadAvail(); owner(); }
+      if (ev.target.dataset.r === '0') owner();
+    });
+  }
+
+  function terms() {
+    open(`<p class="pv-k">Booking terms</p><h3>The short version</h3>
+      <p><b>Payment.</b> A 30% deposit confirms the booking. The balance is due 14 days before arrival. Bookings made inside 14 days are paid in full.</p>
+      <p><b>Cancellation.</b> Cancel at least 45 days before arrival for a full refund. Inside 45 days, payments are non-refundable, but dates can be moved online until 14 days before, if the new dates are open.</p>
+      <p><b>Weather and safety.</b> The skipper decides each morning. A lost sea day is moved or replaced ashore.</p>
+      <p><b>Diving.</b> Scuba needs a recognised certification and a medical declaration. Spearfishing follows Maltese law and is never done on scuba.</p>`, 'Booking terms');
+  }
+
+  document.addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-open]'); if (!t) return;
+    ev.preventDefault(); ({ mine, owner, terms })[t.dataset.open]?.();
+  });
+  return { startPay };
+})();
 
 
 
@@ -511,7 +693,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); };
-const short = (n) => (n >= 1000 ? `€${(n / 1000).toFixed(n >= 100000 ? 0 : 1).replace('.0', '')}k` : `€${n}`);
+const short = (n) => (n >= 1000 ? `€${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.0', '')}k` : `€${n}`);
 const nice = (d, o = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
 const FIRST = Object.keys(EXPERIENCES)[1];
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -525,9 +707,7 @@ let step = 0, promo = { code: '', pct: 0 }, leadId = store.get('ch_lead', null),
 const save = () => { store.set('ch_state', S); store.set('ch_details', D); };
 
 // ---------- static content ----------
-const wa = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Hello Brían, I’m thinking about a stay in Malta.')}`;
-['#waLink', '#waFloat'].forEach((s) => $(s) && ($(s).href = wa));
-$('#mailText').textContent = CONFIG.email; $('#yr').textContent = new Date().getFullYear();
+$('#yr').textContent = new Date().getFullYear();
 $('#fromPrice').textContent = fmtEUR(Math.round(Math.min(...Object.values(EXPERIENCES).map((x) => x.perPersonNight)) * 0.85));
 
 const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -627,7 +807,7 @@ function stepDate() {
 
 function stepDetails() {
   const q = currentQuote();
-  return `<h3>Your details</h3><p class="sub">Brían will call or message you within the hour.</p>
+  return `<h3>Your details</h3><p class="sub">Your confirmation, itinerary and booking page arrive the moment you pay.</p>
   <form id="details" novalidate><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
   <div class="row2"><label class="field"><span>Full name</span><input id="dName" name="name" autocomplete="name" required value="${esc(D.name)}"></label>
   <label class="field"><span>Email</span><input id="dEmail" name="email" type="email" autocomplete="email" required value="${esc(D.email)}"></label></div>
@@ -636,9 +816,16 @@ function stepDetails() {
   ${S.focus === 'scuba' ? `<label class="field"><span>Dive certification</span><select id="dCert" name="cert"><option value="">Choose one</option>${['None, I’d like a try-dive', 'Open Water', 'Advanced Open Water', 'Rescue or Divemaster', 'Instructor'].map((c) => `<option ${D.cert === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}
   <div class="err" id="bookErr"></div>
   <div class="nav-row"><button type="button" class="btn btn-line back" data-go="1">Back</button><button class="btn btn-gold" id="payBtn" ${busy ? 'disabled' : ''}>${busy ? 'Holding your dates…' : `Pay ${q.payInFull ? '' : 'deposit '}${fmtEUR(q.deposit)}`}</button></div>
-  <p style="font-size:14px;color:var(--mute);margin:16px 0 0">Secure card payment by myPOS. Your dates are held while you pay. <a href="/terms">Booking terms</a>.</p></form>`;
+  <p style="font-size:14px;color:var(--mute);margin:16px 0 0">Secure card payment by myPOS. Your dates are held while you pay. <a href="#" data-open="terms">Booking terms</a>.</p></form>`;
 }
 
+function checkDetails() {
+  const bad = !D.name.trim() || D.name.trim().length < 2 ? ['dName', 'Please add your full name'] : !emailRe.test(D.email.trim()) ? ['dEmail', 'Please check your email address'] : D.phone.replace(/\D/g, '').length < 7 ? ['dPhone', 'Please add a mobile number for the skipper'] : S.focus === 'scuba' && !D.cert ? ['dCert', 'Please choose your dive certification'] : null;
+  document.querySelectorAll('#details [aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+  if (!bad) return true;
+  const el = document.getElementById(bad[0]); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
+  $('#bookErr').textContent = bad[1]; return false;
+}
 const currentQuote = () => quote(S, { promoPct: promo.pct });
 function renderSummary() {
   const x = EXPERIENCES[S.experience], q = currentQuote();
@@ -647,8 +834,7 @@ function renderSummary() {
    <div class="due"><div class="now"><span>${q.payInFull ? 'Paid in full today' : 'Deposit today'}</span><span>${fmtEUR(q.deposit)}</span></div>${q.balance ? `<div><span>Balance, due ${esc(nice(q.balanceDueDate, { day: 'numeric', month: 'short' }))}</span><span>${fmtEUR(q.balance)}</span></div>` : ''}</div>
    ${q.discount ? `<p class="promo-msg">Includes ${promo.pct}% off with ${esc(promo.code)}</p>` : ''}`
    : `<p class="empty">Choose an arrival day to see the exact price.</p>`}
-   <ul class="perks">${q.freeCancelUntil ? `<li>Free cancellation until ${esc(nice(q.freeCancelUntil, { day: 'numeric', month: 'long' }))}</li>` : ''}<li>${esc(x.stay)}</li></ul>
-   <div class="direct">Questions? <a href="${wa}" target="_blank" rel="noopener">Message Brían</a></div>`;
+   <ul class="perks">${q.freeCancelUntil ? `<li>Free cancellation until ${esc(nice(q.freeCancelUntil, { day: 'numeric', month: 'long' }))}</li>` : ''}<li>${esc(x.stay)}</li></ul>`;
   $('#mbarTotal').textContent = S.date ? fmtEUR(q.total) : ''; $('#mbarWhat').textContent = S.date ? `${x.short}, ${nice(S.date, { day: 'numeric', month: 'short' })}` : 'All-inclusive stays';
 }
 
@@ -673,7 +859,7 @@ document.addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]'); if (go && !go.disabled) { e.preventDefault(); goto(+go.dataset.go); return; }
   const d = e.target.closest('[data-date]'); if (d) { S.date = d.dataset.date; save(); render(); return; }
   const m = e.target.closest('[data-month]'); if (m) { const [y, mo] = month.split('-').map(Number); month = new Date(Date.UTC(y, mo - 1 + +m.dataset.month, 1)).toISOString().slice(0, 7); render(); return; }
-  const g = e.target.closest('[data-g]'); if (g) { const x = EXPERIENCES[S.experience], b = S.guests; S.guests = Math.max(x.minGuests, Math.min(x.maxGuests, S.guests + +g.dataset.g)); if (b === S.guests) toast(+g.dataset.g > 0 ? `For more than ${x.maxGuests}, message Brían` : `This stay is for at least ${x.minGuests}`); save(); render(); return; }
+  const g = e.target.closest('[data-g]'); if (g) { const x = EXPERIENCES[S.experience], b = S.guests; S.guests = Math.max(x.minGuests, Math.min(x.maxGuests, S.guests + +g.dataset.g)); if (b === S.guests) toast(+g.dataset.g > 0 ? `${x.short} takes up to ${x.maxGuests} guests` : `${x.short} is for at least ${x.minGuests} guests`); save(); render(); return; }
   const n = e.target.closest('[data-n]'); if (n) { const x = EXPERIENCES[S.experience], b = S.nights; S.nights = Math.max(x.minNights, Math.min(x.maxNights, S.nights + +n.dataset.n)); if (b === S.nights) toast(`${x.short} is ${x.nightsLabel}`); save(); render(); return; }
 });
 stage.addEventListener('change', (e) => {
@@ -685,25 +871,24 @@ stage.addEventListener('change', (e) => {
 stage.addEventListener('input', (e) => { if (e.target.form?.id === 'details' && ['name', 'email', 'phone'].includes(e.target.name)) { D[e.target.name] = e.target.value; save(); captureLead(); } });
 stage.addEventListener('submit', async (e) => {
   e.preventDefault(); if (busy) return;
-  if (!valid(2)) { $('#bookErr').textContent = !D.name.trim() ? 'Please add your name' : !emailRe.test(D.email) ? 'Please check your email address' : D.phone.replace(/\D/g, '').length < 7 ? 'Please add a phone number' : 'Please choose your dive certification'; return; }
+  if (!checkDetails()) return;
   busy = true; render();
   try {
     const r = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: S, details: D, promo: promo.code, leadId, website: e.target.website?.value }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Something went wrong');
     store.set('ch_last', { ref: j.ref, t: j.token });
-    showConfirm(j);
+    PV.startPay(j);
   } catch (x) {
     busy = false; render(); $('#bookErr').textContent = x.message;
     if (/taken/.test(x.message)) { S.date = ''; loadAvail(); }
   }
 });
 
-$('#enquiry').addEventListener('submit', async (e) => {
-  e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const m = $('#enqMsg');
-  const r = await fetch('/api/enquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...f, state: S }) }).then((r) => r.json()).catch(() => ({ error: 'That didn’t send. Please message Brían on WhatsApp instead.' }));
-  if (r.ok) { e.target.reset(); m.style.color = 'var(--ok)'; m.textContent = 'Thank you. Brían will reply today.'; } else m.textContent = r.error;
-});
+
+
+addEventListener('error', () => toast('Something went wrong. Please refresh the page.'));
+addEventListener('unhandledrejection', () => toast('Something went wrong. Please refresh the page.'));
 
 (async () => {
   const p = new URLSearchParams(location.search);

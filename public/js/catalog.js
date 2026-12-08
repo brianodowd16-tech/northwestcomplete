@@ -23,21 +23,21 @@ export const CONFIG = {
 export const EXPERIENCES = {
   harbour: {
     id: 'harbour', kind: 'stay', name: 'Valletta & the Grand Harbour', short: 'Valletta',
-    nightsLabel: '3 to 6 nights', perPersonNight: 1290, minGuests: 2, maxGuests: 6, minNights: 3, maxNights: 6,
+    nightsLabel: '3 to 6 nights', perPersonNight: 2580, minGuests: 2, maxGuests: 6, minNights: 3, maxNights: 6,
     blurb: 'A sea-view suite in Valletta and the boat waiting below it each morning. Good for a first visit, or a long weekend that is really about the water.',
     stay: 'Five-star suite overlooking the Grand Harbour',
     includes: ['Private boat, skipper and guide every day', 'Breakfast, lunch on board and dinner each night', 'One spa treatment per guest per day', 'Airport and harbour transfers', 'All dive, spearfishing and fishing equipment'],
   },
   gozo: {
     id: 'gozo', kind: 'stay', name: 'Malta & Gozo', short: 'Malta & Gozo',
-    nightsLabel: '6 to 10 nights', perPersonNight: 1190, minGuests: 2, maxGuests: 8, minNights: 6, maxNights: 10,
+    nightsLabel: '6 to 10 nights', perPersonNight: 2380, minGuests: 2, maxGuests: 8, minNights: 6, maxNights: 10,
     blurb: 'Half the week in Valletta, half in a restored farmhouse on Gozo. The Gozo side is quieter and the diving is the best on the islands: Dwejra, the Inland Sea, Xlendi.',
     stay: 'Valletta suite, then a private farmhouse with pool on Gozo',
     includes: ['Everything in the Valletta stay', 'Private farmhouse on Gozo with its own pool', 'Ferry or helicopter crossing, your choice', 'Dinner in Marsaxlokk from your own catch', 'A private chef for two evenings on Gozo'],
   },
   villa: {
     id: 'villa', kind: 'stay', name: 'Private villa & yacht', short: 'Villa & yacht',
-    nightsLabel: '7 to 14 nights', perPersonNight: 1690, minGuests: 4, maxGuests: 8, minNights: 7, maxNights: 14,
+    nightsLabel: '7 to 14 nights', perPersonNight: 3380, minGuests: 4, maxGuests: 8, minNights: 7, maxNights: 14,
     blurb: 'For families and groups. A whole villa with staff, and a crewed motor yacht instead of a day boat, so you can stay out at Comino overnight if the weather is right.',
     stay: 'Whole villa with house staff, chef and pool',
     includes: ['Crewed motor yacht every day, with overnights possible', 'House chef, housekeeping and a driver', 'Spa therapist who comes to the villa', 'Big-game fishing days with a sportfisher', 'Every meal, drink and transfer'],
@@ -53,15 +53,15 @@ export const FOCUS = {
 
 // unit: booking | person | day | personDay   (day = nights of the stay)
 export const ADDONS = [
-  { id: 'photo',      cat: 'At sea', name: 'Underwater photographer and film', unit: 'day',       price: 390, desc: 'Edited film and stills, delivered before you fly home.' },
-  { id: 'instructor', cat: 'At sea', name: 'Private PADI instructor',          unit: 'day',       price: 350, desc: 'One-to-one coaching, a try-dive or a full course.' },
-  { id: 'gear',       cat: 'At sea', name: 'Pro equipment upgrade',            unit: 'personDay', price: 60,  desc: 'Carbon fins, low-volume masks, tuned spearguns.' },
-  { id: 'caviar',     cat: 'Table',  name: 'Champagne and caviar on board',    unit: 'booking',   price: 290, desc: 'Dom Pérignon and 50g of Oscietra, once during the stay.' },
-  { id: 'massage',    cat: 'Spa',    name: 'A second daily treatment',         unit: 'personDay', price: 160, desc: 'Massage, facial or hammam, on top of the one included.' },
-  { id: 'couples',    cat: 'Spa',    name: 'Couples’ sea-salt ritual',         unit: 'booking',   price: 420, desc: 'Salt scrub, hammam and massage, side by side.' },
-  { id: 'ivdrip',     cat: 'Spa',    name: 'Recovery IV and hyperbaric session', unit: 'person',  price: 240, desc: 'Medically supervised, after a long day of deep dives.' },
-  { id: 'heli',       cat: 'Travel', name: 'Helicopter to Gozo',               unit: 'booking',   price: 1800, desc: 'Fifteen minutes over the islands instead of the ferry.' },
-  { id: 'driver',     cat: 'Travel', name: 'Chauffeur on call all week',       unit: 'day',       price: 480, desc: 'A car and driver for ten hours a day.', not: ['villa'] },
+  { id: 'photo',      cat: 'At sea', name: 'Underwater photographer and film', unit: 'day',       price: 780, desc: 'Edited film and stills, delivered before you fly home.' },
+  { id: 'instructor', cat: 'At sea', name: 'Private PADI instructor',          unit: 'day',       price: 700, desc: 'One-to-one coaching, a try-dive or a full course.' },
+  { id: 'gear',       cat: 'At sea', name: 'Pro equipment upgrade',            unit: 'personDay', price: 120,  desc: 'Carbon fins, low-volume masks, tuned spearguns.' },
+  { id: 'caviar',     cat: 'Table',  name: 'Champagne and caviar on board',    unit: 'booking',   price: 580, desc: 'Dom Pérignon and 50g of Oscietra, once during the stay.' },
+  { id: 'massage',    cat: 'Spa',    name: 'A second daily treatment',         unit: 'personDay', price: 320, desc: 'Massage, facial or hammam, on top of the one included.' },
+  { id: 'couples',    cat: 'Spa',    name: 'Couples’ sea-salt ritual',         unit: 'booking',   price: 840, desc: 'Salt scrub, hammam and massage, side by side.' },
+  { id: 'ivdrip',     cat: 'Spa',    name: 'Recovery IV and hyperbaric session', unit: 'person',  price: 480, desc: 'Medically supervised, after a long day of deep dives.' },
+  { id: 'heli',       cat: 'Travel', name: 'Helicopter to Gozo',               unit: 'booking',   price: 3600, desc: 'Fifteen minutes over the islands instead of the ferry.' },
+  { id: 'driver',     cat: 'Travel', name: 'Chauffeur on call all week',       unit: 'day',       price: 960, desc: 'A car and driver for ten hours a day.', not: ['villa'] },
 ];
 
 // Seasonal pricing. Peak covers the warm-water months.
@@ -118,7 +118,7 @@ export function quote(state, opts = {}) {
   if (!state.date || !/^\d{4}-\d{2}-\d{2}$/.test(state.date)) errors.push('Choose a date');
   else {
     const lead = x.kind === 'stay' ? CONFIG.leadDaysEscape : CONFIG.leadDaysCharter;
-    if (daysBetween(todayISO(opts.now), state.date) < lead) errors.push(`Please book at least ${lead} days ahead, or message Brían about sooner dates`);
+    if (daysBetween(todayISO(opts.now), state.date) < lead) errors.push(`Stays can be booked from ${lead} days ahead`);
   }
 
   if (state.date) {
