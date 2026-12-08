@@ -51,6 +51,26 @@ export type Product = {
   categories: { name: string; slug: string }[];
 };
 
+/**
+ * Removes discount and urgency language from WooCommerce copy (RRP/NOW
+ * prices, "clearance", "x1 remaining"…). The storefront presents pieces on
+ * their merits, at one price.
+ */
+export function cleanCopy(html: string): string {
+  return html
+    .replace(/\*+\s*special clearance deal\s*\*+/gi, "")
+    .replace(/\bRRP:?\s*€?\s*[\d,.]+/gi, "")
+    .replace(/\bNOW:?\s*€?\s*[\d,.]+/gi, "")
+    .replace(/€\s*[\d,.]+\s*(\+\s*)?/g, "")
+    .replace(/\bx\s*\d+\s*(brand new\s*)?(showroom model\s*)?remaining\b/gi, "")
+    .replace(/\bremaining:?\s*x?\d+/gi, "")
+    .replace(/\*?\s*limited (stock|quantity)[^<.)]*\)?\.?/gi, "")
+    .replace(/\bclearance\s*/gi, "")
+    .replace(/\*([^*<]+)\*/g, "$1")
+    .replace(/<(p|strong|b|span)>\s*<\/\1>/gi, "")
+    .replace(/\s{2,}/g, " ");
+}
+
 function mapProduct(p: StoreProduct): Product {
   const mu = p.prices.currency_minor_unit;
   const price = minorToCents(p.prices.price, mu);
@@ -59,8 +79,8 @@ function mapProduct(p: StoreProduct): Product {
     slug: p.slug,
     name: decodeEntities(p.name),
     sku: p.sku,
-    shortDescription: p.short_description,
-    description: p.description,
+    shortDescription: cleanCopy(p.short_description),
+    description: cleanCopy(p.description),
     priceCents: price,
     regularPriceCents: minorToCents(p.prices.regular_price || p.prices.price, mu),
     currency: p.prices.currency_code,

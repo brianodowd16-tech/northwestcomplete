@@ -588,3 +588,24 @@ a.tile:hover { border-color: var(--ink); }
 .book__head .lead { margin: 0 auto; }
 .book__foot { text-align: center; font-size: 0.88rem; margin-top: 20px; }
 .details-h { font-size: 0.78rem; font-family: var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 40px 0 12px; }
+
+/* ---------- Consultant hero ---------- */
+.hero--consult { padding-block: clamp(40px, 6vw, 88px); }
+.hero--consult .consult { align-items: center; }
+.hero--consult h1 { color: #fff; font-size: var(--step-5); max-width: 12ch; }
+.hero--consult h1 .accent { color: var(--ember); }
+.hero--consult .consult__body { max-height: 560px; }
+.reco-wrap { display: grid; gap: 10px; }
+.picks { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--paper); }
+.picks__label { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ok); font-weight: 700; }
+.pick { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.pick:first-of-type { border-top: 0; }
+.pick__img { position: relative; width: 88px; height: 88px; border-radius: 8px; background: var(--stone); overflow: hidden; display: block; }
+.pick__img img { object-fit: contain; padding: 6px; }
+.pick__body { display: grid; gap: 4px; min-width: 0; }
+.pick__name { font-weight: 600; text-decoration: none; font-size: 0.95rem; }
+.pick__actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.pdp__help { font-size: 0.9rem; color: var(--ink-2); margin-top: 6px; }
+@media (max-width: 960px) { .hero--consult h1 { max-width: none; } }
+.consult__foot { flex-wrap: wrap; }
+.consult__note { flex-basis: 100%; margin: 0; font-size: 0.74rem; color: var(--muted); }

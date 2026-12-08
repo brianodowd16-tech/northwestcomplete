@@ -88,7 +88,7 @@ export const RANGE_COVERS: Record<string, string> = {
  */
 export const FEATURES = {
   bookings: process.env.FEATURE_BOOKINGS === "on",
-  consultation: process.env.FEATURE_CONSULTATION === "on",
+  consultation: process.env.FEATURE_CONSULTATION !== "off",
 } as const;
 
 /** Merchandising rules for the homepage. Prices in cents. */

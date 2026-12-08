@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { ProductCard } from "@/components/ProductCard";
 import { getProducts } from "@/lib/woo";
@@ -5,8 +6,8 @@ import { getProducts } from "@/lib/woo";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Special Offers",
-  description: "Showroom special offers on stoves, electric fires, fire pits and outdoor heating. Buy online with secure card payment or collect in Carrick-on-Shannon.",
+  title: "Available Now",
+  description: "Fireplaces, stoves and fires from leading European makers, ready to order online and collect from Carrick-on-Shannon.",
 };
 
 export default async function ShopPage() {
@@ -16,15 +17,15 @@ export default async function ShopPage() {
   return (
     <div className="wrap" style={{ paddingBottom: 96 }}>
       <header className="page-head">
-        <h1>Showroom offers</h1>
-        <p className="lead">Pay securely online. Collect from our Carrick-on-Shannon showroom.</p>
+        <h1>Available now</h1>
+        <p className="lead">Selected pieces from our showroom, ready to order online and collect from Carrick-on-Shannon. Not sure which is right? <Link className="link" href="/#consultant">Ask our specialists</Link></p>
       </header>
       {available.length ? (
         <div className="grid">
           {available.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 4} />)}
         </div>
       ) : (
-        <p className="empty">New offers are on the way. Call in to the showroom to see what's available.</p>
+        <p className="empty">New pieces are on the way. Begin a consultation and we'll find the right one for you.</p>
       )}
     </div>
   );

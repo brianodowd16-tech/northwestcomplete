@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STEPS, describeAnswers, nextStep, recommend, stepsFor } from "@/lib/consultation";
+import { STEPS, describeAnswers, matchProducts, nextStep, productTags, recommend, stepsFor } from "@/lib/consultation";
 import { enabledFulfilment, getFulfilment } from "@/lib/fulfilment";
 
 describe("consultation flow", () => {
@@ -42,7 +42,7 @@ describe("consultation flow", () => {
   });
 
   it("summarises answers for the team", () => {
-    expect(describeAnswers({ project: "service" })).toBe("What are you planning? Servicing or parts");
+    expect(describeAnswers({ project: "service" })).toBe("To begin, what are you hoping to do? Servicing or parts");
   });
 });
 
@@ -50,5 +50,55 @@ describe("fulfilment", () => {
   it("offers Click & Collect only, for now", () => {
     expect(enabledFulfilment().map((o) => o.id)).toEqual(["collect"]);
     expect(getFulfilment("delivery")).toBeUndefined();
+  });
+});
+
+describe("matching stock", () => {
+  const P = (slug: string, priceCents: number, text: string) => ({ slug, name: slug, priceCents, tags: productTags(text) });
+  const stock = [
+    P("teodora", 300000, "Nordica Extraflame Teodora Evo pellet stove, cast iron"),
+    P("evonic", 115000, "Evonic E800 Multibox Electric Stove"),
+    P("riva2", 125000, "Gazco Riva2 600 Natural Gas Stove Conventional Flue (chimney required)"),
+    P("studio1", 125000, "Gazco Studio 1 LPG Gas Fire Balanced flue (no chimney required)"),
+    P("tower", 79500, "Stove Tower Clearance Fireplace"),
+    P("firepit", 13000, "Phoenix Outdoor Fire Pits"),
+  ];
+
+  it("tags products from their descriptions", () => {
+    expect(stock[0].tags).toContain("pellet");
+    expect(stock[2].tags).toEqual(expect.arrayContaining(["gas", "needs-chimney"]));
+    expect(stock[3].tags).toEqual(expect.arrayContaining(["gas", "no-chimney"]));
+    expect(stock[5].tags).toContain("outdoor");
+  });
+
+  it("recommends gas fires that suit a house without a chimney", () => {
+    const m = matchProducts({ project: "stove", fuel: "gas", home: "nochimney", room: "medium", timing: "soon" }, stock);
+    expect(m[0].slug).toBe("studio1");
+    expect(m.map((p) => p.slug)).not.toContain("riva2");
+    expect(m.map((p) => p.slug)).not.toContain("firepit");
+  });
+
+  it("only offers electric to apartments and only outdoor for outdoor projects", () => {
+    expect(matchProducts({ project: "stove", fuel: "wood", home: "apartment", room: "small", timing: "soon" }, stock).map((p) => p.slug)).toEqual(["evonic"]);
+    expect(matchProducts({ project: "outdoor", timing: "soon" }, stock).map((p) => p.slug)).toEqual(["firepit"]);
+    expect(matchProducts({ project: "service" }, stock)).toEqual([]);
+  });
+
+  it("puts fireplaces first for a fireplace project", () => {
+    expect(matchProducts({ project: "fireplace", fuel: "unsure", home: "chimney", room: "medium", timing: "quarter" }, stock)[0].slug).toBe("tower");
+  });
+});
+
+describe("alternatives", () => {
+  it("offers suitable alternatives when nothing matches the chosen fuel", async () => {
+    const { suggestProducts, productTags } = await import("@/lib/consultation");
+    const stock = [
+      { slug: "teodora", name: "t", priceCents: 300000, tags: productTags("pellet stove") },
+      { slug: "evonic", name: "e", priceCents: 115000, tags: productTags("Electric Stove") },
+    ];
+    const r = suggestProducts({ project: "stove", fuel: "wood", home: "chimney", room: "medium", timing: "soon" }, stock);
+    expect(r.exact).toBe(false);
+    expect(r.items.map((p) => p.slug)).toEqual(["teodora", "evonic"]);
+    expect(suggestProducts({ project: "stove", fuel: "electric", home: "chimney", room: "medium", timing: "soon" }, stock)).toMatchObject({ exact: true });
   });
 });

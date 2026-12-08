@@ -10,7 +10,7 @@ import { Icon } from "./Icon";
 type Category = { slug: string; name: string; blurb: string };
 
 const NAV = [
-  { href: "/shop", label: "Offers" },
+  { href: "/shop", label: "Available now" },
   { href: "/servicing", label: "Servicing" },
 ];
 
@@ -41,7 +41,7 @@ export function Header({ logo, categories }: { logo: string; categories: Categor
                 aria-controls="range-menu"
                 onClick={() => setRangeOpen((o) => !o)}
               >
-                Shop <Icon name="chevron" size={14} />
+                The Range <Icon name="chevron" size={14} />
               </button>
               <div id="range-menu" className="mega" data-open={rangeOpen}>
                 {categories.map((c) => (
@@ -62,7 +62,7 @@ export function Header({ logo, categories }: { logo: string; categories: Categor
             ))}
           </nav>
           <div className="header__actions">
-            <Link href="/shop" className="btn btn--dark btn--sm btn--consult"><span className="lg-only">Shop offers</span><span className="sm-only">Shop</span></Link>
+            <Link href="/#consultant" className="btn btn--primary btn--sm btn--consult"><span className="lg-only">Begin consultation</span><span className="sm-only">Consult</span></Link>
             <Link href="/cart" className="cart-btn" aria-label={`Basket, ${count} item${count === 1 ? "" : "s"}`}>
               <Icon name="bag" size={20} />
               {ready && count > 0 && <span className="cart-count">{count}</span>}

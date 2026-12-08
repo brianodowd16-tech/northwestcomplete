@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { STORE } from "@/lib/config";
 
-export function Enquire({ subject }: { subject: string }) {
+/** Closing band on range pages: send undecided visitors to the consultant. */
+export function Enquire({ subject: _subject }: { subject: string }) {
   return (
     <div className="cta-band">
       <div>
-        <h2>Looking for {subject}?</h2>
-        <p>See what's in stock to buy online today, or email the team about any model in the range.</p>
+        <h2>Not sure what&apos;s right for your home?</h2>
+        <p>Tell us a little about your home and our specialists will point you to the right fire.</p>
       </div>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-        <Link className="btn btn--primary" href="/shop">Shop offers</Link>
-        <a className="btn btn--outline-light" href={`mailto:${STORE.email}?subject=${encodeURIComponent(`Enquiry: ${subject}`)}`}>Email the team</a>
+        <Link className="btn btn--primary" href="/#consultant">Begin your consultation</Link>
+        <Link className="btn btn--outline-light" href="/shop">Available now</Link>
       </div>
     </div>
   );

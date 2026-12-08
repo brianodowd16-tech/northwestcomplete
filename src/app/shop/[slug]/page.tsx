@@ -25,7 +25,7 @@ const plain = (html: string) => sanitizeHtml(html, { allowedTags: [], allowedAtt
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return {};
-  const description = plain(product.shortDescription || product.description).slice(0, 160) || `${product.name} – special offer at ${STORE.name}.`;
+  const description = plain(product.shortDescription || product.description).slice(0, 160) || `${product.name}, available to order online from ${STORE.name}.`;
   return {
     title: product.name,
     description,
@@ -69,7 +69,7 @@ export default async function ProductPage({ params }: Props) {
       />
       <ol className="crumbs">
         <li><Link href="/">Home</Link></li>
-        <li><Link href="/shop">Special offers</Link></li>
+        <li><Link href="/shop">Available now</Link></li>
         <li aria-current="page">{product.name}</li>
       </ol>
       <div className="pdp">
@@ -91,6 +91,7 @@ export default async function ProductPage({ params }: Props) {
             line={{ id: product.id, slug: product.slug, name: product.name, image: product.images[0]?.src ?? null, priceCents: product.priceCents, maxQty: product.maxQty }}
           />
           <p className="secure" style={{ justifyContent: "flex-start" }}><Icon name="lock" size={14} /> Secure card payment · Click &amp; Collect, Carrick-on-Shannon</p>
+          <p className="pdp__help">Wondering if it suits your home? <Link className="link" href="/#consultant">Ask our specialists</Link></p>
           {description && (
             <section style={{ marginTop: 32 }}>
               <h2 className="details-h">Details</h2>

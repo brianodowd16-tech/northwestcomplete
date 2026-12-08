@@ -13,7 +13,7 @@ export function CartView() {
     return (
       <div className="empty">
         <p className="lead" style={{ margin: "0 auto 24px" }}>Your basket is empty.</p>
-        <Link href="/shop" className="btn btn--primary">Browse special offers</Link>
+        <Link href="/shop" className="btn btn--primary">See what’s available</Link>
       </div>
     );
   }

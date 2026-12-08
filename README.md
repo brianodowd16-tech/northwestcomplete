@@ -87,7 +87,7 @@ To refresh range pages straight away after editing them, use `https://<site>/api
 4. **Change the guided questions or the advice:** edit `src/lib/consultation.ts`. It's all plain data and functions, and covered by tests.
 
 ### 7. Booking platform & pipeline (optional, off by default)
-The storefront is online-sales first. Appointment booking (`/book`) and the guided consultation are built and tested but switched off. Turn them on with `FEATURE_BOOKINGS=on` and `FEATURE_CONSULTATION=on`. The pipeline and staff dashboard work either way, and paid orders always flow into them.
+The online fire consultant is the front door: it's the homepage hero, every "Find my fire" button leads to it, and it ends with matching in-stock products the customer can buy straight away (or a request for a specialist's price). Appointment booking (`/book`) is built but switched off; turn it on with `FEATURE_BOOKINGS=on`. The pipeline and staff dashboard work either way, and paid orders always flow into them.
 
 1. **Database:** create a free Postgres database (for example [Neon](https://neon.tech) or Vercel → Storage → Postgres) and set `DATABASE_URL`. The tables are created automatically on first use.
 2. **Secrets:** set `APP_SECRET` (any long random string), `ADMIN_PASSWORD` and `CRON_SECRET`.

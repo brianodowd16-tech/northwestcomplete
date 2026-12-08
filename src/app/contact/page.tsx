@@ -26,7 +26,7 @@ export default function ContactPage() {
           </dl>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 28 }}>
             <a className="btn btn--dark" href={STORE.mapUrl} target="_blank" rel="noopener">Get directions <Icon name="arrow" size={16} /></a>
-            <Link className="btn btn--outline" href="/shop">Shop offers</Link>
+            <Link className="btn btn--outline" href="/#consultant">Begin your consultation</Link>
           </div>
         </div>
         <div className="panel">

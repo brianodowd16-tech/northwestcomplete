@@ -28,7 +28,8 @@ export function Footer() {
           <div>
             <h4>Shop</h4>
             <ul>
-              <li><Link href="/shop">Special offers</Link></li>
+              <li><Link href="/#consultant">Online consultation</Link></li>
+              <li><Link href="/shop">Available now</Link></li>
               <li><Link href="/servicing">Servicing &amp; parts</Link></li>
               <li><Link href="/cart">Your basket</Link></li>
             </ul>

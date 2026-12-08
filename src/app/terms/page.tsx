@@ -14,8 +14,8 @@ export default function TermsPage() {
       <p>Online orders are currently available for collection only, from our showroom at {a.street}, {a.town}. We&apos;ll email you when your order is ready. Please bring your order confirmation when you collect.</p>
       <h2>Cancellations and returns</h2>
       <p>Under Irish consumer law you can cancel an online order within 14 days of collecting the goods, without giving a reason. Contact us to arrange the return. Items must be unused and in their original packaging. Refunds are made to the original card within 14 days of receiving the goods back. This doesn&apos;t affect your statutory rights for faulty goods.</p>
-      <h2>Special offers</h2>
-      <p>Special offer items may be ex-display. Where that&apos;s the case, the product page will say so. Offers are available while stocks last.</p>
+      <h2>Showroom pieces</h2>
+      <p>Some pieces are ex-display. Where that&apos;s the case, the product page says so.</p>
       <h2>Contact</h2>
       <p>{STORE.name}, {a.street}, {a.town}, {a.county}, {a.eircode}. Email {STORE.email}.</p>
     </div>

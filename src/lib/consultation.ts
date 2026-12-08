@@ -14,7 +14,7 @@ export type Answers = Partial<Record<StepId, string>>;
 export const STEPS: Step[] = [
   {
     id: "project",
-    question: "What are you planning?",
+    question: "To begin, what are you hoping to do?",
     options: [
       { id: "stove", label: "A new stove", hint: "Wood, multi-fuel, gas, pellet or electric" },
       { id: "fireplace", label: "A fireplace or surround", hint: "Marble, limestone, timber or cast iron" },
@@ -25,7 +25,7 @@ export const STEPS: Step[] = [
   },
   {
     id: "fuel",
-    question: "Do you have a fuel in mind?",
+    question: "Do you have a fuel in mind? It's perfectly fine if not.",
     options: [
       { id: "wood", label: "Wood or multi-fuel" },
       { id: "gas", label: "Gas (natural gas or LPG)" },
@@ -36,8 +36,8 @@ export const STEPS: Step[] = [
   },
   {
     id: "home",
-    question: "Tell us about the house",
-    help: "This decides the flue and ventilation options.",
+    question: "Tell us a little about the house.",
+    help: "This tells us which flue and ventilation options are open to you.",
     options: [
       { id: "chimney", label: "Older home with a chimney" },
       { id: "airtight", label: "Newer, airtight home", hint: "Built or retrofitted to A or B BER" },
@@ -47,8 +47,8 @@ export const STEPS: Step[] = [
   },
   {
     id: "room",
-    question: "How big is the room?",
-    help: "Length × width × ceiling height. A typical living room is 40–60 m³.",
+    question: "Roughly how large is the room?",
+    help: "Length × width × ceiling height. Most living rooms are 40–60 m³.",
     options: [
       { id: "small", label: "Small", hint: "Under 35 m³" },
       { id: "medium", label: "Medium", hint: "35–70 m³" },
@@ -58,11 +58,11 @@ export const STEPS: Step[] = [
   },
   {
     id: "timing",
-    question: "When would you like it in?",
+    question: "And when would you like it lit?",
     options: [
       { id: "soon", label: "Within a month" },
-      { id: "quarter", label: "In 1–3 months" },
-      { id: "research", label: "Just researching" },
+      { id: "quarter", label: "In the next few months" },
+      { id: "research", label: "No rush, just exploring" },
     ],
   },
 ];
@@ -89,6 +89,8 @@ export type Recommendation = {
   points: string[];
   links: { label: string; href: string }[];
   priority: "high" | "normal" | "low";
+  /** The fuel the advice settled on (after ruling out what the house can't take). */
+  fuel?: string;
 };
 
 const KW: Record<string, string> = {
@@ -188,6 +190,7 @@ export function recommend(a: Answers): Recommendation {
   const where = { chimney: "an older home with a chimney", airtight: "an airtight, newer home", nochimney: "a house with no chimney", apartment: "an apartment" }[a.home ?? ""] ?? "your home";
 
   return {
+    fuel,
     title: `A ${what} for ${where}`,
     summary:
       output && a.room !== "open"
@@ -206,4 +209,80 @@ export function describeAnswers(a: Answers): string {
     .filter((s) => a[s.id])
     .map((s) => `${s.question} ${labelFor(s.id, a[s.id])}`)
     .join(" · ");
+}
+
+/* ---------- matching advice to stock ---------- */
+
+export type ProductTag = "wood" | "gas" | "electric" | "pellet" | "outdoor" | "fireplace" | "needs-chimney" | "no-chimney";
+
+/** Tags inferred from a product's name and description. */
+export function productTags(text: string): ProductTag[] {
+  const t = text.toLowerCase();
+  const tags = new Set<ProductTag>();
+  if (/pellet/.test(t)) tags.add("pellet");
+  if (/\bgas\b|\blpg\b/.test(t)) tags.add("gas");
+  if (/electric/.test(t)) tags.add("electric");
+  if (/outdoor|garden|fire ?pits?\b|barrel/.test(t)) tags.add("outdoor");
+  if (/fireplace|surround|mantel/.test(t)) tags.add("fireplace");
+  if (/wood|multi-?fuel|solid fuel|log burn/.test(t) && !tags.has("gas") && !tags.has("electric")) tags.add("wood");
+  if (/(?<!no )chimney required|conventional flue/.test(t)) tags.add("needs-chimney");
+  if (/balanced flue|no chimney|without a chimney/.test(t) || tags.has("electric")) tags.add("no-chimney");
+  return [...tags];
+}
+
+export type Suggestable = { slug: string; name: string; priceCents: number; tags: ProductTag[] };
+
+/** In-stock products that fit the customer's answers, best first (max `limit`). */
+export function matchProducts<T extends Suggestable>(a: Answers, products: T[], limit = 3): T[] {
+  if (a.project === "service") return [];
+  const fuel = recommend(a).fuel ?? a.fuel ?? "unsure";
+  const scored = products
+    .map((p) => {
+      const has = (t: ProductTag) => p.tags.includes(t);
+      if (a.project === "outdoor") return { p, score: has("outdoor") ? 10 : -1 };
+      if (has("outdoor")) return { p, score: -1 };
+      if (a.home === "apartment" && !has("electric")) return { p, score: -1 };
+      if (a.home === "nochimney" && has("needs-chimney")) return { p, score: -1 };
+      let score = 1;
+      if (fuel !== "unsure" && has(fuel as ProductTag)) score += 6;
+      else if (fuel !== "unsure") score -= 3;
+      if (a.project === "fireplace" && has("fireplace")) score += 5;
+      if ((a.home === "nochimney" || a.home === "airtight") && has("no-chimney")) score += 2;
+      return { p, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((x, y) => y.score - x.score || y.p.priceCents - x.p.priceCents);
+  return scored.slice(0, limit).map((x) => x.p);
+}
+
+/** Exact matches if any; otherwise in-stock products that still suit the house, flagged as alternatives. */
+export function suggestProducts<T extends Suggestable>(a: Answers, products: T[], limit = 3): { items: T[]; exact: boolean } {
+  const exact = matchProducts(a, products, limit);
+  if (exact.length || a.project === "service" || a.project === "outdoor") return { items: exact, exact: true };
+  return { items: matchProducts({ ...a, fuel: "unsure" }, products, limit), exact: false };
+}
+
+/** A brief, human acknowledgement after an answer (or nothing). */
+const ACKS: Partial<Record<StepId, Record<string, string>>> = {
+  fuel: {
+    wood: "A real flame. There's nothing quite like it.",
+    gas: "Lovely. Gas gives you instant warmth at the touch of a button.",
+    electric: "Effortless, and no flue or chimney to think about.",
+    pellet: "A clever choice: clean, automatic and programmable.",
+    unsure: "Not a problem at all. That's exactly what we're here for.",
+  },
+  home: {
+    chimney: "Good, an existing chimney keeps every option open.",
+    airtight: "Then efficiency matters, and we'll keep ventilation in mind.",
+    nochimney: "That's no obstacle. There are elegant ways around it.",
+    apartment: "Understood. We'll keep it simple and flue-free.",
+  },
+  project: {
+    service: "Of course. Our workshop looks after most makes.",
+    outdoor: "Wonderful. Evenings outside are better with a fire.",
+  },
+};
+
+export function ackFor(step: StepId, option: string): string | undefined {
+  return ACKS[step]?.[option];
 }

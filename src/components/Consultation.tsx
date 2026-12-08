@@ -1,32 +1,41 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { describeAnswers, labelFor, nextStep, recommend, stepsFor, type Answers, type Recommendation, type StepId } from "@/lib/consultation";
+import { ackFor, describeAnswers, labelFor, suggestProducts, nextStep, recommend, stepsFor, type Answers, type Recommendation, type StepId } from "@/lib/consultation";
+import { formatPrice } from "@/lib/money";
+import type { SuggestProduct } from "@/lib/suggest";
 import { BookingFlow } from "./BookingFlow";
+import { useCart } from "./cart";
 import { Icon } from "./Icon";
 
 type Item =
   | { kind: "bot"; text: string }
   | { kind: "me"; text: string }
-  | { kind: "reco"; reco: Recommendation }
+  | { kind: "reco"; reco: Recommendation; picks: SuggestProduct[]; exact: boolean }
   | { kind: "typing" };
 
 type Qa = { role: "user" | "assistant"; content: string };
 
-const GREETING =
-  "Hello, and welcome to O'Dowd's. Answer a few quick questions and I'll put together advice for your project. Our team can then pick it up with you.";
+const GREETING = "Welcome to O'Dowd's. Tell us a little about your home and we'll point you to the right fire: the right fuel, the right size, and one that suits how you live. It takes about a minute.";
 
-export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiEnabled: boolean; email: string; bookingEnabled?: boolean }) {
+/** A natural pause before each reply, skipped for people who prefer reduced motion. */
+const pause = () =>
+  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 650;
+
+type Props = { aiEnabled: boolean; email: string; bookingEnabled?: boolean; products?: SuggestProduct[] };
+
+export function Consultation({ aiEnabled, email, bookingEnabled = false, products = [] }: Props) {
   const [answers, setAnswers] = useState<Answers>({});
   const [items, setItems] = useState<Item[]>([{ kind: "bot", text: GREETING }]);
   const [qa, setQa] = useState<Qa[]>([]);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [booking, setBooking] = useState<string | null>(null);
+  const [mode, setMode] = useState<null | "form" | "sent" | `book:${string}`>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [thinking, setThinking] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   const step = nextStep(answers);
@@ -34,19 +43,44 @@ export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiE
   const done = !step;
   const reco = done ? recommend(answers) : null;
   const answered = steps.filter((s) => answers[s.id]).length;
+  const summary = () => [describeAnswers(answers), reco ? `Recommendation: ${reco.title}` : ""].filter(Boolean).join(" · ");
 
-  // Keep the newest message in view inside the panel (never scrolls the page).
   useEffect(() => {
     const el = bodyRef.current;
     if (el && items.length > 1) el.scrollTop = el.scrollHeight;
-  }, [items, showForm, step]);
+  }, [items, mode, step]);
 
   function choose(id: StepId, optionId: string) {
-    const nextAnswers = { ...answers, [id]: optionId };
-    setAnswers(nextAnswers);
-    const add: Item[] = [{ kind: "me", text: labelFor(id, optionId) }];
-    if (!nextStep(nextAnswers)) {
-      add.push({ kind: "bot", text: "Thanks, that's everything I need. Here's my recommendation:" }, { kind: "reco", reco: recommend(nextAnswers) });
+    if (thinking) return;
+    const next = { ...answers, [id]: optionId };
+    setItems((prev) => [...prev, { kind: "me", text: labelFor(id, optionId) }]);
+    setThinking(true);
+    window.setTimeout(() => {
+      setAnswers(next);
+      setThinking(false);
+      reply(id, optionId, next);
+    }, pause());
+  }
+
+  function reply(id: StepId, optionId: string, next: Answers) {
+    const add: Item[] = [];
+    const ack = ackFor(id, optionId);
+    if (ack && nextStep(next)) add.push({ kind: "bot", text: ack });
+    if (!nextStep(next)) {
+      const r = recommend(next);
+      const { items: picks, exact } = suggestProducts(next, products);
+      add.push(
+        {
+          kind: "bot",
+          text: !picks.length
+            ? "Thank you. Here's what we'd recommend. The right model isn't among the pieces available online today, so let us send you a personal quote."
+            : exact
+              ? "Thank you, that's everything we need. Here's what we'd recommend, and the pieces ready for you now:"
+              : "Thank you. Here's what we'd recommend. That exact type isn't available online today, but these pieces would suit your home beautifully:",
+        },
+        { kind: "reco", reco: r, picks, exact },
+        { kind: "bot", text: aiEnabled ? "Any questions about these, or anything else? Ask us below. We're also happy to send you a personal quote." : "If you'd like, we can send you a personal quote." },
+      );
     }
     setItems((prev) => [...prev, ...add]);
   }
@@ -54,11 +88,10 @@ export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiE
   function restart() {
     setAnswers({});
     setQa([]);
-    setShowForm(false);
-    setSent(false);
-    setBooking(null);
+    setMode(null);
     setFormError(null);
-    setItems([{ kind: "bot", text: "No problem, let's start again." }]);
+    setThinking(false);
+    setItems([{ kind: "bot", text: "Of course. Let's start again." }]);
   }
 
   async function ask(e: React.FormEvent) {
@@ -73,7 +106,7 @@ export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiE
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history[0].role === "user" ? history : history.slice(1), context: done ? `${describeAnswers(answers)}. Recommendation: ${reco?.title}` : describeAnswers(answers) || undefined }),
+        body: JSON.stringify({ messages: history, context: summary() || undefined }),
       });
       const data = await res.json().catch(() => ({}));
       const reply: string = res.ok ? data.reply : data.error || "Something went wrong. Please try again.";
@@ -96,18 +129,17 @@ export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiE
       town: String(f.get("town") ?? ""),
       message: String(f.get("message") ?? ""),
       company: String(f.get("company") ?? ""),
-      consultation: [describeAnswers(answers), reco ? `Recommendation: ${reco.title}` : ""].filter(Boolean).join(" · "),
+      consultation: summary(),
       priority: reco?.priority ?? "normal",
-      source: "homepage-consultation",
+      source: "sales-consultant",
     };
     setBusy(true);
     try {
       const res = await fetch("/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "We couldn't send your request.");
-      setSent(true);
-      setShowForm(false);
-      setItems((prev) => [...prev, { kind: "bot", text: `Thank you, ${payload.name.split(" ")[0]}. Your request is with the team, and we'll be in touch by email to arrange your consultation.` }]);
+      setMode("sent");
+      setItems((prev) => [...prev, { kind: "bot", text: `Thank you, ${payload.name.split(" ")[0]}. One of our specialists will be in touch by email within one working day.` }]);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -118,14 +150,14 @@ export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiE
   const progress = done ? 100 : Math.round((answered / steps.length) * 100);
 
   return (
-    <div className="consult__panel" aria-label="Online consultation">
+    <div className="consult__panel" aria-label="Online fire consultant">
       <div className="consult__bar">
         <div className="consult__avatar"><Icon name="flame" size={20} /></div>
         <div>
-          <strong>O&apos;Dowd&apos;s consultation</strong>
-          <span>Online now</span>
+          <strong>O&apos;Dowd&apos;s fire specialists</strong>
+          <span>Here to help</span>
         </div>
-        <div className="consult__progress">{done ? "Complete" : `Step ${answered + 1} of ${steps.length}`}</div>
+        <div className="consult__progress">{done ? "Recommendation" : `${answered + 1} of ${steps.length}`}</div>
       </div>
       <div className="consult__meter" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>
 
@@ -134,7 +166,10 @@ export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiE
           item.kind === "typing" ? (
             <div key={i} className="msg msg--bot msg--typing" aria-label="Typing"><i /><i /><i /></div>
           ) : item.kind === "reco" ? (
-            <RecoCard key={i} reco={item.reco} />
+            <div key={i} className="reco-wrap">
+              <RecoCard reco={item.reco} />
+              {item.picks.length > 0 && <Picks picks={item.picks} label={item.exact ? "Ready for you now" : "Would also suit your home"} />}
+            </div>
           ) : (
             <div key={i} className={`msg msg--${item.kind}`}>
               {item.text.split("\n").filter(Boolean).map((p, j) => <p key={j}>{p}</p>)}
@@ -142,7 +177,9 @@ export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiE
           ),
         )}
 
-        {step && (
+        {thinking && <div className="msg msg--bot msg--typing" aria-label="Typing"><i /><i /><i /></div>}
+
+        {step && !thinking && (
           <>
             <div className="msg msg--bot" key={`q-${step.id}`}>
               <p><strong>{step.question}</strong></p>
@@ -156,57 +193,33 @@ export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiE
                 </button>
               ))}
             </div>
+            {answered > 0 && <button type="button" className="text-btn" style={{ alignSelf: "flex-start" }} onClick={restart}>Start again</button>}
           </>
         )}
 
-        {done && !showForm && !sent && !booking && (
+        {done && mode === null && (
           <div className="consult__actions">
-            {bookingEnabled ? (
-              <>
-                <button type="button" className="btn btn--primary btn--sm" onClick={() => setBooking(answers.project === "service" ? "service" : "showroom")}>
-                  {answers.project === "service" ? "Book a drop-off" : "Book a showroom visit"} <Icon name="arrow" size={16} />
-                </button>
-                {answers.project !== "service" && answers.project !== "outdoor" && (
-                  <button type="button" className="btn btn--outline btn--sm" onClick={() => setBooking("survey")}>Book a home survey</button>
-                )}
-                <button type="button" className="btn btn--outline btn--sm" onClick={() => setBooking("video")}>Video call</button>
-                <button type="button" className="text-btn" onClick={() => setShowForm(true)}>Or ask the team to email me</button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="btn btn--primary btn--sm" onClick={() => setShowForm(true)}>
-                  Request a consultation <Icon name="arrow" size={16} />
-                </button>
-                <button type="button" className="btn btn--outline btn--sm" onClick={restart}>Start again</button>
-              </>
-            )}
+            <button type="button" className="btn btn--primary btn--sm" onClick={() => setMode("form")}>Request a personal quote <Icon name="arrow" size={16} /></button>
+            <Link className="btn btn--outline btn--sm" href="/shop">View everything available</Link>
+            {bookingEnabled && <button type="button" className="btn btn--outline btn--sm" onClick={() => setMode(answers.project === "service" ? "book:service" : "book:showroom")}>Book a visit</button>}
+            <button type="button" className="text-btn" onClick={restart}>Start again</button>
           </div>
         )}
 
-        {booking && (
+        {mode?.startsWith("book:") && (
           <div className="consult__booking">
-            <BookingFlow
-              key={booking}
-              compact
-              initialType={booking}
-              context={{
-                consultation: [describeAnswers(answers), reco ? `Recommendation: ${reco.title}` : ""].filter(Boolean).join(" · "),
-                project: answers.project,
-                priority: reco?.priority ?? "normal",
-                source: "consultation",
-              }}
-            />
-            <button type="button" className="text-btn" onClick={() => setBooking(null)}>Back to my recommendation</button>
+            <BookingFlow key={mode} compact initialType={mode.slice(5)} context={{ consultation: summary(), project: answers.project, priority: reco?.priority ?? "normal", source: "consultation" }} />
+            <button type="button" className="text-btn" onClick={() => setMode(null)}>Back to our recommendation</button>
           </div>
         )}
 
-        {showForm && (
+        {mode === "form" && (
           <form className="lead-form" onSubmit={submitLead}>
-            <strong>Arrange a consultation with the team</strong>
-            <p className="muted" style={{ margin: 0, fontSize: ".86rem" }}>We&apos;ll email you to arrange a showroom visit or a call back. Your answers above are included.</p>
+            <strong>Your personal quote</strong>
+            <p className="muted" style={{ margin: 0, fontSize: ".86rem" }}>One of our specialists will email you within one working day. Your answers above come with it, so there&apos;s nothing to repeat.</p>
             {formError && (
               <p className="alert alert--error" role="alert" style={{ margin: 0 }}>
-                {formError} <a className="link" href={`mailto:${email}?subject=${encodeURIComponent("Consultation request")}&body=${encodeURIComponent(describeAnswers(answers))}`}>Email us</a>
+                {formError} You can also email <a className="link" href={`mailto:${email}`}>{email}</a>.
               </p>
             )}
             <div className="row-2">
@@ -214,34 +227,22 @@ export function Consultation({ aiEnabled, email, bookingEnabled = false }: { aiE
               <label htmlFor="lead-email">Email<input id="lead-email" name="email" type="email" autoComplete="email" required maxLength={120} /></label>
             </div>
             <label htmlFor="lead-town">Town or Eircode<input id="lead-town" name="town" autoComplete="address-level2" maxLength={80} /></label>
-            <label htmlFor="lead-message">Anything else we should know? (optional)<textarea id="lead-message" name="message" maxLength={2000} placeholder="Room measurements, photos you can send, best times to reach you…" /></label>
+            <label htmlFor="lead-message">Anything else? (optional)<textarea id="lead-message" name="message" maxLength={2000} placeholder="Anything we should know: the room, a model you liked…" /></label>
             <div className="hp" aria-hidden="true"><label htmlFor="lead-company">Company</label><input id="lead-company" name="company" tabIndex={-1} autoComplete="off" /></div>
             <div className="consult__actions">
-              <button type="submit" className="btn btn--primary btn--sm" disabled={busy}>{busy ? "Sending…" : "Send request"}</button>
-              <button type="button" className="btn btn--outline btn--sm" onClick={() => setShowForm(false)}>Cancel</button>
+              <button type="submit" className="btn btn--primary btn--sm" disabled={busy}>{busy ? "Sending…" : "Send"}</button>
+              <button type="button" className="btn btn--outline btn--sm" onClick={() => setMode(null)}>Back</button>
             </div>
           </form>
-        )}
-
-        {answered > 0 && !done && (
-          <button type="button" className="text-btn" style={{ alignSelf: "flex-start" }} onClick={restart}>Start again</button>
         )}
       </div>
 
       {aiEnabled && (
         <form className="consult__foot" onSubmit={ask}>
-          <label htmlFor="consult-question" className="sr-only">Ask a question</label>
-          <input
-            id="consult-question"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask anything: sizing, flues, fuels, servicing…"
-            maxLength={1500}
-            autoComplete="off"
-          />
-          <button type="submit" className="btn btn--dark btn--sm" disabled={busy || !question.trim()} aria-label="Send question">
-            <Icon name="send" size={16} />
-          </button>
+          <label htmlFor="consult-question" className="sr-only">Ask the consultant</label>
+          <input id="consult-question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask us anything: sizing, flues, a particular model…" maxLength={1500} autoComplete="off" />
+          <button type="submit" className="btn btn--dark btn--sm" disabled={busy || !question.trim()} aria-label="Send question"><Icon name="send" size={16} /></button>
+          <p className="consult__note">Instant answers are written by our assistant from our specialists&apos; guidance.</p>
         </form>
       )}
     </div>
@@ -264,6 +265,35 @@ function RecoCard({ reco }: { reco: Recommendation }) {
       <div className="reco__links">
         {reco.links.map((l) => <Link key={l.href} href={l.href}>{l.label} →</Link>)}
       </div>
+    </div>
+  );
+}
+
+function Picks({ picks, label }: { picks: SuggestProduct[]; label: string }) {
+  const { add } = useCart();
+  const router = useRouter();
+  const [added, setAdded] = useState<number | null>(null);
+  return (
+    <div className="picks">
+      <span className="picks__label">{label}</span>
+      {picks.map((p) => {
+        const line = { id: p.id, slug: p.slug, name: p.name, image: p.image, priceCents: p.priceCents, maxQty: p.maxQty };
+        return (
+          <div key={p.id} className="pick">
+            <Link href={`/shop/${p.slug}`} className="pick__img">{p.image && <Image src={p.image} alt={p.name} fill sizes="88px" />}</Link>
+            <div className="pick__body">
+              <Link href={`/shop/${p.slug}`} className="pick__name">{p.name}</Link>
+              <span className="price">
+                <span className="price__now">{formatPrice(p.priceCents)}</span>
+              </span>
+              <span className="pick__actions">
+                <button type="button" className="btn btn--primary btn--sm" onClick={() => { add(line, 1); router.push("/checkout"); }}>Buy now</button>
+                <button type="button" className="text-btn" onClick={() => { add(line, 1); setAdded(p.id); }}>{added === p.id ? "Added ✓" : "Add to basket"}</button>
+              </span>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

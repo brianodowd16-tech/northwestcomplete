@@ -1,10 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Consultation } from "@/components/Consultation";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductCard } from "@/components/ProductCard";
-import { BRANDS, MERCH, RANGE_COVERS, SITE_URL, STORE } from "@/lib/config";
+import { assistantEnabled } from "@/lib/assistant";
+import { BRANDS, FEATURES, MERCH, RANGE_COVERS, SITE_URL, STORE } from "@/lib/config";
 import { RANGE_CATEGORIES } from "@/lib/content";
+import { dbConfigured } from "@/lib/db";
+import { toSuggestable } from "@/lib/suggest";
 import { getProducts } from "@/lib/woo";
 
 export const revalidate = 300;
@@ -37,23 +41,28 @@ export default async function Home() {
         }}
       />
 
-      {/* Hero: one promise, one action */}
-      <section className="hero">
-        <div className="hero__grid">
-          <div className="hero__copy">
+      {/* Hero: the sales consultant is the front door */}
+      <section className="hero hero--consult" id="consultant">
+        <div className="wrap consult">
+          <div className="consult__intro">
             <h1>
-              Fireplaces &amp; stoves, <span className="accent">ready to buy.</span>
+              Let&apos;s find the fire <span className="accent">your home deserves.</span>
             </h1>
-            <p className="lead">Showroom pieces from Europe&apos;s leading makers at exceptional prices. Order online in under a minute and collect from Carrick-on-Shannon.</p>
-            <div className="hero__actions">
-              <Link href="/shop" className="btn btn--primary">Shop offers <Icon name="arrow" size={16} /></Link>
-              <Link href="/range" className="btn btn--outline-light">Browse the range</Link>
+            <p className="lead">Tell us a little about your home and our specialists will recommend the right fire, with honest advice on fuel, flue and size. It takes about a minute.</p>
+            <ul>
+              <li><Icon name="check" /> Sized to your room, and to your chimney (or the lack of one)</li>
+              <li><Icon name="check" /> Recommended from pieces ready for you now</li>
+              <li><Icon name="check" /> Ordered online, collected from Carrick-on-Shannon</li>
+            </ul>
+            <p className="hero__proof"><span aria-hidden="true">★★★★★</span> Rated Excellent on Google · Family-run since {STORE.since}</p>
+          </div>
+          {FEATURES.consultation ? (
+            <Consultation aiEnabled={assistantEnabled()} email={STORE.email} bookingEnabled={FEATURES.bookings && dbConfigured()} products={toSuggestable(products)} />
+          ) : (
+            <div className="hero__media" style={{ minHeight: 420, borderRadius: "var(--radius-lg)", overflow: "hidden" }}>
+              <Image src={STORE.heroImage} alt="" fill priority sizes="50vw" />
             </div>
-            <p className="hero__proof"><span aria-hidden="true">★★★★★</span> Rated Excellent on Google · Secure card payment · Family-run since {STORE.since}</p>
-          </div>
-          <div className="hero__media">
-            <Image src={STORE.heroImage} alt="Gazco Studio gas fire set into a limestone chimney breast" fill priority sizes="(max-width: 900px) 100vw, 55vw" />
-          </div>
+          )}
         </div>
       </section>
 
@@ -62,8 +71,8 @@ export default async function Home() {
         <section className="section section--paper">
           <div className="wrap">
             <div className="head">
-              <h2>Buy online today</h2>
-              <Link href="/shop" className="arrow-link">All offers <Icon name="arrow" size={16} /></Link>
+              <h2>Available now</h2>
+              <Link href="/shop" className="arrow-link">View all <Icon name="arrow" size={16} /></Link>
             </div>
             <div className="grid grid--4">
               {featured.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />)}
@@ -103,7 +112,8 @@ export default async function Home() {
             </blockquote>
             <p className="muted" style={{ margin: "28px 0" }}>Order online, pay securely by card, and collect from {a.street}, {a.town}.</p>
             <div className="hero__actions">
-              <Link href="/shop" className="btn btn--dark">Shop offers <Icon name="arrow" size={16} /></Link>
+              <Link href="/#consultant" className="btn btn--dark">Begin your consultation <Icon name="arrow" size={16} /></Link>
+              <Link href="/shop" className="btn btn--outline">Available now</Link>
             </div>
           </div>
         </div>

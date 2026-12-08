@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const create = vi.fn();
 
+vi.mock("@/lib/woo", () => ({
+  getProducts: async () => [{ name: "Gazco Studio 1", priceCents: 125000, regularPriceCents: 325000, purchasable: true, inStock: true, shortDescription: "<p>LPG gas fire, balanced flue</p>" }],
+}));
+
 vi.mock("@anthropic-ai/sdk", () => {
   class APIError extends Error { status = 500; }
   class RateLimitError extends APIError { status = 429; }
@@ -38,6 +42,7 @@ describe("askAssistant", () => {
     expect(req.system[0].cache_control).toEqual({ type: "ephemeral" });
     expect(req.system[0].text).toContain("knowledge base");
     expect(req.system[0].text).toContain("Registered Gas Installer");
+    expect(req.system[0].text).toContain("- Gazco Studio 1: €1,250. LPG gas fire, balanced flue");
     expect(req.messages[0].content).toContain("[My consultation answers: Room: Medium]");
   });
 
