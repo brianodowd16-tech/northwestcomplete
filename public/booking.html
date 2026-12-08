@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your booking · Complete Weddings</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css">
+<style>body{background:var(--sand)}.box{max-width:760px;margin:40px auto;padding:0 20px}.hd{background:var(--navy);color:#fff;padding:22px 28px}</style></head><body>
+<div class="hd"><a class="logo" href="/">COMPLETE<small>WEDDINGS · MALTA</small></a></div>
+<div class="box"><div class="panel" id="b"><p>Loading your booking…</p></div></div>
+<script type="module">
+import { fmt } from '/pricing.js';
+import { postForm } from '/app-pay.js';
+const q = new URLSearchParams(location.search), el = document.getElementById('b');
+const labels = { lead: 'Quote saved', reserved: 'Date on hold', deposit_paid: 'Confirmed', paid_in_full: 'Paid in full', completed: 'Married! 💍', lost: 'Cancelled' };
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function load() {
+  const r = await fetch(`/api/booking?id=${q.get('id')}&k=${q.get('k')}`);
+  if (!r.ok) { el.innerHTML = '<h3>Booking not found</h3><p>Please use the link from your email, or <a href="/#book">start a new booking</a>.</p>'; return; }
+  const b = await r.json();
+  const long = new Date(b.event_date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const banner = q.get('r') === 'ok' ? '<p class="dep" style="background:#e3f4ea">✓ Payment received — thank you! A confirmation email is on its way.</p>'
+    : q.get('r') === 'cancel' ? '<p class="dep">Payment was cancelled. Your date is still on hold — try again below whenever you’re ready.</p>'
+    : q.get('new') ? '<p class="dep" style="background:#e3f4ea">🎉 Your date is held for 72 hours. Check your inbox for confirmation.</p>' : '';
+  const depDue = Math.max(0, b.deposit - b.paid), bal = b.total - b.paid;
+  const action = b.stage === 'lost' || b.stage === 'completed' ? '' : depDue > 0 ? `<button class="btn gold" data-k="deposit">Pay ${fmt(depDue)} deposit securely</button>`
+    : bal > 0 ? `<button class="btn" data-k="balance">Pay remaining balance ${fmt(bal)}</button><p class="muted">Due by ${b.balance_due}</p>` : '';
+  const hold = b.stage === 'reserved' && b.hold_until ? `<p class="muted">Hold expires ${new Date(b.hold_until).toLocaleString('en-GB')}</p>` : '';
+  el.innerHTML = `${banner}<span class="stage">${labels[b.stage] || b.stage}</span><span class="muted" style="float:right">Ref ${b.id}</span>
+  <h3 style="font-size:40px;margin-top:14px">${esc(b.name)}</h3><p style="font-size:19px">${long} · ${b.guests} guests</p>
+  ${b.lines.map((l) => `<div class="sl"><span>${l.label}</span><span>${fmt(l.amount)}</span></div>`).join('')}
+  <div class="total"><span>Total</span><span>${fmt(b.total)}</span></div>
+  <div class="sl"><span>Paid</span><b>${fmt(b.paid)}</b></div><div class="sl"><span>Remaining</span><b>${fmt(bal)}</b></div>
+  <div style="margin-top:24px">${action}${hold}<div id="pay"></div></div>
+  <p class="muted" style="margin-top:28px">Questions or changes? Reply to any of our emails or WhatsApp us — your planner answers personally.</p>`;
+  el.querySelectorAll('[data-k]').forEach((btn) => btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = 'Opening secure checkout…';
+    const r = await fetch(`/api/pay?id=${q.get('id')}&k=${q.get('k')}&kind=${btn.dataset.k}`, { method: 'POST' });
+    const d = await r.json();
+    if (d.action) return postForm(d);
+    btn.remove();
+    document.getElementById('pay').innerHTML = d.error ? `<p class="err">${esc(d.error)}</p>` : `<div class="dep" style="display:block"><b>Pay ${fmt(d.amount)} by bank transfer</b><br>${esc(d.bank)}<br>Reference: <b>${b.id}</b></div>`;
+  });
+}
+load();
+</script></body></html>

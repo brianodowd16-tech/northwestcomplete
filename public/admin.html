@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pipeline · Complete Weddings</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css">
+<style>
+body{background:#f3f5f7}.bar{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}.bar input{padding:9px 12px;border-radius:10px;border:0;min-width:220px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;padding:20px 24px}.kpi{background:#fff;border-radius:14px;padding:16px}.kpi b{display:block;font:500 30px 'Cormorant Garamond',serif}.kpi span{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.1em}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;padding:0 24px 40px;overflow-x:auto}
+.col{background:#e8edf1;border-radius:14px;padding:10px;min-height:60vh}.col h4{margin:4px 6px 10px;font:600 13px Inter;text-transform:uppercase;letter-spacing:.08em;display:flex;justify-content:space-between}.col.over{outline:2px dashed var(--sea)}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:9px;cursor:grab;font-size:13px;box-shadow:0 1px 3px #0001}.card b{font-size:14px}.card .m{color:var(--mute)}
+dialog{border:0;border-radius:18px;max-width:560px;width:92%;padding:28px}dialog::backdrop{background:#0b223399}
+</style></head><body>
+<div class="bar"><b class="logo">COMPLETE<small>PIPELINE</small></b><input id="q" placeholder="Search name, email, ref…"><span style="flex:1"></span><button class="btn gold" id="csv">Export CSV</button><button class="btn ghost" id="out">Sign out</button></div>
+<div class="kpis" id="kpis"></div><div class="board" id="board"></div>
+<dialog id="dlg"></dialog>
+<script type="module">
+import { fmt } from '/pricing.js';
+const STAGES = [['lead', 'Leads'], ['reserved', 'Date on hold'], ['deposit_paid', 'Deposit paid'], ['paid_in_full', 'Paid in full'], ['completed', 'Completed'], ['lost', 'Lost']];
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let tok = localStorage.getItem('cw_admin') || prompt('Admin token'); let rows = [];
+const api = async (path, opt = {}) => { const r = await fetch(path, { ...opt, headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' } });
+  if (r.status === 401) { localStorage.removeItem('cw_admin'); tok = prompt('Invalid token. Admin token:'); return api(path, opt); } localStorage.setItem('cw_admin', tok); return r.json(); };
+async function load() { rows = (await api('/api/admin/bookings')).bookings; draw(); }
+function draw() {
+  const term = document.getElementById('q').value.toLowerCase();
+  const list = rows.filter((b) => !term || [b.id, b.name, b.email, b.phone].join(' ').toLowerCase().includes(term));
+  const won = rows.filter((b) => ['deposit_paid', 'paid_in_full', 'completed'].includes(b.stage));
+  const open = rows.filter((b) => ['lead', 'reserved'].includes(b.stage));
+  const closed = won.length + rows.filter((b) => b.stage === 'lost').length;
+  document.getElementById('kpis').innerHTML = [
+    ['Booked revenue', fmt(won.reduce((s, b) => s + b.total, 0))], ['Cash collected', fmt(rows.reduce((s, b) => s + (b.paid || 0), 0))],
+    ['Outstanding balances', fmt(won.reduce((s, b) => s + b.total - b.paid, 0))], ['Open pipeline', fmt(open.reduce((s, b) => s + b.total, 0))],
+    ['Weddings booked', won.length], ['Win rate', closed ? Math.round(won.length / closed * 100) + '%' : '—']].map(([l, v]) => `<div class="kpi"><span>${l}</span><b>${v}</b></div>`).join('');
+  document.getElementById('board').innerHTML = STAGES.map(([s, l]) => { const c = list.filter((b) => b.stage === s);
+    return `<div class="col" data-s="${s}"><h4>${l}<span>${c.length} · ${fmt(c.reduce((t, b) => t + b.total, 0))}</span></h4>${c.map((b) => `<div class="card" draggable="true" data-id="${b.id}"><b>${esc(b.name || b.email)}</b><div class="m">${b.event_date || 'no date'} · ${b.package_id || '—'} · ${b.guests || '?'} pax</div><div>${fmt(b.total)} <span class="m">paid ${fmt(b.paid)}</span></div></div>`).join('')}</div>`; }).join('');
+  document.querySelectorAll('.card').forEach((c) => { c.ondragstart = (e) => e.dataTransfer.setData('id', c.dataset.id); c.onclick = () => open_(c.dataset.id); });
+  document.querySelectorAll('.col').forEach((col) => { col.ondragover = (e) => { e.preventDefault(); col.classList.add('over'); }; col.ondragleave = () => col.classList.remove('over');
+    col.ondrop = async (e) => { col.classList.remove('over'); const id = e.dataTransfer.getData('id'); const b = rows.find((x) => x.id === id); if (!b || b.stage === col.dataset.s) return; b.stage = col.dataset.s; draw(); await api('/api/admin/booking', { method: 'PATCH', body: JSON.stringify({ id, stage: b.stage }) }); }; });
+}
+async function open_(id) {
+  const b = rows.find((x) => x.id === id), dlg = document.getElementById('dlg');
+  const ev = (await api('/api/admin/events?id=' + id)).events;
+  dlg.innerHTML = `<h3 style="font-size:30px">${esc(b.name || '')} <small class="muted">${b.id}</small></h3>
+  <p><a href="mailto:${esc(b.email)}">${esc(b.email)}</a> · <a href="https://wa.me/${esc((b.phone || '').replace(/\D/g, ''))}" target="_blank">${esc(b.phone)}</a> · ${esc(b.country)}</p>
+  <p>${b.event_date} · ${b.package_id} · ${b.guests} guests · add-ons: ${esc(JSON.parse(b.addons || '[]').join(', ') || 'none')}</p><p class="muted">${esc(b.notes)}</p>
+  <div class="row2"><div class="field"><label>Stage</label><select id="st">${STAGES.map(([s, l]) => `<option value="${s}" ${s === b.stage ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <div class="field"><label>Paid (€)</label><input id="pd" type="number" value="${b.paid}"></div></div>
+  <div class="field"><label>Internal notes</label><textarea id="an" rows="3">${esc(b.admin_notes)}</textarea></div>
+  <p><a href="/booking?id=${b.id}&k=${b.access_key}" target="_blank">Open client page ↗</a></p>
+  <details><summary class="muted">Activity (${ev.length})</summary>${ev.map((e) => `<div class="sl"><span>${new Date(e.created_at).toLocaleString('en-GB')}</span><span>${esc(e.type)} ${esc(e.detail)}</span></div>`).join('')}</details>
+  <div class="nav-btns"><button class="btn ghost" id="cl">Close</button><button class="btn" id="sv">Save</button></div>`;
+  dlg.showModal(); dlg.querySelector('#cl').onclick = () => dlg.close();
+  dlg.querySelector('#sv').onclick = async () => { Object.assign(b, { stage: st.value, paid: +pd.value, admin_notes: an.value }); await api('/api/admin/booking', { method: 'PATCH', body: JSON.stringify({ id, stage: b.stage, paid: b.paid, admin_notes: b.admin_notes }) }); dlg.close(); draw(); };
+}
+document.getElementById('q').oninput = draw;
+document.getElementById('out').onclick = () => { localStorage.removeItem('cw_admin'); location.reload(); };
+document.getElementById('csv').onclick = () => { const k = ['id', 'stage', 'name', 'email', 'phone', 'country', 'event_date', 'package_id', 'guests', 'addons', 'total', 'deposit', 'paid', 'notes', 'created_at'];
+  const csv = [k.join(',')].concat(rows.map((r) => k.map((x) => '"' + String(r[x] ?? '').replace(/"/g, '""') + '"').join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'pipeline.csv'; a.click(); };
+load(); setInterval(load, 60000);
+</script></body></html>

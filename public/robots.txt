@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /admin
+Disallow: /booking
+Sitemap: https://complete.weddings/sitemap.xml
