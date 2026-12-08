@@ -88,10 +88,24 @@ async function connect(): Promise<Db> {
     process.once("SIGTERM", close);
     process.once("SIGINT", close);
   }
-  const query: Query = async (text, params = []) => (await pg.query(text, params as never[])).rows as never;
+  // Dev only: flush to disk after every write, so stopping the dev server
+  // (which exits without waiting for us) can never leave a half-written database.
+  const persistent = !dir.startsWith("memory://");
+  const flush = async () => {
+    if (persistent) await pg.exec("checkpoint");
+  };
+  const query: Query = async (text, params = []) => {
+    const rows = (await pg.query(text, params as never[])).rows as never;
+    if (/^\s*(insert|update|delete)/i.test(text)) await flush();
+    return rows;
+  };
   return {
     query,
-    tx: (fn) => pg.transaction((t) => fn(async (text, params = []) => (await t.query(text, params as never[])).rows as never)),
+    tx: async (fn) => {
+      const out = await pg.transaction((t) => fn(async (text, params = []) => (await t.query(text, params as never[])).rows as never));
+      await flush();
+      return out;
+    },
   };
 }
 
