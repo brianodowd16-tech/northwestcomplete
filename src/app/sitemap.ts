@@ -12,7 +12,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       "/services",
       "/boats",
       "/boats/sell",
-      "/engine-sourcing",
       "/about",
       "/contact",
       "/terms",

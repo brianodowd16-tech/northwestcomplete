@@ -9,9 +9,6 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "woo:csv": "node --no-warnings --experimental-strip-types woocommerce/export-csv.mjs",
-    "woo:sync": "node --no-warnings --experimental-strip-types woocommerce/sync.mjs",
-    "woo:images": "node woocommerce/upload-images.mjs",
     "test": "node --no-warnings --experimental-strip-types --test tests/*.test.mts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },

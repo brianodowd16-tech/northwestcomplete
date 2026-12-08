@@ -11,7 +11,6 @@ const EXPLORE = {
     { href: "/shop", label: "Northwest Detailing" },
     { href: "/boats", label: "Yachts for Sale" },
     { href: "/boats/sell", label: "Sell Your Yacht" },
-    { href: "/engine-sourcing", label: "Repower" },
     { href: "/contact?type=quote", label: "Private Consultation" },
     { href: "/about", label: "About Us" },
   ],

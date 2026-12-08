@@ -84,6 +84,11 @@ export default async function ServicePage({ params }: { params: Params }) {
         <section>
           <h2 className="font-display text-2xl font-bold text-navy-900">{lux ? "Book online or request a proposal" : "Book & pay online"}</h2>
           <div className="mt-5 space-y-4">
+            {service.options.length === 0 && (
+              <Link href="/boats/sell" className="inline-block rounded-md bg-sea-600 px-6 py-3 font-semibold text-white hover:bg-sea-700">
+                Request a confidential valuation
+              </Link>
+            )}
             {service.options.map((o) => {
               const item = getCatalogItem(o.id)!;
               return (

@@ -11,10 +11,8 @@ import { Icon } from "./Icon";
 const NAV = {
   mt: [
     { href: "/services", label: "Services" },
-    { href: "/shop", label: "Detailing" },
-    { href: "/boats", label: "Brokerage" },
-    { href: "/engine-sourcing", label: "Repower" },
-    { href: "/about", label: "About" },
+    { href: "/shop", label: "Shop" },
+    { href: "/boats", label: "Yachts for Sale" },
     { href: "/contact", label: "Contact" },
   ],
 };
@@ -36,7 +34,7 @@ export function Wordmark({ market, compact = false, light = false }: { market: M
 
 export function Header({ market }: { market: Market }) {
   const nav = NAV[market.id];
-  const cta = market.luxury ? "Private Consultation" : "Get a Quote";
+  const cta = "Book now";
   const pathname = usePathname();
   const { count, ready } = useCart();
   const [open, setOpen] = useState(false);
@@ -82,7 +80,7 @@ export function Header({ market }: { market: Market }) {
 
         <div className="flex items-center justify-end gap-2">
           <Link
-            href="/contact?type=quote"
+            href="/services"
             className="hidden rounded-md bg-brass-500 px-4 py-2 text-sm font-semibold text-navy-950 transition hover:bg-brass-400 sm:inline-block"
           >
             {cta}
@@ -126,7 +124,7 @@ export function Header({ market }: { market: Market }) {
             </Link>
           ))}
           <Link
-            href="/contact?type=quote"
+            href="/services"
             onClick={() => setOpen(false)}
             className="mt-2 block rounded-md bg-brass-500 px-3 py-3 text-center font-semibold text-navy-950"
           >

@@ -35,14 +35,12 @@ export const services: Service[] = [
       "Fault finding & diagnostics (Volvo Penta, Yanmar, Mercury, Yamaha, Suzuki, Honda, Beta & more)",
       "Sterndrive & saildrive servicing, bellows and seals",
       "Cooling, fuel and exhaust system repairs",
-      "Winterisation & spring recommissioning",
+      "Season recommissioning and lay-up",
       "Shaft, propeller, cutless bearing and steering work",
     ],
     options: [
-      { id: "mech-outboard-service", name: "Outboard annual service (up to 60hp)", description: "Oil, filters, impeller, gear oil, plugs, anodes check. Parts extra.", price: 22500, unit: "fixed" },
       { id: "mech-inboard-service", name: "Inboard diesel annual service", description: "Single engine. Oil & filters, fuel filters, impeller, belts, coolant check. Parts extra.", price: 32500, unit: "fixed" },
       { id: "mech-diagnostic", name: "Diagnostic call-out (first 2 hours)", description: "On-site fault finding and written report.", price: 18000, unit: "fixed" },
-      { id: "mech-winterise", name: "Winterisation package", description: "Engine, fresh water and heads winterised, fogging and laying up.", price: 27500, unit: "fixed" },
     ],
   },
   {
@@ -106,7 +104,6 @@ export const services: Service[] = [
       "Part-exchange and sourcing for buyers",
     ],
     options: [
-      { id: "broker-listing", name: "Brokerage listing fee", description: "Photography, write-up and 6-month listing. Commission payable on sale.", price: 19500, unit: "fixed" },
     ],
   },
   {

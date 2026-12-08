@@ -1,18 +1,17 @@
-# Northwest Boat Maintenance — northwestboatmaintenance.com
+# Northwest Yachting — northwestboatmaintenance.com
 
-Transactional e-commerce website for a marine services business in Ireland and Malta.
+Transactional website for Northwest Yachting: yacht care, Northwest Detailing products and brokerage in Malta & Gozo.
 Built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS** and **myPOS Checkout** (EUR, prices include VAT).
 
 ## What's on the site
 
 | Area | What customers can do |
 | --- | --- |
-| **Services** (`/services`) | Mechanical, machine polishing, fiberglass restoration, welding, electrical fit-out, solar & battery systems, deep cleaning, brokerage, engine sourcing. Book & pay online — fixed-price packages, per-foot pricing (enter boat length) and booking deposits — or request a quote. |
-| **Shop** (`/shop`) | Care products, engine service parts, solar/electrical components and gift vouchers, with category filters. Tracked delivery to Ireland, Northern Ireland and Malta & Gozo, or free collection. |
-| **Boats for sale** (`/boats`) | Brokerage listings with refundable online reservation deposits and viewing requests. `/boats/sell` takes valuation requests. |
-| **Engine sourcing** (`/engine-sourcing`) | Detailed sourcing request form plus an optional paid priority-search deposit. |
-| **Basket & checkout** | Basket → checkout details page → signed hand-off to the myPOS hosted payment page. Payment confirmation emails go to the business and the customer automatically. |
-| Also | About, Contact/quote, Terms, Privacy, sitemap.xml, robots.txt, schema.org LocalBusiness/Product data. |
+| **Home** | Book the most popular services in one click, shop Northwest Detailing, see yachts for sale. |
+| **Services** (`/services`) | Ten yacht services. Every option can be booked and paid online (per-foot pricing uses the yacht's length) or start with a proposal request. |
+| **Shop** (`/shop`) | Northwest Detailing: six white-label care products, delivered across Malta & Gozo (free over €100). |
+| **Yachts for sale** (`/boats`) | Brokerage listings with refundable reservation deposits; `/boats/sell` takes confidential valuation requests. |
+| **Basket & checkout** | Checkout details → signed hand-off to the myPOS payment page → automatic emails to the business and customer. |
 
 ## Getting started
 
@@ -53,7 +52,8 @@ customer. `/api/mypos/ok` and `/api/mypos/cancel` bring the customer back to the
 All catalogue content lives in plain TypeScript files. Prices are in **euro cents, VAT inclusive**.
 
 - `src/data/services.ts` — services, what's included, and bookable options (`fixed`, `per-foot`, `deposit`)
-- `src/data/products.ts` — shop products (set `inStock: false` to stop sales)
+- `src/data/products.ts` — Northwest Detailing products (set `inStock: false` to stop sales)
+- `src/data/content.ts` — client-facing service wording and partners
 - `src/data/boats.ts` — boat listings (**the three included are samples — replace them**)
 - `src/lib/site.ts` — business name, phone, email, areas served
 - `src/lib/catalog.ts` — delivery price and free-delivery threshold
