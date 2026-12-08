@@ -59,7 +59,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             <div key={li.id}><span>{li.quantity} × {li.name}</span><span>{formatPrice(toCents(li.total) + toCents(li.total_tax), order.currency)}</span></div>
           ))}
           {order.shipping_lines.map((s, i) => (
-            <div key={i} className="muted"><span>{s.method_title}</span><span>{toCents(s.total) ? formatPrice(toCents(s.total) + toCents(s.total_tax), order.currency) : "Free"}</span></div>
+            <div key={i} className="muted"><span>{s.method_title}</span><span>{toCents(s.total) ? formatPrice(toCents(s.total) + toCents(s.total_tax), order.currency) : "Included"}</span></div>
           ))}
           <div className="grand"><span>Total</span><span>{formatPrice(toCents(order.total), order.currency)}</span></div>
         </div>

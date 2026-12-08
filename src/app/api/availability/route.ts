@@ -1,11 +1,12 @@
 import type { NextRequest } from "next/server";
 import { MAX_DAYS_AHEAD, addDays, availability, getAppointmentType, localParts, zonedTime } from "@/lib/booking";
 import { busyBetween } from "@/lib/crm";
+import { FEATURES } from "@/lib/config";
 import { dbConfigured } from "@/lib/db";
 import { fail, json } from "@/lib/http-utils";
 
 export async function GET(request: NextRequest) {
-  if (!dbConfigured()) return fail("Online booking isn't switched on yet.", 503);
+  if (!FEATURES.bookings || !dbConfigured()) return fail("Online booking isn't available.", 404);
   const sp = request.nextUrl.searchParams;
   const type = getAppointmentType(sp.get("type") ?? "");
   if (!type) return fail("Unknown appointment type.");

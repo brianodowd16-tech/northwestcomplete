@@ -82,7 +82,7 @@ export function CheckoutForm({ sandbox }: { sandbox: boolean }) {
           {lines.map((l) => (
             <div key={l.id}><span>{l.qty > 1 ? `${l.qty} × ` : ""}{l.name}</span><span>{formatPrice(l.priceCents * l.qty)}</span></div>
           ))}
-          <div className="muted"><span>Click &amp; Collect, Carrick-on-Shannon</span><span>Free</span></div>
+          <div className="muted"><span>Click &amp; Collect, Carrick-on-Shannon</span><span>Included</span></div>
           <div className="grand"><span>Total</span><span>{formatPrice(subtotalCents)}</span></div>
         </div>
         {error && <p className="alert alert--error" role="alert">{error}</p>}

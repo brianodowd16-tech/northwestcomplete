@@ -90,7 +90,7 @@ export default async function ProductPage({ params }: Props) {
             disabled={!product.inStock || !product.purchasable}
             line={{ id: product.id, slug: product.slug, name: product.name, image: product.images[0]?.src ?? null, priceCents: product.priceCents, maxQty: product.maxQty }}
           />
-          <p className="secure" style={{ justifyContent: "flex-start" }}><Icon name="lock" size={14} /> Secure card payment · Free Click &amp; Collect, Carrick-on-Shannon</p>
+          <p className="secure" style={{ justifyContent: "flex-start" }}><Icon name="lock" size={14} /> Secure card payment · Click &amp; Collect, Carrick-on-Shannon</p>
           {description && (
             <section style={{ marginTop: 32 }}>
               <h2 className="details-h">Details</h2>

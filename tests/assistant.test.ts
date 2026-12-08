@@ -13,6 +13,7 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Anthropic };
 });
 
+process.env.FEATURE_CONSULTATION = "on";
 const { askAssistant, AssistantRequest } = await import("@/lib/assistant");
 
 beforeEach(() => {

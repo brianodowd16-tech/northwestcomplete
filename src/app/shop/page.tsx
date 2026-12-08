@@ -17,7 +17,7 @@ export default async function ShopPage() {
     <div className="wrap" style={{ paddingBottom: 96 }}>
       <header className="page-head">
         <h1>Showroom offers</h1>
-        <p className="lead">Pay securely online. Free collection in Carrick-on-Shannon.</p>
+        <p className="lead">Pay securely online. Collect from our Carrick-on-Shannon showroom.</p>
       </header>
       {available.length ? (
         <div className="grid">

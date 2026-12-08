@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ManageBooking } from "@/components/ManageBooking";
 import { calendarEvent } from "@/lib/automation";
 import { getAppointmentType, googleCalendarUrl } from "@/lib/booking";
-import { STORE } from "@/lib/config";
+import { FEATURES, STORE } from "@/lib/config";
 import { getBooking } from "@/lib/crm";
 import { checkBookingToken } from "@/lib/tokens";
 
@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string }> };
 
 export default async function BookingPage({ params, searchParams }: Props) {
+  if (!FEATURES.bookings) notFound();
   const { id } = await params;
   const { t = "" } = await searchParams;
   const b = await getBooking(id);

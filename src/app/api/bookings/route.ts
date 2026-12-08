@@ -3,6 +3,7 @@ import { z } from "zod";
 import { onBooked } from "@/lib/automation";
 import { formatSlot, getAppointmentType, googleCalendarUrl } from "@/lib/booking";
 import { SlotUnavailable, createBooking, upsertLead } from "@/lib/crm";
+import { FEATURES } from "@/lib/config";
 import { dbConfigured } from "@/lib/db";
 import { fail, json } from "@/lib/http-utils";
 import { clientKey, rateLimit } from "@/lib/ratelimit";
@@ -24,7 +25,7 @@ const Body = z.object({
 });
 
 export async function POST(request: Request) {
-  if (!dbConfigured()) return fail("Online booking isn't switched on yet.", 503);
+  if (!FEATURES.bookings || !dbConfigured()) return fail("Online booking isn't available.", 404);
   if (!rateLimit(`booking:${clientKey(request)}`, 8, 60 * 60_000)) return fail("Too many booking attempts. Please try again later.", 429);
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return fail("Please add your name and a valid email address.");

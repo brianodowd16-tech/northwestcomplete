@@ -82,11 +82,20 @@ export const RANGE_COVERS: Record<string, string> = {
   "electric-fires": "https://odowdscarrick.com/wp-content/uploads/2024/11/hdi4-2-scaled.jpeg",
 };
 
+/**
+ * Optional sales channels. The site is online-sales first; appointment
+ * booking and the guided consultation are switched off unless enabled.
+ */
+export const FEATURES = {
+  bookings: process.env.FEATURE_BOOKINGS === "on",
+  consultation: process.env.FEATURE_CONSULTATION === "on",
+} as const;
+
 /** Merchandising rules for the homepage. Prices in cents. */
 export const MERCH = {
   /** Only products priced above this appear on the homepage (the full list stays on /shop). */
   featuredMinCents: 100_00,
-  featuredCount: 4,
+  featuredCount: 8,
 } as const;
 
 /** Manufacturers carried in the showroom (from the current range pages). */

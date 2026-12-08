@@ -6,7 +6,7 @@ import { getProducts } from "@/lib/woo";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const fixed = ["", "/book", "/shop", "/range", "/servicing", "/about", "/contact", "/terms", "/privacy"].map((p) => ({ url: `${SITE_URL}${p}` }));
+  const fixed = ["", "/shop", "/range", "/servicing", "/about", "/contact", "/terms", "/privacy"].map((p) => ({ url: `${SITE_URL}${p}` }));
   const products = (await getProducts().catch(() => [])).map((p) => ({ url: `${SITE_URL}/shop/${p.slug}`, priority: 0.8 }));
   const ranges = await Promise.all(
     RANGE_CATEGORIES.map(async (c) => {

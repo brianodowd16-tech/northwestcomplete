@@ -86,7 +86,9 @@ To refresh range pages straight away after editing them, use `https://<site>/api
 3. **Train it on your business:** edit `content/knowledge-base.md`. It's plain Markdown covering your process, products, policies and FAQs. To manage it outside the code, publish it as a plain-text or Markdown URL and set `KNOWLEDGE_BASE_URL`. Changes are picked up within an hour.
 4. **Change the guided questions or the advice:** edit `src/lib/consultation.ts`. It's all plain data and functions, and covered by tests.
 
-### 7. Booking platform & pipeline (15 minutes)
+### 7. Booking platform & pipeline (optional, off by default)
+The storefront is online-sales first. Appointment booking (`/book`) and the guided consultation are built and tested but switched off. Turn them on with `FEATURE_BOOKINGS=on` and `FEATURE_CONSULTATION=on`. The pipeline and staff dashboard work either way, and paid orders always flow into them.
+
 1. **Database:** create a free Postgres database (for example [Neon](https://neon.tech) or Vercel → Storage → Postgres) and set `DATABASE_URL`. The tables are created automatically on first use.
 2. **Secrets:** set `APP_SECRET` (any long random string), `ADMIN_PASSWORD` and `CRON_SECRET`.
 3. **Email:** sign up at [resend.com](https://resend.com), verify `odowdscarrick.com`, and set `RESEND_API_KEY` and `EMAIL_FROM`. Optionally set `STAFF_EMAIL` for alerts.

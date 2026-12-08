@@ -16,7 +16,7 @@ export default function ContactPage() {
       <header className="page-head">
         <p className="eyebrow">Visit us</p>
         <h1>Come and see it <span className="accent">burning</span></h1>
-        <p className="lead">The best way to choose a fire is in person. Visit the showroom, start an online consultation, or send the team a message below.</p>
+        <p className="lead">Buy online and collect from the showroom, or send the team a message below.</p>
       </header>
       <div className="contact-grid">
         <div className="panel">
@@ -26,7 +26,7 @@ export default function ContactPage() {
           </dl>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 28 }}>
             <a className="btn btn--dark" href={STORE.mapUrl} target="_blank" rel="noopener">Get directions <Icon name="arrow" size={16} /></a>
-            <Link className="btn btn--outline" href="/#consultation">Start a consultation</Link>
+            <Link className="btn btn--outline" href="/shop">Shop offers</Link>
           </div>
         </div>
         <div className="panel">

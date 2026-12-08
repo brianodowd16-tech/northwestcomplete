@@ -62,7 +62,7 @@ export function Header({ logo, categories }: { logo: string; categories: Categor
             ))}
           </nav>
           <div className="header__actions">
-            <Link href="/book" className="btn btn--dark btn--sm btn--consult"><span className="lg-only">Book a visit</span><span className="sm-only">Book</span></Link>
+            <Link href="/shop" className="btn btn--dark btn--sm btn--consult"><span className="lg-only">Shop offers</span><span className="sm-only">Shop</span></Link>
             <Link href="/cart" className="cart-btn" aria-label={`Basket, ${count} item${count === 1 ? "" : "s"}`}>
               <Icon name="bag" size={20} />
               {ready && count > 0 && <span className="cart-count">{count}</span>}

@@ -1,23 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { BookingFlow } from "@/components/BookingFlow";
-import { STORE } from "@/lib/config";
+import { FEATURES, STORE } from "@/lib/config";
 import { dbConfigured } from "@/lib/db";
 
 export const metadata: Metadata = {
-  title: "Book a Free Visit",
-  description: "Book a free showroom consultation, home survey, video call or servicing drop-off with O'Dowd's in Carrick-on-Shannon. Instant confirmation.",
+  title: "Book a Visit",
+  description: "Book a showroom consultation, home survey, video call or servicing drop-off with O'Dowd's in Carrick-on-Shannon. Instant confirmation.",
 };
 
 type Props = { searchParams: Promise<{ type?: string }> };
 
 export default async function BookPage({ searchParams }: Props) {
+  if (!FEATURES.bookings) notFound();
   const { type } = await searchParams;
   const a = STORE.address;
   return (
     <div className="wrap book">
       <header className="book__head">
-        <h1>Book a free visit</h1>
+        <h1>Book a visit</h1>
         <p className="lead">Instant confirmation. Reschedule any time.</p>
       </header>
       <div className="panel">

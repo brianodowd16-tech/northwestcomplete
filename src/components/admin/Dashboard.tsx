@@ -155,7 +155,7 @@ function Bookings({ bookings, onOpen, onChange }: { bookings: Booking[]; onOpen:
     onChange();
   }
 
-  if (!days.length) return <p className="adm-empty">No bookings in the next three weeks yet. Share <strong>/book</strong> to start filling the diary.</p>;
+  if (!days.length) return <p className="adm-empty">No bookings in the next three weeks.</p>;
   return (
     <div className="agenda">
       {days.map(([day, list]) => (

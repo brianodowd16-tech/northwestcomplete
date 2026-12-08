@@ -1,12 +1,12 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { STORE } from "./config";
+import { FEATURES, STORE } from "./config";
 import { getKnowledgeBase } from "./knowledge";
 
 export const ASSISTANT_MODEL = process.env.ASSISTANT_MODEL || "claude-opus-5-5";
 
-export const assistantEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
+export const assistantEnabled = () => FEATURES.consultation && Boolean(process.env.ANTHROPIC_API_KEY);
 
 export const AssistantRequest = z.object({
   messages: z

@@ -1,13 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Consultation } from "@/components/Consultation";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductCard } from "@/components/ProductCard";
-import { assistantEnabled } from "@/lib/assistant";
 import { BRANDS, MERCH, RANGE_COVERS, SITE_URL, STORE } from "@/lib/config";
 import { RANGE_CATEGORIES } from "@/lib/content";
-import { dbConfigured } from "@/lib/db";
 import { getProducts } from "@/lib/woo";
 
 export const revalidate = 300;
@@ -45,14 +42,14 @@ export default async function Home() {
         <div className="hero__grid">
           <div className="hero__copy">
             <h1>
-              Fireplaces &amp; stoves, <span className="accent">chosen with care.</span>
+              Fireplaces &amp; stoves, <span className="accent">ready to buy.</span>
             </h1>
-            <p className="lead">Over 80 fires burning in our Carrick-on-Shannon showroom. Book a free visit and leave with the right fire for your home.</p>
+            <p className="lead">Showroom pieces from Europe&apos;s leading makers at exceptional prices. Order online in under a minute and collect from Carrick-on-Shannon.</p>
             <div className="hero__actions">
-              <Link href="/book" className="btn btn--primary">Book a free visit <Icon name="arrow" size={16} /></Link>
-              <Link href="/shop" className="btn btn--outline-light">Shop offers</Link>
+              <Link href="/shop" className="btn btn--primary">Shop offers <Icon name="arrow" size={16} /></Link>
+              <Link href="/range" className="btn btn--outline-light">Browse the range</Link>
             </div>
-            <p className="hero__proof"><span aria-hidden="true">★★★★★</span> Rated Excellent on Google · Family-run since {STORE.since}</p>
+            <p className="hero__proof"><span aria-hidden="true">★★★★★</span> Rated Excellent on Google · Secure card payment · Family-run since {STORE.since}</p>
           </div>
           <div className="hero__media">
             <Image src={STORE.heroImage} alt="Gazco Studio gas fire set into a limestone chimney breast" fill priority sizes="(max-width: 900px) 100vw, 55vw" />
@@ -65,8 +62,8 @@ export default async function Home() {
         <section className="section section--paper">
           <div className="wrap">
             <div className="head">
-              <h2>Showroom offers</h2>
-              <Link href="/shop" className="arrow-link">See all <Icon name="arrow" size={16} /></Link>
+              <h2>Buy online today</h2>
+              <Link href="/shop" className="arrow-link">All offers <Icon name="arrow" size={16} /></Link>
             </div>
             <div className="grid grid--4">
               {featured.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />)}
@@ -93,19 +90,8 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Guided advice for the undecided */}
-      <section className="section section--night" id="consultation">
-        <div className="wrap consult">
-          <div className="consult__intro">
-            <h2>Not sure what you need?</h2>
-            <p className="lead">Answer five quick questions. We&apos;ll recommend the right fuel, size and flue, then book you in.</p>
-          </div>
-          <Consultation aiEnabled={assistantEnabled()} email={STORE.email} bookingEnabled={dbConfigured()} />
-        </div>
-      </section>
-
       {/* Close */}
-      <section className="section">
+      <section className="section section--paper">
         <div className="wrap split">
           <div className="split__media">
             <Image src={STORE.showroomImage} alt="The O'Dowd's showroom on Station Road, Carrick-on-Shannon" fill sizes="(max-width: 900px) 100vw, 50vw" />
@@ -115,10 +101,9 @@ export default async function Home() {
               <p>“Great selection and lovely displays. Ian was so helpful and really knows the details.”</p>
               <footer><strong>Nicola</strong> · Google review</footer>
             </blockquote>
-            <p className="muted" style={{ margin: "28px 0" }}>{a.street}, {a.town}, {a.county} {a.eircode}</p>
+            <p className="muted" style={{ margin: "28px 0" }}>Order online, pay securely by card, and collect from {a.street}, {a.town}.</p>
             <div className="hero__actions">
-              <Link href="/book" className="btn btn--dark">Book a free visit <Icon name="arrow" size={16} /></Link>
-              <a href={STORE.mapUrl} className="btn btn--outline" target="_blank" rel="noopener">Directions</a>
+              <Link href="/shop" className="btn btn--dark">Shop offers <Icon name="arrow" size={16} /></Link>
             </div>
           </div>
         </div>

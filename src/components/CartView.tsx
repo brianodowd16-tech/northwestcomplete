@@ -43,7 +43,7 @@ export function CartView() {
         <h2>Summary</h2>
         <div className="totals">
           <div><span>Subtotal</span><span>{formatPrice(subtotalCents)}</span></div>
-          <div className="muted"><span>Click &amp; Collect</span><span>Free</span></div>
+          <div className="muted"><span>Click &amp; Collect</span><span>Included</span></div>
           <div className="grand"><span>Total</span><span>{formatPrice(subtotalCents)}</span></div>
         </div>
         <Link href="/checkout" className="btn btn--primary btn--block">Checkout securely</Link>
