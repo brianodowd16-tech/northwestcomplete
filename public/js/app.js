@@ -34,8 +34,7 @@ function contours(w, h, cx, cy, rings, seed, step = 26, labels = true) {
   }
   return out;
 }
-$('#contours').setAttribute('viewBox', '0 0 1440 900');
-$('#contours').innerHTML = contours(1440, 900, 1120, 260, 34, 7, 24) + '<g opacity=".7"><line x1="0" y1="660" x2="1440" y2="660" stroke="rgba(226,194,140,.12)" stroke-dasharray="2 6"/><line x1="980" y1="0" x2="980" y2="900" stroke="rgba(226,194,140,.12)" stroke-dasharray="2 6"/></g>';
+{ const r = rng(19); $('#school').innerHTML = Array.from({ length: 26 }, () => { const x = 640 + r() * 520, y = 520 + r() * 170, k = 0.6 + r() * 0.9; return `<use href="#fish" x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${(30 * k).toFixed(0)}" height="${(12 * k).toFixed(0)}"/>`; }).join(''); }
 
 const plate = (seed, cx, cy, extra = '') => `<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1">${contours(400, 250, cx, cy, 16, seed, 13, false)}</g>${extra}</svg>`;
 const ART = {
@@ -78,9 +77,8 @@ const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT
   const cm = new Date().getMonth();
   g += `<rect x="${cm * cw + 2}" y="0" width="${cw - 4}" height="295" fill="none" stroke="#e0573a" stroke-dasharray="3 4"/><text x="${cm * cw + cw / 2}" y="-6" text-anchor="middle" style="fill:#e0573a">NOW</text>`;
   $('#season').innerHTML = `<svg viewBox="0 -14 ${W} ${H + 14}" role="img" aria-label="Sea temperature by month, from 15 degrees in winter to 27 in August">${g}</svg>`;
-  $('#wtemp').textContent = `${TEMP[cm]} °C`;
   const sf = seasonFactor(todayISO());
-  $('#wseason').textContent = `${sf.label.replace(' season', '')}${sf.factor < 1 ? ' · −15%' : sf.factor > 1 ? ' · peak' : ''}`;
+  $('#cond').textContent = `Sea today ${TEMP[cm]} °C · 30–40 m visibility${sf.factor < 1 ? ' · winter rates −15%' : ''}`;
 })();
 // Panels: full-bleed chart art
 $('#panel1').insertAdjacentHTML('afterbegin', `<svg class="bg" viewBox="0 0 600 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#e2c28c" stroke-opacity=".3">${contours(600, 540, 420, 180, 26, 41, 16, false)}</g><path d="M80 380 c40-30 90-30 130 0 c-40 30-90 30-130 0z M210 380 l24-18 v36z" fill="none" stroke="#e2c28c" stroke-width="1.5"/></svg>`);
