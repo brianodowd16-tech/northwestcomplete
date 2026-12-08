@@ -81,7 +81,7 @@ export function Header({ market }: { market: Market }) {
         <div className="flex items-center justify-end gap-2">
           <Link
             href="/services"
-            className="hidden rounded-md bg-brass-500 px-4 py-2 text-sm font-semibold text-navy-950 transition hover:bg-brass-400 sm:inline-block"
+            className="hidden bg-navy-950 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-sea-200 transition hover:bg-navy-800 sm:inline-block"
           >
             {cta}
           </Link>

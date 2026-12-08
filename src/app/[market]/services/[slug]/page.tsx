@@ -47,7 +47,7 @@ export default async function ServicePage({ params }: { params: Params }) {
               width={service.image.width}
               height={service.image.height}
               sizes="(min-width: 1024px) 45vw, 100vw"
-              className="mb-8 aspect-[4/3] w-full rounded-2xl object-cover shadow-sm"
+              className="mb-8 aspect-[4/3] w-full object-cover"
             />
           )}
           <h2 className="font-display text-2xl font-bold text-navy-900">What&apos;s included</h2>
@@ -61,7 +61,7 @@ export default async function ServicePage({ params }: { params: Params }) {
               </li>
             ))}
           </ul>
-          <div className="mt-8 rounded-xl bg-navy-50 p-5 text-sm text-navy-900">
+          <div className="mt-8 border-l-2 border-sea-400 bg-white p-6 text-sm text-navy-900">
             <p className="font-semibold">{lux ? "How we work" : "How booking works"}</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               {lux ? (
@@ -92,10 +92,10 @@ export default async function ServicePage({ params }: { params: Params }) {
             {service.options.map((o) => {
               const item = getCatalogItem(o.id)!;
               return (
-                <div key={o.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div key={o.id} className="border border-navy-100 bg-white p-6">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="font-semibold text-navy-900">{o.name}</h3>
-                    <p className="font-bold text-navy-900">
+                    <h3 className="font-display text-2xl text-navy-900">{o.name}</h3>
+                    <p className="font-display text-2xl text-navy-900">
                       {formatPrice(o.price)}
                       <span className="text-sm font-medium text-slate-500">{unitLabel[o.unit]}</span>
                     </p>
@@ -106,7 +106,7 @@ export default async function ServicePage({ params }: { params: Params }) {
                     {lux && (
                       <Link
                         href={`/contact?type=quote&service=${encodeURIComponent(copy.name)}`}
-                        className="rounded-md border border-navy-900 px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-navy-900 hover:text-white"
+                        className="border border-navy-900 px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-navy-900 transition hover:bg-navy-900 hover:text-white"
                       >
                         Request a proposal
                       </Link>

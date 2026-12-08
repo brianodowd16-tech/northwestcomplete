@@ -49,7 +49,7 @@ export function Footer({ market }: { market: Market }) {
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         {/* Call to action */}
-        <section className="grid grid-cols-1 gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-navy-800/80 to-sea-800/60 p-6 shadow-2xl sm:p-12 [&>*]:min-w-0 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+        <section className="grid grid-cols-1 gap-8 border border-white/10 bg-gradient-to-br from-navy-800/80 to-sea-900/60 p-6 shadow-2xl sm:p-12 [&>*]:min-w-0 lg:grid-cols-[1.4fr_1fr] lg:items-center">
           <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-widest text-sea-300">{cta.eyebrow}</p>
             <h2 className="mt-3 font-display text-3xl font-extrabold leading-tight text-white sm:text-5xl">
@@ -62,7 +62,7 @@ export function Footer({ market }: { market: Market }) {
               href={site.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-4 rounded-2xl bg-[#25D366] px-5 py-5 sm:px-6 text-[#062b16] shadow-lg transition hover:brightness-105"
+              className="flex items-center gap-4 bg-sea-400 px-5 py-5 text-navy-950 shadow-lg transition hover:bg-sea-300 sm:px-6"
             >
               <Icon name="whatsapp" className="h-9 w-9 shrink-0" />
               <span>
@@ -72,7 +72,7 @@ export function Footer({ market }: { market: Market }) {
             </a>
             <a
               href={`mailto:${site.email}`}
-              className="flex items-center gap-4 rounded-2xl border border-white/20 bg-white/5 px-5 py-5 sm:px-6 text-white transition hover:bg-white/10"
+              className="flex items-center gap-4 border border-white/20 bg-white/5 px-5 py-5 sm:px-6 text-white transition hover:bg-white/10"
             >
               <Icon name="mail" className="h-8 w-8 shrink-0 text-sea-300" />
               <span className="min-w-0">
@@ -137,7 +137,7 @@ export function Footer({ market }: { market: Market }) {
             <h3 className="font-display text-lg font-bold text-white">Contact</h3>
             <ul className="mt-4 space-y-4">
               <li className="flex gap-3">
-                <Icon name="whatsapp" className="h-5 w-5 shrink-0 text-[#25D366]" />
+                <Icon name="whatsapp" className="h-5 w-5 shrink-0 text-sea-300" />
                 <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="hover:text-sea-300">
                   {site.contactName} · {site.phone}
                 </a>

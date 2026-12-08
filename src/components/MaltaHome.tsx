@@ -35,19 +35,19 @@ export function MaltaHome({ market }: { market: Market }) {
       <section className="relative overflow-hidden bg-navy-950 text-white">
         <Image src="/images/hero-yacht.webp" alt="" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/70 to-navy-950/10" aria-hidden="true" />
-        <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
+        <div className="relative mx-auto max-w-7xl px-4 py-28 sm:px-6 sm:py-44">
           <p className="text-xs font-semibold uppercase tracking-[0.4em] text-sea-300">Northwest Yachting · Malta & Gozo</p>
-          <h1 className="mt-5 max-w-3xl font-display text-5xl leading-[1.05] sm:text-7xl">
+          <h1 className="mt-6 max-w-4xl font-display text-6xl leading-[1.02] sm:text-8xl">
             Your yacht, <em className="text-sea-300">immaculate.</em>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-white/85">
             Paint correction, antifouling, engineering and detailing for discerning owners in Malta and Gozo, carried out at your berth.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#book" className="rounded-full bg-sea-400 px-8 py-4 font-semibold text-navy-950 transition hover:bg-sea-300">
+            <a href="#book" className="bg-sea-400 px-8 py-4 text-xs font-semibold uppercase tracking-[0.25em] text-navy-950 transition hover:bg-sea-300">
               Book a service
             </a>
-            <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-full border border-white/40 px-8 py-4 font-semibold transition hover:bg-white/10">
+            <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 border border-white/40 px-8 py-4 text-xs font-semibold uppercase tracking-[0.25em] transition hover:bg-white/10">
               <Icon name="whatsapp" className="h-5 w-5" /> WhatsApp {site.contactName}
             </a>
           </div>
