@@ -332,6 +332,8 @@
 			.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
 			.then(function (res) {
 				if (res.ok && res.body && res.body.url) {
+					// A host page (e.g. the design preview) can take over the payment step.
+					if (typeof window.GWH_redirect === 'function') { window.GWH_redirect(res.body.url, data); return 'handed-off'; }
 					window.location.href = res.body.url;
 					return 'redirecting';
 				}
@@ -375,11 +377,11 @@
 	}
 
 	/* ---------- Back from the payment page ---------- */
-	function handleReturn() {
-		var params = new URLSearchParams(window.location.search);
+	function handleReturn(search) {
+		var params = new URLSearchParams(search || window.location.search);
 		var state = params.get('booking');
 		if (!state) return;
-		if (window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + '#book');
+		if (!search && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + '#book');
 		document.getElementById('book').scrollIntoView();
 
 		if (state === 'cancelled') {
@@ -423,6 +425,7 @@
 		})();
 	}
 
+	window.GWH_handleReturn = handleReturn;
 	setBlocked(currentRanges);
 	sync();
 	refresh();
