@@ -1,4 +1,4 @@
-import { CONFIG, EXPERIENCES, FOCUS, quote, addDays, todayISO, daysBetween, fmtEUR, occupiedSlots } from './catalog.js';
+import { CONFIG, EXPERIENCES, FOCUS, VESSELS, OCCASIONS, EXTRAS, ADDONS, offers, quote, addDays, todayISO, daysBetween, fmtEUR, occupiedSlots } from './catalog.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -9,10 +9,10 @@ const nice = (d, o = { weekday: 'short', day: 'numeric', month: 'short', year: '
 const FIRST = Object.keys(EXPERIENCES)[1];
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-let S = Object.assign({ experience: FIRST, focus: 'mixed', date: '', slot: 'am', nights: 7, guests: 2, addons: [] }, store.get('ch_state', {}));
+let S = Object.assign({ experience: FIRST, focus: 'mixed', date: '', slot: 'am', nights: 2, guests: 6, addons: [] }, store.get('ch_state', {}));
 if (!EXPERIENCES[S.experience]) S.experience = FIRST;
 if (!FOCUS[S.focus]) S.focus = 'mixed';
-S.addons = [];
+S.addons = (Array.isArray(S.addons) ? S.addons : []).filter((id) => ADDONS.some((a) => a.id === id));
 let D = Object.assign({ name: '', email: '', phone: '', cert: '', notes: '' }, store.get('ch_details', {}));
 let step = 0, promo = { code: '', pct: 0 }, leadId = store.get('ch_lead', null), avail = {}, month = null, busy = false;
 const save = () => { store.set('ch_state', S); store.set('ch_details', D); };
@@ -47,23 +47,27 @@ $('#xcards').innerHTML = Object.values(EXPERIENCES).map((x) => `
     <div class="price"><b>${fmtEUR(Math.round(x.perPersonNight * 0.85))}</b>per person a night, all in</div>
     <div class="stay">${x.stay}</div>
     <ul>${x.includes.slice(0, 4).map((t) => `<li>${t}</li>`).join('')}</ul>
-    <a class="btn ${x.id === FIRST ? 'btn-dark' : 'btn-line'}" href="#book" data-pick="${x.id}">Check dates</a></div></article>`).join('');
+    <a class="btn ${x.id === FIRST ? 'btn-dark' : 'btn-line'}" href="#book" data-pick="${x.id}">Plan this trip</a></div></article>`).join('');
 
 // nav + mobile bar
 const nav = $('#nav'), mbar = $('#mbar');
 addEventListener('scroll', () => { nav.classList.toggle('solid', scrollY > 40); const b = $('#book').getBoundingClientRect(); mbar.classList.toggle('show', scrollY > innerHeight * 0.8 && !(b.top < innerHeight && b.bottom > 0)); }, { passive: true });
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-pick]'); if (!a) return;
-  S.experience = a.dataset.pick; S.date = ''; month = null; fix(); goto(1, false);
+  S.experience = a.dataset.pick; S.date = ''; month = null; fix(); goto(0, false);
 });
 
 // ---------- booking: stay, dates, details ----------
-const STEPS = ['1. Stay', '2. Dates', '3. Your details'];
+const STEPS = ['1. The trip', '2. Dates', '3. Your details'];
 function fix() {
   const x = EXPERIENCES[S.experience];
   S.guests = Math.max(x.minGuests, Math.min(x.maxGuests, S.guests));
   S.nights = Math.max(x.minNights, Math.min(x.maxNights, S.nights || x.minNights));
+  S.addons = S.addons.filter((id) => { const a = ADDONS.find((z) => z.id === id); return a && !(a.not || []).includes(x.id) && !(a.group === 'vessel' && (a.included || []).includes(x.id)); });
 }
+const has = (id) => S.addons.includes(id);
+const setGroup = (grp, id) => { S.addons = S.addons.filter((a) => ADDONS.find((z) => z.id === a)?.group !== grp); if (id) S.addons.push(id); };
+const SIGNATURE = ['fbo', 'chef', 'security', 'photo'];
 const valid = (i) => [() => !!EXPERIENCES[S.experience], () => S.date && dateOk(S.date) === true, () => D.name.trim().length > 1 && emailRe.test(D.email) && D.phone.replace(/\D/g, '').length >= 7 && (S.focus !== 'scuba' || D.cert)][i]();
 function goto(i, scroll = true) {
   for (let k = 0; k < i; k++) if (!valid(k)) { i = k; break; }
@@ -87,8 +91,20 @@ function render() {
 }
 
 function stepStay() {
-  return `<h3>Which stay?</h3><p class="sub">All three are private and all-inclusive.</p>
-  <div class="opts">${Object.values(EXPERIENCES).map((x) => `<label class="opt"><input type="radio" name="experience" value="${x.id}" ${S.experience === x.id ? 'checked' : ''}><span class="price">from ${fmtEUR(Math.round(x.perPersonNight * 0.85))} pp a night</span><b>${x.name}</b><small>${x.nightsLabel}, ${x.minGuests} to ${x.maxGuests} guests</small></label>`).join('')}</div>
+  const x = EXPERIENCES[S.experience], days = S.nights;
+  const vs = VESSELS.filter((v) => !(v.not || []).includes(x.id)), base = vs.find((v) => (v.included || []).includes(x.id));
+  const cur = vs.find((v) => has(v.id)) || base;
+  const ex = SIGNATURE.map((id) => EXTRAS.find((a) => a.id === id)).filter((a) => !(a.not || []).includes(x.id));
+  const exPrice = (a) => quote({ ...S, date: S.date || addDays(todayISO(), 30), addons: [a.id] }).lines.find((l) => l.addon === a.id)?.amount || a.price;
+  return `<h3>Which trip?</h3><p class="sub">Every trip is private and all-inclusive. Prices are per person a night.</p>
+  <div class="opts">${Object.values(EXPERIENCES).map((t) => `<label class="opt"><input type="radio" name="experience" value="${t.id}" ${S.experience === t.id ? 'checked' : ''}><span class="price">from ${fmtEUR(Math.round(t.perPersonNight * 0.85))}</span><b>${t.name}</b><small>${t.nightsLabel}, ${t.minGuests} to ${t.maxGuests} guests</small></label>`).join('')}</div>
+  <h4 class="grp">The boat</h4>
+  <div class="opts ${vs.length > 2 ? "c3" : "c2"}">${vs.map((v) => `<label class="opt"><input type="radio" name="vessel" value="${v.id}" ${cur.id === v.id ? 'checked' : ''}><span class="price">${v.id === base.id ? 'Included' : `+${fmtEUR(v.price - base.price)} a day`}</span><b>${v.name}</b><small>${v.desc}</small></label>`).join('')}</div>
+  <h4 class="grp">What is the trip for?</h4><p class="sub" style="margin-top:-8px">No charge. It changes what we lay on.</p>
+  <div class="chips">${[{ id: '', name: 'Nothing in particular' }, ...OCCASIONS].map((o) => `<label class="chip"><input type="radio" name="occasion" value="${o.id}" ${(o.id ? has(o.id) : !OCCASIONS.some((z) => has(z.id))) ? 'checked' : ''}><span>${o.name}</span></label>`).join('')}</div>
+  ${OCCASIONS.filter((o) => has(o.id)).map((o) => `<p class="perk-note">${o.perk}.</p>`).join('')}
+  <h4 class="grp">Add now if you like</h4><p class="sub" style="margin-top:-8px">Everything else can be added from your booking page later.</p>
+  <div class="opts c2">${ex.map((a) => `<label class="opt"><input type="checkbox" name="extra" value="${a.id}" ${has(a.id) ? 'checked' : ''}><span class="price">${fmtEUR(exPrice(a))}</span><b>${a.name}</b><small>${a.desc}</small></label>`).join('')}</div>
   <div class="nav-row"><span></span><button class="btn btn-dark" data-go="1">Choose dates</button></div>`;
 }
 
@@ -101,18 +117,18 @@ function stepDate() {
   let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(startDow);
   for (let i = 1; i <= nDays; i++) {
     const d = `${month}-${String(i).padStart(2, '0')}`, ok = dateOk(d);
-    const price = quote({ ...S, date: d }, {}).total;
-    cells += `<button class="day ${S.date === d ? 'sel' : range.includes(d) ? 'range' : ''}" data-date="${d}" ${ok === true ? '' : 'disabled'} aria-label="Arrive ${nice(d)}, ${ok === true ? fmtEUR(price) : 'not available'}"><span>${i}</span><small>${ok === true ? short(price) : ok === 'Booked' && !(free(d).am > 0 && free(d).pm > 0) ? 'Taken' : ''}</small></button>`;
+    const price = quote({ ...S, date: d }, {}).total, deal = ok === true && offers({ ...S, date: d }).some((o) => o.id === 'midweek');
+    cells += `<button class="day ${deal ? 'deal ' : ''}${S.date === d ? 'sel' : range.includes(d) ? 'range' : ''}" data-date="${d}" ${ok === true ? '' : 'disabled'} aria-label="Arrive ${nice(d)}, ${ok === true ? fmtEUR(price) : 'not available'}"><span>${i}</span><small>${ok === true ? short(price) : ok === 'Booked' && !(free(d).am > 0 && free(d).pm > 0) ? 'Taken' : ''}</small></button>`;
   }
   const ok = S.date ? dateOk(S.date) : null;
-  return `<h3>When would you like to arrive?</h3><p class="sub">Each price is the total for ${S.guests} guests and ${S.nights} nights.</p>
+  return `<h3>When would you like to arrive?</h3><p class="sub">Each price is the total for ${S.guests} guests and ${S.nights} night${S.nights > 1 ? 's' : ''}, with your boat and extras. Arrivals Monday to Wednesday are 10% less on the trip${S.guests >= 6 ? `, and groups of ${S.guests >= 10 ? '10' : '6'} or more get ${S.guests >= 10 ? '15' : '10'}% off` : ', and groups of 6 or more get 10% off'}.</p>
   <div class="inline" style="margin:0 0 22px">
     <div><span class="lbl">Guests</span><div class="stepper"><button data-g="-1" aria-label="Fewer guests">−</button><output>${S.guests}</output><button data-g="1" aria-label="More guests">+</button></div></div>
     <div><span class="lbl">Nights</span><div class="stepper"><button data-n="-1" aria-label="Fewer nights">−</button><output>${S.nights}</output><button data-n="1" aria-label="More nights">+</button></div></div>
   </div>
   <div class="cal"><div class="cal-head"><button data-month="-1" ${month > today.slice(0, 7) ? '' : 'disabled'} aria-label="Previous month">‹</button><b>${nice(first, { month: 'long', year: 'numeric' })}</b><button data-month="1" aria-label="Next month">›</button></div>
   <div class="cal-grid">${cells}</div></div>
-  <div class="err">${S.date && ok !== true ? 'Part of that stay is taken. Try another day, or fewer nights.' : ''}</div>
+  <div class="err">${S.date && ok !== true ? 'Part of that trip is taken. Try another day, or one night fewer.' : ''}</div>
   <div class="nav-row"><button class="btn btn-line back" data-go="0">Back</button><button class="btn btn-dark" data-go="2" ${valid(1) ? '' : 'disabled'}>Continue</button></div>`;
 }
 
@@ -140,13 +156,16 @@ function checkDetails() {
 const currentQuote = () => quote(S, { promoPct: promo.pct });
 function renderSummary() {
   const x = EXPERIENCES[S.experience], q = currentQuote();
-  $('#summary').innerHTML = `<h4>${x.name}</h4><div class="when">${S.date ? `${esc(nice(S.date))} to ${esc(nice(q.endDate))}<br>` : ''}${S.guests} guests, ${S.nights} nights</div>
-   ${S.date ? `<div class="total"><span>Total, all included</span><b>${fmtEUR(q.total)}</b></div>
+  const lines = q.lines.slice(1).map((l) => `<li class="${l.offer ? 'off' : ''}"><span>${esc(l.offer ? l.label : l.amount === 0 ? l.label.split(':')[0] : l.label)}</span><span>${l.amount === 0 ? 'Included' : (l.amount < 0 ? '−' : '') + fmtEUR(Math.abs(l.amount))}</span></li>`).join('');
+  $('#summary').innerHTML = `<h4>${x.name}</h4><div class="when">${S.date ? `${esc(nice(S.date))} to ${esc(nice(q.endDate))}<br>` : ''}${S.guests} guests, ${S.nights} night${S.nights > 1 ? 's' : ''}</div>
+   ${S.date ? `<ul class="lines"><li><span>The trip</span><span>${fmtEUR(q.lines[0]?.amount || 0)}</span></li>${lines}</ul>
+   <div class="total"><span>Total, all included</span><b>${fmtEUR(q.total)}</b></div>
+   <p class="pg">${fmtEUR(q.perGuest)} a guest${q.saving ? `. Offers save you ${fmtEUR(q.saving)}` : ''}.</p>
    <div class="due"><div class="now"><span>${q.payInFull ? 'Paid in full today' : 'Deposit today'}</span><span>${fmtEUR(q.deposit)}</span></div>${q.balance ? `<div><span>Balance, due ${esc(nice(q.balanceDueDate, { day: 'numeric', month: 'short' }))}</span><span>${fmtEUR(q.balance)}</span></div>` : ''}</div>
    ${q.discount ? `<p class="promo-msg">Includes ${promo.pct}% off with ${esc(promo.code)}</p>` : ''}`
    : `<p class="empty">Choose an arrival day to see the exact price.</p>`}
    <ul class="perks">${q.freeCancelUntil ? `<li>Free cancellation until ${esc(nice(q.freeCancelUntil, { day: 'numeric', month: 'long' }))}</li>` : ''}<li>${esc(x.stay)}</li></ul>`;
-  $('#mbarTotal').textContent = S.date ? fmtEUR(q.total) : ''; $('#mbarWhat').textContent = S.date ? `${x.short}, ${nice(S.date, { day: 'numeric', month: 'short' })}` : 'All-inclusive stays';
+  $('#mbarTotal').textContent = S.date ? fmtEUR(q.total) : ''; $('#mbarWhat').textContent = S.date ? `${x.short}, ${nice(S.date, { day: 'numeric', month: 'short' })}` : 'Private trips';
 }
 
 async function applyPromo(code) {
@@ -171,11 +190,14 @@ document.addEventListener('click', (e) => {
   const d = e.target.closest('[data-date]'); if (d) { S.date = d.dataset.date; save(); render(); return; }
   const m = e.target.closest('[data-month]'); if (m) { const [y, mo] = month.split('-').map(Number); month = new Date(Date.UTC(y, mo - 1 + +m.dataset.month, 1)).toISOString().slice(0, 7); render(); return; }
   const g = e.target.closest('[data-g]'); if (g) { const x = EXPERIENCES[S.experience], b = S.guests; S.guests = Math.max(x.minGuests, Math.min(x.maxGuests, S.guests + +g.dataset.g)); if (b === S.guests) toast(+g.dataset.g > 0 ? `${x.short} takes up to ${x.maxGuests} guests` : `${x.short} is for at least ${x.minGuests} guests`); save(); render(); return; }
-  const n = e.target.closest('[data-n]'); if (n) { const x = EXPERIENCES[S.experience], b = S.nights; S.nights = Math.max(x.minNights, Math.min(x.maxNights, S.nights + +n.dataset.n)); if (b === S.nights) toast(`${x.short} is ${x.nightsLabel}`); save(); render(); return; }
+  const n = e.target.closest('[data-n]'); if (n) { const x = EXPERIENCES[S.experience], b = S.nights; S.nights = Math.max(x.minNights, Math.min(x.maxNights, S.nights + +n.dataset.n)); if (b === S.nights) toast(`${x.name} is ${x.nightsLabel}`); save(); render(); return; }
 });
 stage.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.name === 'experience') { S.experience = t.value; S.date = ''; month = null; save(); render(); setTimeout(() => goto(1, false), 200); }
+  if (t.name === 'experience') { S.experience = t.value; S.date = ''; month = null; save(); render(); }
+  if (t.name === 'vessel') { setGroup('vessel', t.value); save(); render(); return; }
+  if (t.name === 'occasion') { setGroup('occasion', t.value); save(); render(); return; }
+  if (t.name === 'extra') { S.addons = t.checked ? [...S.addons, t.value] : S.addons.filter((a) => a !== t.value); save(); render(); return; }
   if (t.name === 'focus') { S.focus = t.value; save(); render(); }
   if (t.name === 'cert') { D.cert = t.value; save(); }
 });
@@ -205,7 +227,7 @@ addEventListener('unhandledrejection', () => toast('Something went wrong. Please
   const p = new URLSearchParams(location.search);
   if (p.get('resume')) {
     const r = await fetch(`/api/resume/${encodeURIComponent(p.get('resume'))}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (r) { if (r.state && EXPERIENCES[r.state.experience]) Object.assign(S, r.state, { addons: [] }); Object.assign(D, { name: r.name || D.name, email: r.email || D.email, phone: r.phone || D.phone }); leadId = p.get('resume'); store.set('ch_lead', leadId); toast('Welcome back. Your plan is as you left it.'); }
+    if (r) { if (r.state && EXPERIENCES[r.state.experience]) Object.assign(S, r.state); Object.assign(D, { name: r.name || D.name, email: r.email || D.email, phone: r.phone || D.phone }); leadId = p.get('resume'); store.set('ch_lead', leadId); toast('Welcome back. Your plan is as you left it.'); }
   }
   if (p.get('promo')) await applyPromo(p.get('promo'));
   if (p.get('resume') || p.get('promo')) history.replaceState(null, '', location.pathname + location.hash);

@@ -80,7 +80,7 @@ function layout(env, title, body, cta) {
 <tr><td style="padding:32px;font:16px/1.6 -apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <h1 style="font:400 26px Georgia,serif;margin:0 0 16px">${title}</h1>${body}
 ${cta ? `<p style="margin:28px 0"><a href="${cta.url}" style="background:#c8a96a;color:#0b1d2a;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:600;display:inline-block">${cta.label}</a></p>` : ''}
-<p style="color:#6b7a86;font-size:13px;margin-top:32px">Everything about your stay can be managed from your booking page.</p><p style="font:italic 20px Georgia,serif;margin:4px 0 0;color:#0b2545">Brían</p>
+<p style="color:#6b7a86;font-size:13px;margin-top:32px">Everything about your trip can be managed from your booking page.</p><p style="font:italic 20px Georgia,serif;margin:4px 0 0;color:#0b2545">Brían</p>
 </td></tr></table></td></tr></table></body>`;
 }
 
@@ -254,7 +254,7 @@ async function bookingAction(env, req, body) {
         env.DB.prepare('DELETE FROM slots WHERE booking_id=?').bind(b.id),
       ]);
       await log(env, 'booking.cancelled', b.ref, { refund });
-      await send(env, b.email, `Cancelled: ${b.ref}`, layout(env, 'Your booking is cancelled.', `<p>${refund ? `A full refund of ${eur(refund)} is on its way to your card. It usually arrives within 5–10 working days.` : b.paid ? 'This cancellation is inside the 45-day window, so the amount paid is non-refundable. Moving your dates is free until 14 days before arrival.' : 'Nothing was charged.'}</p><p>We hope to welcome you to Malta another time.</p>`));
+      await send(env, b.email, `Cancelled: ${b.ref}`, layout(env, 'Your booking is cancelled.', `<p>${refund ? `A full refund of ${eur(refund)} is on its way to your card. It usually arrives within 5–10 working days.` : b.paid ? 'This cancellation is inside the 30-day window, so the amount paid is non-refundable. Moving your dates is free until 7 days before arrival.' : 'Nothing was charged.'}</p><p>We hope to welcome you to Malta another time.</p>`));
       await notifyOwner(env, `Cancellation ${b.ref}${refund ? `: REFUND ${eur(refund)} due` : ''}`, `<p>${esc(b.name)} cancelled. ${refund ? `Issue a refund of <b>${eur(refund)}</b> in the myPOS dashboard, then mark it as refunded in the admin.` : 'No refund due.'}</p>`);
       return json({ ok: true, refund: refund / 100 });
     }
@@ -328,7 +328,7 @@ export async function runPipeline(env) {
       const code = `COMPLETE-${rand(5)}`;
       await env.DB.prepare('UPDATE leads SET promo_code=?, promo_expires=? WHERE id=?').bind(code, t + 72 * 3600000, l.id).run();
       await send(env, l.email, 'Your dates are still open', layout(env, `Still thinking it over, ${esc((l.name || '').split(' ')[0] || 'there')}?`,
-        `<p>Summer dates go first, because we only run a few stays at a time. If you confirm in the next 72 hours, this code takes 5% off: <b>${code}</b></p>`, { url: `${resume.replace('#book', '')}&promo=${code}#book`, label: 'Return to my plan' }));
+        `<p>Summer dates go first, because I only run two trips at a time. If you confirm in the next 72 hours, this code takes 5% off: <b>${code}</b></p>`, { url: `${resume.replace('#book', '')}&promo=${code}#book`, label: 'Return to my plan' }));
       await setFlag(env, 'leads', l.id, 'a2');
     } else if (t - l.updated_at > 7 * 86400000) {
       await env.DB.prepare("UPDATE leads SET stage='lost' WHERE id=?").bind(l.id).run();
@@ -361,7 +361,7 @@ export async function runPipeline(env) {
     if (daysBetween(b.end_date || b.start_date, today) >= 1) {
       await env.DB.prepare("UPDATE bookings SET status='completed', updated_at=? WHERE id=?").bind(t, b.id).run();
       await send(env, b.email, 'Thank you', layout(env, `Grazzi, ${first}.`,
-        `<p>Thank you for coming. I hope the sea was kind to you. If you would like to come back, the same house and crew can be booked from the link below.</p>`, { url: `${base}/?promo=RETURN10#book`, label: 'Plan another stay' }));
+        `<p>Thank you for coming. I hope the sea was kind to you. If you would like to come back, the same house and crew can be booked from the link below.</p>`, { url: `${base}/?promo=RETURN10#book`, label: 'Plan another trip' }));
     }
   }
   await log(env, 'cron', null, { expired: expired.length, leads: leads.length, bookings: bookings.length });

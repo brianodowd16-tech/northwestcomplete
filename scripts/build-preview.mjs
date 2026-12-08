@@ -25,15 +25,15 @@ const css = r('public/css/site.css') + `
 .pv-mail{list-style:none;padding:0;margin:0;font-size:14px}.pv-mail li{display:grid;grid-template-columns:118px 170px minmax(0,1fr);gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.pv-mail li span{overflow-wrap:anywhere}.pv-mail li span:first-child{color:var(--mute)}
 @media(max-width:600px){.pv-mail li{grid-template-columns:minmax(0,1fr)}.pv-mail li{gap:0}}
 .pv-foot{margin-top:24px;font-size:14px}
-.pv-pill{position:fixed;left:16px;bottom:16px;z-index:45;background:var(--abyss);color:var(--chart);border:1px solid rgba(243,239,230,.25);padding:10px 14px;font:600 13.5px var(--sans);cursor:pointer}
-@media(max-width:1020px){.pv-pill{bottom:84px}}`;
+.pv-pill{position:fixed;left:16px;bottom:16px;z-index:45;background:var(--abyss);color:var(--chart);border:1px solid rgba(243,239,230,.25);padding:10px 14px;font:600 13.5px var(--sans);cursor:pointer}@media(max-width:700px){.pv-pill{display:none}}
+@media(max-width:1020px){.pv-pill{bottom:84px}@media(max-width:700px){.pv-pill{display:none}}}`;
 const logo = 'data:image/svg+xml;base64,' + Buffer.from(r('public/brand/logo.svg')).toString('base64');
 const catalog = r('public/js/catalog.js').replace(/^export /gm, '');
 const layer = r('scripts/preview-layer.js');
 const app = r('public/js/app.js').replace(/^import .*$/m, '').replace('location.href = j.payUrl;', 'PV.startPay(j);').replaceAll('<a href="/terms">', '<a href="#" data-open="terms">');
 if (!app.includes('PV.startPay(j);')) throw new Error('payment hook not found in app.js');
 html = html
-  .replace(/<title>[^<]*<\/title>/, '<title>complete. Malta stays</title>\n<meta name="claude:search" content="Interactive website preview for owner-run all-inclusive dive and fishing stays in Malta and Gozo. Visitors compare three stays and book in three steps with a live calendar, a simulated card payment, a self-service booking page for extras, date changes and cancellation, and an owner view of bookings and automated emails. Calm navy and brass styling with an illustrated dusk scene.">')
+  .replace(/<title>[^<]*<\/title>/, '<title>complete. Malta trips</title>\n<meta name="claude:search" content="Interactive website preview for owner-run private dive and fishing trips in Malta and Gozo aimed at CEOs, founders and their friends or teams. One to four nights, six-figure pricing that updates as visitors choose a trip, a boat up to a 45m superyacht, an occasion and extras, with automatic group, midweek and early-booking offers. Live calendar, simulated card payment, self-service booking page and an owner view of bookings and automated emails. Navy and brass styling with an illustrated dusk scene.">')
   .replace('<link rel="stylesheet" href="/css/site.css">', `<style>${css}</style>`)
   .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${logo}">`)
   .replaceAll('/brand/logo.svg', logo)

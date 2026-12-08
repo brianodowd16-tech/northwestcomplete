@@ -21,7 +21,7 @@ SITE_URL = "https://complete.holiday"
 EMAIL_FROM = "complete. <concierge@complete.holiday>"
 OWNER_EMAIL = "concierge@complete.holiday"
 MYPOS_URL = "https://www.mypos.com/vmp/checkout"   # sandbox: https://www.mypos.com/vmp/checkout-test
-PROMO_CODES = '{"WELCOME10":10}'
+PROMO_CODES = '{"WELCOME10":10,"RETURN10":10}'
 # Secrets (wrangler secret put …): ADMIN_TOKEN, RESEND_API_KEY,
 #   MYPOS_SID, MYPOS_WALLET, MYPOS_KEY_INDEX, MYPOS_PRIVATE_KEY (PEM), MYPOS_PUBLIC_CERT (PEM)
 # With no MYPOS_SID set, payments run in demo mode (bookings confirm instantly).
