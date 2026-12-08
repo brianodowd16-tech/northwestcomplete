@@ -99,7 +99,7 @@ async function notifyConsult(env, id, d) {
   await log(env, id, 'consultation_requested');
   await Promise.all([
     mail(env, env.OWNER_EMAIL, `☎ Private consultation requested: ${d.name || d.email} (${id})`, `<p>${esc(d.name)} · ${esc(d.email)} · ${esc(d.phone)} · ${esc(d.country)}</p><p>Dates: ${esc(d.date)} · ${esc(d.packageId)} · ${esc(d.guests)} guests · ${esc((d.addons || []).join(', '))}</p><p>${esc(d.notes)}</p><p>Call within 2 hours.</p>`),
-    mail(env, d.email, 'Your private consultation', `<p>Dear ${esc(d.name || 'guest')},</p><p>Thank you. A principal from our team will contact you personally within two hours to arrange a call at a time that suits you. Every conversation is confidential, and we are happy to sign an NDA before we discuss any details.</p>`),
+    mail(env, d.email, 'Your private consultation', `<p>Dear ${esc(d.name || 'guest')},</p><p>Thank you. Brían will call you within two hours. Everything you tell us stays confidential, and we are happy to sign an NDA first.</p>`),
   ]);
 }
 
@@ -208,12 +208,12 @@ async function mail(env, to, subject, html) {
   });
   if (!r.ok) console.error('mail failed', await r.text());
 }
-const shell = (body) => `<div style="font-family:Georgia,serif;max-width:560px;margin:auto;color:#13283a;line-height:1.6"><h2 style="font-weight:400;letter-spacing:.08em;color:#0b2233">COMPLETE WEDDINGS · MALTA</h2>${body}<p style="color:#7a8a96;font-size:13px;margin-top:32px">Complete Weddings · Malta · Reply to this email any time.</p></div>`;
+const shell = (body) => `<div style="font-family:Georgia,serif;max-width:560px;margin:auto;color:#13283a;line-height:1.6"><h2 style="font-weight:400;letter-spacing:.08em;color:#0b2233">Complete Weddings</h2>${body}<p style="color:#7a8a96;font-size:13px;margin-top:32px">Complete Weddings · Malta · Reply to this email to reach Brían.</p></div>`;
 const longDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const link = (env, b) => `${env.SITE_URL}/booking?id=${b.id}&k=${b.access_key}`;
 const btn = (href, t) => `<p><a href="${href}" style="background:#0b2233;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;display:inline-block">${t}</a></p>`;
-const emailReserved = (env, b) => `<p>Dear ${esc(b.name)},</p><p>We’re holding your three days from <b>${longDate(b.event_date)}</b> for 72 hours. Your principal planner will call you personally within two hours. To secure the dates, pay the ${fmt(b.deposit)} deposit by wire or card from your private booking page.</p>${btn(link(env, b), 'View booking & pay deposit')}<p>Total: ${fmt(b.total)} · Reference ${b.id}</p>`;
-const emailPaid = (env, b, amount) => `<p>Dear ${esc(b.name)},</p><p>We’ve received ${fmt(amount)}. ${b.stage === 'paid_in_full' ? 'You are paid in full.' : `Your date is officially yours. The remaining ${fmt(b.total - b.paid)} is due ${CONFIG.balanceDueDays} days before the wedding.`}</p><p>Your planner will be in touch within one working day to start designing your day.</p>${btn(link(env, b), 'Open your booking')}`;
+const emailReserved = (env, b) => `<p>Dear ${esc(b.name)},</p><p>We’re holding your three days from <b>${longDate(b.event_date)}</b> for 72 hours. Brían will call you within two hours. To secure the dates, pay the ${fmt(b.deposit)} deposit by wire or card from your booking page.</p>${btn(link(env, b), 'View booking & pay deposit')}<p>Total: ${fmt(b.total)} · Reference ${b.id}</p>`;
+const emailPaid = (env, b, amount) => `<p>Dear ${esc(b.name)},</p><p>We’ve received ${fmt(amount)}. ${b.stage === 'paid_in_full' ? 'You are paid in full.' : `Your date is officially yours. The remaining ${fmt(b.total - b.paid)} is due ${CONFIG.balanceDueDays} days before the wedding.`}</p><p>Brían will be in touch within a day to start planning with you.</p>${btn(link(env, b), 'Open your booking')}`;
 
 // ───── Automations (cron every 15 min) ─────
 async function automations(env) {
@@ -240,8 +240,8 @@ async function automations(env) {
     const key = age > 4 ? 'nurture2' : 'nurture1';
     if (done(b, key) || (key === 'nurture2' && !done(b, 'nurture1'))) continue;
     if (age > 30) continue;
-    await mail(env, b.email, key === 'nurture1' ? 'Your Malta wedding quote is saved' : 'Shall we hold your date?',
-      `<p>Hi ${esc(b.name || 'there')},</p><p>${key === 'nurture1' ? `Your quote${b.total ? ` of ${fmt(b.total)}` : ''} is saved. Dates for next summer are going fast — you can reserve yours free for 72 hours.` : 'Any questions about yachts, diving, spa or guest logistics? Just reply — a planner will answer personally.'}</p>${btn(`${env.SITE_URL}/#book`, 'Continue my booking')}`);
+    await mail(env, b.email, key === 'nurture1' ? 'Your Malta wedding price is saved' : 'Shall we hold your date?',
+      `<p>Hi ${esc(b.name || 'there')},</p><p>${key === 'nurture1' ? `Your quote${b.total ? ` of ${fmt(b.total)}` : ''} is saved. We only take one wedding at a time, and you can hold your dates free for 72 hours.` : 'Any questions about the yachts, flights, activities or guest travel? Reply to this email and Brían will answer.'}</p>${btn(`${env.SITE_URL}/#book`, 'Continue my booking')}`);
     await mark(b, key);
   }
   // 4. Balance reminders (14 days before due and on due date)
@@ -255,6 +255,6 @@ async function automations(env) {
   // 5. Mark completed + review/referral request 3 days after
   for (const b of await all(`SELECT * FROM bookings WHERE stage IN ('deposit_paid','paid_in_full') AND event_date<?`, new Date(t - 3 * 864e5).toISOString().slice(0, 10))) {
     await env.DB.prepare(`UPDATE bookings SET stage='completed', updated_at=? WHERE id=?`).bind(t, b.id).run();
-    await mail(env, b.email, 'Congratulations, Mr & Mrs! 💍', `<p>It was an honour to be part of your day. Would you share a few words about your experience? And if friends are planning a wedding, mention ${b.id} — they’ll receive a complimentary spa day and you a thank-you gift.</p>`);
+    await mail(env, b.email, 'Congratulations from all of us', `<p>Thank you for letting us look after your wedding. If you have a moment, we would love a few lines about how it went. And if friends are planning a wedding, ask them to mention ${b.id}.</p>`);
   }
 }
