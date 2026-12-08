@@ -11,45 +11,45 @@
   },
   "stops": [
     { "id": "s-outside", "name": "Shopfront", "floor": "ground", "at": [14.7, 20.4], "heading": 0, "captured": true, "links": ["s-clothing", { "nodeId": "s-accessories", "yaw": -70 }], "pins": [
-      { "sku": "sm-o1", "kind": "rack", "name": "Boho Maxi Skirt", "price": 22, "yaw": 95.4, "pitch": -36 },
-      { "sku": "sm-o2", "kind": "rack", "name": "Cotton Wrap Skirt", "price": 18, "yaw": -120.6, "pitch": -27 },
-      { "sku": "sm-o3", "kind": "bags", "name": "Patchwork Hemp Backpack", "price": 35, "yaw": -55.8, "pitch": -18 },
-      { "sku": "sm-o4", "kind": "bags", "name": "Leather Sandals", "price": 25, "yaw": -79.2, "pitch": -39.6 },
-      { "sku": "sm-o5", "kind": "hanging", "name": "Dreamcatcher, Large", "price": 18, "yaw": -21.6, "pitch": 9 },
-      { "sku": "sm-o6", "kind": "hanging", "name": "Chakra Wall Hanging", "price": 16, "yaw": 59.4, "pitch": -10.8 },
-      { "sku": "sm-o7", "kind": "rack", "name": "Printed Cotton Dress", "price": 28, "yaw": 23.4, "pitch": -18 }
+      { "sku": "sm-o1", "kind": "rack", "name": "Boho Maxi Skirt", "price": 22, "yaw": 95.4, "pitch": -36, "image": "products/sm-o1.jpg", "description": "Flowing, lightweight maxi skirt in bold prints. One size, elasticated waist." },
+      { "sku": "sm-o2", "kind": "rack", "name": "Cotton Wrap Skirt", "price": 18, "yaw": -120.6, "pitch": -27, "image": "products/sm-o2.jpg", "description": "Wrap-around cotton skirt in rich patterns. Adjustable tie fits most sizes." },
+      { "sku": "sm-o3", "kind": "bags", "name": "Patchwork Hemp Backpack", "price": 35, "yaw": -55.8, "pitch": -18, "image": "products/sm-o3.jpg", "description": "Hand-stitched hemp backpack with patchwork panels and adjustable straps." },
+      { "sku": "sm-o4", "kind": "bags", "name": "Leather Sandals", "price": 25, "yaw": -79.2, "pitch": -39.6, "image": "products/sm-o4.jpg", "description": "Soft leather sandals, handmade and comfortable from the first wear." },
+      { "sku": "sm-o5", "kind": "hanging", "name": "Dreamcatcher, Large", "price": 18, "yaw": -21.6, "pitch": 9, "image": "products/sm-o5.jpg", "description": "Large handmade dreamcatcher with feathers and beads. A statement piece for any room.", "photoFov": 16 },
+      { "sku": "sm-o6", "kind": "hanging", "name": "Chakra Wall Hanging", "price": 16, "yaw": 59.4, "pitch": -10.8, "image": "products/sm-o6.jpg", "description": "Printed chakra wall hanging, ready to hang. Brings colour and calm to any wall." },
+      { "sku": "sm-o7", "kind": "rack", "name": "Printed Cotton Dress", "price": 28, "yaw": 23.4, "pitch": -18, "image": "products/sm-o7.jpg", "description": "Breezy printed cotton dress, perfect for Maltese summers.", "photoYaw": 31, "photoPitch": -14, "photoFov": 24 }
     ] },
     { "id": "s-clothing", "name": "Clothing", "floor": "ground", "at": [14.8, 13], "heading": 110, "captured": true, "photo": "c00fbce084b51202696a7a7a7fe33159", "links": [{ "nodeId": "s-outside", "yaw": 68 }, { "nodeId": "s-incense", "yaw": -110 }], "pins": [
-      { "sku": "sm-c1", "kind": "rack", "name": "Cotton T-shirt", "price": 15, "yaw": -72, "pitch": -40 },
-      { "sku": "sm-c2", "kind": "rack", "name": "Patterned Harem Trousers", "price": 19, "yaw": 0, "pitch": -50 },
-      { "sku": "sm-c3", "kind": "bins", "name": "Incense Gift Box", "price": 6, "yaw": 32.4, "pitch": -21.6, "category": "Incense & gifts" },
-      { "sku": "sm-c4", "kind": "hanging", "name": "Embroidered Ceiling Parasol", "price": 45, "yaw": 45, "pitch": 58, "category": "Lamps & ceiling pieces" },
-      { "sku": "sm-c5", "kind": "hanging", "name": "Hamsa Macramé Dreamcatcher", "price": 24, "yaw": -138, "pitch": 43 },
-      { "sku": "sm-c6", "kind": "shelf", "name": "Natural Soaps & Candles", "price": 5, "yaw": 126, "pitch": -18, "category": "Incense & gifts" }
+      { "sku": "sm-c1", "kind": "rack", "name": "Cotton T-shirt", "price": 15, "yaw": -72, "pitch": -40, "image": "products/sm-c1.jpg", "description": "Soft cotton T-shirt in everyday colours. Unisex fit." },
+      { "sku": "sm-c2", "kind": "rack", "name": "Patterned Harem Trousers", "price": 19, "yaw": 0, "pitch": -50, "image": "products/sm-c2.jpg", "description": "Loose, comfortable harem trousers in vibrant patterns. One size." },
+      { "sku": "sm-c3", "kind": "bins", "name": "Incense Gift Box", "price": 6, "yaw": 32.4, "pitch": -21.6, "category": "Incense & gifts", "image": "products/sm-c3.jpg", "description": "Gift box of assorted incense sticks. Ready to give." },
+      { "sku": "sm-c4", "kind": "hanging", "name": "Embroidered Ceiling Parasol", "price": 45, "yaw": 45, "pitch": 58, "category": "Lamps & ceiling pieces", "image": "products/sm-c4.jpg", "description": "Embroidered ceiling parasol with mirror detail. Transforms a room instantly." },
+      { "sku": "sm-c5", "kind": "hanging", "name": "Hamsa Macramé Dreamcatcher", "price": 24, "yaw": -138, "pitch": 43, "image": "products/sm-c5.jpg", "description": "Hamsa macram\u00e9 dreamcatcher with white feathers, handmade.", "photoYaw": -152, "photoPitch": 33, "photoFov": 28 },
+      { "sku": "sm-c6", "kind": "shelf", "name": "Natural Soaps & Candles", "price": 5, "yaw": 126, "pitch": -18, "category": "Incense & gifts", "image": "products/sm-c6.jpg", "description": "Natural soaps and candles, beautifully scented and gently made." }
     ] },
     { "id": "s-incense", "name": "Incense", "floor": "ground", "at": [14.8, 5], "heading": 180, "captured": true, "photo": "90978b5a7b10463764f2f369db9e74ca", "links": [{ "nodeId": "s-clothing", "yaw": 0 }, { "nodeId": "s-hangables", "yaw": 149 }], "pins": [
-      { "sku": "sm-i1", "kind": "shelf", "name": "Incense Sticks", "price": 3.9, "yaw": -93.6, "pitch": -27, "category": "Incense & gifts" },
-      { "sku": "sm-i2", "kind": "hanging", "name": "Rainbow Macramé Dreamcatcher", "price": 29, "yaw": -138.4, "pitch": 39.6 },
-      { "sku": "sm-i3", "kind": "shelf", "name": "Hand-painted Elephant", "price": 14, "yaw": 57.6, "pitch": 7.2, "category": "Gifts & home" },
-      { "sku": "sm-i4", "kind": "shelf", "name": "Carved Wooden Box", "price": 12, "yaw": 54, "pitch": -21.6, "category": "Gifts & home" },
-      { "sku": "sm-i5", "kind": "hanging", "name": "Evil Eye Dreamcatcher", "price": 9, "yaw": 108, "pitch": -21.6 },
-      { "sku": "sm-i6", "kind": "bins", "name": "Keyrings & Charms", "price": 4, "yaw": -34, "pitch": -18, "category": "Scarves & accessories" }
+      { "sku": "sm-i1", "kind": "shelf", "name": "Incense Sticks", "price": 3.9, "yaw": -93.6, "pitch": -27, "category": "Incense & gifts", "image": "products/sm-i1.jpg", "description": "Hand-rolled incense sticks in dozens of scents. Mix and match." },
+      { "sku": "sm-i2", "kind": "hanging", "name": "Rainbow Macramé Dreamcatcher", "price": 29, "yaw": -138.4, "pitch": 39.6, "image": "products/sm-i2.jpg", "description": "Rainbow macram\u00e9 dreamcatcher with tassels and beads." },
+      { "sku": "sm-i3", "kind": "shelf", "name": "Hand-painted Elephant", "price": 14, "yaw": 57.6, "pitch": 7.2, "category": "Gifts & home", "image": "products/sm-i3.jpg", "description": "Hand-painted decorative elephant, a symbol of good luck." },
+      { "sku": "sm-i4", "kind": "shelf", "name": "Carved Wooden Box", "price": 12, "yaw": 54, "pitch": -21.6, "category": "Gifts & home", "image": "products/sm-i4.jpg", "description": "Carved wooden keepsake box with a printed lid." },
+      { "sku": "sm-i5", "kind": "hanging", "name": "Evil Eye Dreamcatcher", "price": 9, "yaw": 108, "pitch": -21.6, "image": "products/sm-i5.jpg", "description": "Evil eye dreamcatcher to hang by a door or window for protection." },
+      { "sku": "sm-i6", "kind": "bins", "name": "Keyrings & Charms", "price": 4, "yaw": -34, "pitch": -18, "category": "Scarves & accessories", "image": "products/sm-i6.jpg", "description": "Keyrings and lucky charms, an easy gift from Valletta." }
     ] },
     { "id": "s-hangables", "name": "Hangables", "floor": "ground", "at": [4.9, 5], "heading": 36, "captured": true, "photo": "d7dc5a3510dd5ad2cc006a404731f620", "links": [{ "nodeId": "s-incense", "yaw": -45 }, { "nodeId": "s-accessories", "yaw": 144 }], "pins": [
-      { "sku": "sm-h1", "kind": "hanging", "name": "Moroccan Pendant Lamp", "price": 65, "yaw": -82.8, "pitch": 55.8, "category": "Lamps & ceiling pieces" },
-      { "sku": "sm-h2", "kind": "shelf", "name": "Decorative Pyramid", "price": 18, "yaw": -111.6, "pitch": 28.8, "category": "Gifts & home" },
-      { "sku": "sm-h3", "kind": "hanging", "name": "Carved Ganesh Panel", "price": 85, "yaw": -14.4, "pitch": -14.4, "category": "Gifts & home" },
-      { "sku": "sm-h4", "kind": "hanging", "name": "Macramé Wall Curtain", "price": 55, "yaw": 106, "pitch": 30.6 },
-      { "sku": "sm-h5", "kind": "rack", "name": "White Cotton Blouse", "price": 24, "yaw": 41.4, "pitch": -10.8 },
-      { "sku": "sm-h6", "kind": "shelf", "name": "Perfume Oils", "price": 8, "yaw": -126, "pitch": -10.8, "category": "Incense & gifts" }
+      { "sku": "sm-h1", "kind": "hanging", "name": "Moroccan Pendant Lamp", "price": 65, "yaw": -82.8, "pitch": 55.8, "category": "Lamps & ceiling pieces", "image": "products/sm-h1.jpg", "description": "Moroccan-style pierced metal pendant lamp. Casts beautiful patterns of light." },
+      { "sku": "sm-h2", "kind": "shelf", "name": "Decorative Pyramid", "price": 18, "yaw": -111.6, "pitch": 28.8, "category": "Gifts & home", "image": "products/sm-h2.jpg", "description": "Decorative pyramid with intricate painted detail." },
+      { "sku": "sm-h3", "kind": "hanging", "name": "Carved Ganesh Panel", "price": 85, "yaw": -14.4, "pitch": -14.4, "category": "Gifts & home", "image": "products/sm-h3.jpg", "description": "Carved Ganesh wall panel, a remover of obstacles. Striking in any home." },
+      { "sku": "sm-h4", "kind": "hanging", "name": "Macramé Wall Curtain", "price": 55, "yaw": 106, "pitch": 30.6, "image": "products/sm-h4.jpg", "description": "Macram\u00e9 wall curtain with feather details, handmade." },
+      { "sku": "sm-h5", "kind": "rack", "name": "White Cotton Blouse", "price": 24, "yaw": 41.4, "pitch": -10.8, "image": "products/sm-h5.jpg", "description": "White cotton blouse with delicate lace trim." },
+      { "sku": "sm-h6", "kind": "shelf", "name": "Perfume Oils", "price": 8, "yaw": -126, "pitch": -10.8, "category": "Incense & gifts", "image": "products/sm-h6.jpg", "description": "Concentrated perfume oils in glass roll-on bottles." }
     ] },
     { "id": "s-accessories", "name": "Accessories", "floor": "ground", "at": [4.9, 13], "heading": 0, "captured": true, "photo": "bc20aa03868c132d3861f6f7a855c50d", "links": [{ "nodeId": "s-hangables", "yaw": -18 }, { "nodeId": "s-outside", "yaw": 160 }], "pins": [
-      { "sku": "sm-a1", "kind": "cabinet", "name": "Gemstone Bead Bracelet", "price": 8, "yaw": -97, "pitch": -36 },
-      { "sku": "sm-a2", "kind": "cabinet", "name": "Lucky Charm Bracelet", "price": 6, "yaw": 45, "pitch": -36 },
-      { "sku": "sm-a3", "kind": "shelf", "name": "Gemstone Tree", "price": 22, "yaw": -140, "pitch": -10.8, "category": "Jewellery & stones" },
-      { "sku": "sm-a4", "kind": "hanging", "name": "Moroccan Lantern", "price": 28, "yaw": 48.6, "pitch": 0, "category": "Lamps & ceiling pieces" },
-      { "sku": "sm-a5", "kind": "hanging", "name": "White Feather Dreamcatcher", "price": 16, "yaw": -64.8, "pitch": 36 },
-      { "sku": "sm-a6", "kind": "shelf", "name": "Polished Stones", "price": 3, "yaw": 84.6, "pitch": -18, "category": "Jewellery & stones" }
+      { "sku": "sm-a1", "kind": "cabinet", "name": "Gemstone Bead Bracelet", "price": 8, "yaw": -97, "pitch": -36, "image": "products/sm-a1.jpg", "description": "Natural gemstone bead bracelet, elasticated for a comfortable fit." },
+      { "sku": "sm-a2", "kind": "cabinet", "name": "Lucky Charm Bracelet", "price": 6, "yaw": 45, "pitch": -36, "image": "products/sm-a2.jpg", "description": "Lucky charm bracelet on a card, a thoughtful small gift." },
+      { "sku": "sm-a3", "kind": "shelf", "name": "Gemstone Tree", "price": 22, "yaw": -140, "pitch": -10.8, "category": "Jewellery & stones", "image": "products/sm-a3.jpg", "description": "Wire gemstone tree, a lasting decorative gift." },
+      { "sku": "sm-a4", "kind": "hanging", "name": "Moroccan Lantern", "price": 28, "yaw": 48.6, "pitch": 0, "category": "Lamps & ceiling pieces", "image": "products/sm-a4.jpg", "description": "Moroccan lantern with coloured glass panels." },
+      { "sku": "sm-a5", "kind": "hanging", "name": "White Feather Dreamcatcher", "price": 16, "yaw": -64.8, "pitch": 36, "image": "products/sm-a5.jpg", "description": "White feather dreamcatcher, soft and airy." },
+      { "sku": "sm-a6", "kind": "shelf", "name": "Polished Stones", "price": 3, "yaw": 84.6, "pitch": -18, "category": "Jewellery & stones", "image": "products/sm-a6.jpg", "description": "Polished natural stones, each one unique." }
     ] }
   ],
   "displays": []

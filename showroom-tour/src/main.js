@@ -8,6 +8,7 @@ import './style.css';
 
 import { createCart } from './cart.js';
 import { checkout } from './checkout.js';
+import { handleReturn, openDetails } from './pay-mypos.js';
 import { indexNodes, indexProducts, linkYaw } from './tour-model.js';
 
 const params = new URLSearchParams(location.search);
@@ -46,6 +47,7 @@ if (editMode) {
   app.nodesById = indexNodes(app.tour);
 }
 
+app.tourId = tourId;
 const money = new Intl.NumberFormat(catalog.locale ?? 'en-IE', { style: 'currency', currency: catalog.currency ?? 'EUR' });
 app.money = (n) => money.format(n);
 
@@ -106,9 +108,13 @@ app.refreshNodes = () => {
 const requested = params.get('node');
 const startNodeId = app.nodesById.has(requested) ? requested : app.tour.startNodeId;
 
+try {
 app.viewer = new Viewer({
   container: $('#viewer'),
   defaultZoomLvl: 30,
+  // A tour can choose where the first photo opens (e.g. tilted up to the shop sign).
+  defaultYaw: `${app.tour.startView?.yaw ?? 0}deg`,
+  defaultPitch: `${app.tour.startView?.pitch ?? 0}deg`,
   touchmoveTwoFingers: false,
   mousewheelCtrlKey: false,
   navbar: false,
@@ -128,6 +134,11 @@ app.viewer = new Viewer({
     ],
   ],
 });
+} catch {
+  // No WebGL (very old device or graphics disabled): say so instead of a blank screen.
+  $('#viewer').innerHTML = `<div class="no-3d"><p>This 3D tour needs a browser with graphics acceleration turned on.</p><p>Try the latest Chrome, Safari or Edge.</p></div>`;
+  throw new Error('3D viewer unavailable');
+}
 app.vt = app.viewer.getPlugin(VirtualTourPlugin);
 app.markers = app.viewer.getPlugin(MarkersPlugin);
 app.currentNode = () => app.nodesById.get(app.vt.getCurrentNode()?.id);
@@ -265,12 +276,16 @@ $('#drawerBody').addEventListener('click', (e) => {
 function openDrawer(title, html) {
   $('#drawerTitle').textContent = title;
   $('#drawerBody').innerHTML = html;
+  $('#toast').hidden = true;
   $('#drawer').hidden = false;
   $('#drawer').dataset.view = title;
+  updateCheckoutBar();
+  $('#drawerClose').focus({ preventScroll: true });
 }
 
 function closeDrawer() {
   $('#drawer').hidden = true;
+  updateCheckoutBar();
 }
 $('#drawerClose').addEventListener('click', closeDrawer);
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeDrawer());
@@ -280,23 +295,14 @@ function openProduct(sku) {
   if (!p) return;
   const out = p.inStock === false;
   openDrawer(
-    p.category ?? 'Product',
+    p.category ?? '',
     `<article class="product" data-sku="${esc(p.sku)}">
-      ${p.image ? `<img class="product-img" src="${esc(asset(p.image))}" alt="${esc(p.name)}">` : ''}
-      ${p.placeholder ? '<p class="placeholder-badge">Placeholder product</p>' : ''}
+      ${p.image ? `<img class="product-img" src="${esc(asset(p.image))}" alt="${esc(p.name)}" onerror="this.remove()">` : ''}
       <h2>${esc(p.name)}</h2>
       <p class="product-price">${p.compareAtPrice ? `<s>${esc(app.money(p.compareAtPrice))}</s> ` : ''}${esc(app.money(p.price))}</p>
-      <p class="product-desc">${esc(p.description)}</p>
-      <div class="buy-row">
-        <div class="qty" role="group" aria-label="Quantity">
-          <button type="button" data-step="-1" aria-label="Decrease quantity">−</button>
-          <input type="number" min="1" ${p.maxQty ? `max="${p.maxQty}"` : ''} value="1" inputmode="numeric" aria-label="Quantity">
-          <button type="button" data-step="1" aria-label="Increase quantity">+</button>
-        </div>
-        <button type="button" class="btn-primary" data-add ${out ? 'disabled' : ''}>${out ? 'Out of stock' : 'Add to cart'}</button>
-      </div>
-      ${p.url ? `<a class="product-link" href="${esc(p.url)}" target="_blank" rel="noopener">View full details on website ↗</a>` : ''}
-      <p class="sku">SKU ${esc(p.sku)}</p>
+      ${p.description ? `<p class="product-desc">${esc(p.description)}</p>` : ''}
+      <button type="button" class="btn-primary wide add-btn" data-add ${out ? 'disabled' : ''}>${out ? 'Out of stock' : 'Add to cart'}</button>
+      ${p.url ? `<a class="product-link" href="${esc(p.url)}" target="_blank" rel="noopener">More details ↗</a>` : ''}
     </article>`,
   );
 }
@@ -304,17 +310,12 @@ app.openProduct = openProduct;
 
 $('#drawerBody').addEventListener('click', (e) => {
   const product = e.target.closest('.product');
-  if (!product) return;
-  const input = product.querySelector('.qty input');
-  const step = e.target.closest('[data-step]');
-  const max = Number(input.max) || Infinity;
-  if (step) input.value = Math.min(max, Math.max(1, (parseInt(input.value, 10) || 1) + Number(step.dataset.step)));
-  if (e.target.closest('[data-add]')) {
-    const p = app.products.get(product.dataset.sku);
-    const added = app.cart.add(p.sku, Math.max(1, parseInt(input.value, 10) || 1));
-    if (added) toast(`Added ${added} × ${p.name}`, { action: 'View cart', onAction: openCart });
-    else toast(`Only ${p.maxQty} available, and it's already in your cart`, { action: 'View cart', onAction: openCart });
-  }
+  if (!product || !e.target.closest('[data-add]')) return;
+  const p = app.products.get(product.dataset.sku);
+  const added = app.cart.add(p.sku, 1);
+  closeDrawer();
+  if (added) toast(`${p.name} added`, { action: 'Checkout', onAction: openCart });
+  else toast(`Only ${p.maxQty} available, and it's already in your cart`, { action: 'View cart', onAction: openCart });
 });
 
 function openCart() {
@@ -332,9 +333,8 @@ function openCart() {
           )
           .join('')}</ul>
         <div class="cart-total"><span>Total</span><strong>${esc(app.money(app.cart.total()))}</strong></div>
-        <button type="button" class="btn-primary wide" data-checkout>${['shopify', 'woocommerce'].includes(app.catalog.checkout?.mode) ? 'Continue to cart' : 'Checkout'}</button>
-        <button type="button" class="btn-link" data-continue>Keep browsing</button>`
-      : '<p class="empty">Your cart is empty. Tap a price tag in the showroom to add products.</p>',
+        <button type="button" class="btn-primary wide" data-checkout>${['shopify', 'woocommerce'].includes(app.catalog.checkout?.mode) ? 'Continue to cart' : 'Checkout'}</button>`
+      : '<p class="empty">Your cart is empty. Tap any price in the shop to add it.</p>',
   );
 }
 
@@ -346,7 +346,10 @@ $('#drawerBody').addEventListener('click', (e) => {
     app.cart.setQty(sku, (line?.qty ?? 0) + Number(step.dataset.cartStep));
     openCart();
   }
-  if (e.target.closest('[data-checkout]')) checkout(app.cart, app.catalog, { showMessage: (m) => toast(m) });
+  if (e.target.closest('[data-checkout]')) {
+    if (app.catalog.checkout?.mode === 'mypos') openDetails(app, ui);
+    else checkout(app.cart, app.catalog, { showMessage: (m) => toast(m) });
+  }
   if (e.target.closest('[data-continue]')) closeDrawer();
 });
 
@@ -389,16 +392,60 @@ if (app.tour.theme?.accent) document.documentElement.style.setProperty('--accent
 document.title = app.tour.name;
 
 app.cart = createCart(tourId, app.products);
+const ui = { openDrawer, closeDrawer, toast, openCart };
+
+// A persistent checkout bar once something is in the cart.
+function updateCheckoutBar() {
+  const n = app.cart?.count() ?? 0;
+  const bar = $('#checkoutBar');
+  bar.hidden = !n || !$('#drawer').hidden;
+  if (n) $('#checkoutBarLabel').textContent = `Checkout · ${app.money(app.cart.total())}`;
+  $('#checkoutBarCount').textContent = n;
+}
+$('#checkoutBar').addEventListener('click', openCart);
+
 const updateCount = () => {
   $('#cartCount').textContent = app.cart.count();
+  $('#cartCount').hidden = !app.cart.count();
   $('#cartBtn').setAttribute('aria-label', `Cart, ${app.cart.count()} items`);
+  updateCheckoutBar();
 };
 app.cart.subscribe(updateCount);
 updateCount();
 
+// One quiet hint for first-time visitors; gone at the first touch.
+const hint = $('#hint');
+let hinted = false;
+try {
+  hinted = localStorage.getItem('showroom-hint') === '1';
+} catch {
+  // show it
+}
+if (!hinted) {
+  hint.hidden = false;
+  const dismiss = () => {
+    hint.classList.add('is-gone');
+    setTimeout(() => (hint.hidden = true), 400);
+    try {
+      localStorage.setItem('showroom-hint', '1');
+    } catch {
+      // fine
+    }
+  };
+  setTimeout(dismiss, 6000);
+  $('#viewer').addEventListener('pointerdown', dismiss, { once: true });
+}
+
+// The floor plan starts folded into a small map button.
+if (!editMode) {
+  $('#plan').classList.add('is-collapsed');
+  $('#planToggle').setAttribute('aria-expanded', 'false');
+}
+
 renderPlan();
 renderRoomBar();
 if (app.products.has(params.get('sku'))) openProduct(params.get('sku'));
+handleReturn(app, ui);
 
 if (editMode) {
   const { initEditor } = await import('./editor.js');

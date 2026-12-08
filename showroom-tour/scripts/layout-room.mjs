@@ -31,9 +31,9 @@ const placeholders = [...layout.displays, ...layout.stops.flatMap((s) => s.pins 
     name: d.name,
     category: d.category ?? KINDS[d.kind].category,
     price: d.price,
-    image: KINDS[d.kind].image,
+    image: d.image ?? KINDS[d.kind].image,
     url: '',
-    description: 'Placeholder product, standing in for a real display in this spot. Pin a real product here in the editor (?edit) once the showroom is photographed.',
+    description: d.description ?? 'Placeholder product, standing in for a real display in this spot. Pin a real product here in the editor (?edit) once the showroom is photographed.',
     placeholder: true,
   }));
 const missing = layout.displays.filter((d) => !d.name && !realSkus.has(d.sku)).map((d) => d.sku);

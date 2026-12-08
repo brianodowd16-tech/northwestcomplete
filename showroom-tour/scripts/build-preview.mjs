@@ -56,10 +56,17 @@ if (tour.branding?.logo) tour.branding.logo = await localAsset(tour.branding.log
 if (tour.branding?.credit?.logo) tour.branding.credit.logo = await localAsset(tour.branding.credit.logo);
 for (const p of catalog.products) {
   if (!p.image) continue;
-  p.image = /^https?:/.test(p.image) ? await remoteImage(p.image) : await localAsset(p.image);
+  p.image = /^https?:/.test(p.image)
+    ? await remoteImage(p.image)
+    : /\.jpe?g$/i.test(p.image)
+      ? dataUri(await sharp(path.join(root, p.image)).resize({ width: 480, withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer(), 'image/jpeg')
+      : await localAsset(p.image);
 }
 const shopName = catalog.checkout?.storeUrl ? new URL(catalog.checkout.storeUrl).host : 'the shop';
-catalog.checkout = { ...catalog.checkout, mode: 'demo', message: `Preview only. On the live tour this button opens your cart on ${shopName} with these items in it.` };
+catalog.checkout =
+  catalog.checkout?.mode === 'mypos'
+    ? { ...catalog.checkout, previewOnly: true } // full checkout flow, ending on a labelled demo confirmation
+    : { ...catalog.checkout, mode: 'demo', message: `Preview only. On the live tour this button opens your cart on ${shopName} with these items in it.` };
 
 // One JS chunk, so it can sit inside a <script> tag.
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'tour-preview-'));

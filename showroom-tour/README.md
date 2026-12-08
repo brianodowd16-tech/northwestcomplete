@@ -202,3 +202,42 @@ and optionally `compareAtPrice`, `inStock`, `shopifyVariantId`, `wooProductId`.
 - `scripts/`: `ingest`, `sync-catalog`, `validate-tour`, `make-placeholders`, `layout-room` (+ `room-geometry`, `room-render`), `build-preview`
 - `layouts/odowds.json`: placeholder room layout in feet
 - `wordpress/showroom-tour-cart.php`: WordPress plugin that takes the whole tour cart into WooCommerce
+
+## Payments with myPOS (Stone Market)
+
+Stone Market's checkout (`checkout.mode: "mypos"` in `public/tours/stonemarket/products.json`) is a short details step
+in the tour (collect in store or delivery in Malta, name, email). The shopper then pays by card on myPOS's own secure
+page; card details never touch this site. `server/app.mjs` prices the cart from `products.json` (prices sent by the
+browser are ignored), signs the myPOS request, and records the order. It only marks the order paid when myPOS's signed
+server-to-server notification arrives and the amount matches.
+
+Going live:
+
+1. In the myPOS account, create an online store and download its **configuration pack**: Store ID (SID), client
+   number, key index, the store's private key, and myPOS's public certificate.
+2. Host the built site with the server on any Node 20+ host with HTTPS (myPOS needs an https notification address
+   with no port):
+   ```bash
+   npm ci && npm run build
+   PUBLIC_URL=https://tour.stonemarket.mt MYPOS_SID=… MYPOS_WALLET=… MYPOS_KEY_INDEX=… \
+   MYPOS_PRIVATE_KEY_FILE=/secrets/store.pem MYPOS_PUBLIC_CERT_FILE=/secrets/mypos.crt npm start
+   ```
+   Add `MYPOS_TEST=1` to use myPOS's test checkout first. Set `ORDER_WEBHOOK_URL` to get each paid order as JSON
+   (e.g. into email or Slack via Zapier/Make). Orders are also saved in `data/orders/`.
+3. Replace the placeholder names and prices in `layouts/stonemarket.json` (pins), run `npm run layout-room -- --tour
+   stonemarket`, and remove `"placeholder"` products before going live. Placeholders are refused at checkout unless
+   `ALLOW_PLACEHOLDERS=1`.
+
+`npm test` runs the whole payment flow with throwaway keys.
+
+## Photo pipeline
+
+```bash
+python scripts/blur_faces.py detect captures/<tour>/<stop>.jpg --model yunet.onnx --out faces/<tour>/<stop>.json --sheet sheet.jpg
+#   review the sheet, set "keep": true for staff / not-a-face, add missed faces by hand
+python scripts/blur_faces.py blur captures/<tour>/<stop>.jpg faces/<tour>/<stop>.json --out public/tours/<tour>/panos/<stop>.jpg
+python scripts/product_photos.py --tour <tour>      # a product photo for every pin, cut from the (blurred) 360 photo
+npm run layout-room -- --tour <tour> && npm run validate -- --tour <tour> && npm run preview-file -- --tour <tour>
+```
+Unblurred originals go in the git-ignored `captures/` folder and are never published. The face model is
+`face_detection_yunet_2023mar.onnx` from OpenCV (https://huggingface.co/opencv/face_detection_yunet).
