@@ -46,9 +46,6 @@ export default async function CategoryPage({ params }: Props) {
               <Image src={g.logo} alt="" fill sizes="260px" />
             </div>
           )}
-          {g.text.slice(0, 3).map((t, i) => (
-            <p key={i} className="muted" style={{ maxWidth: "75ch" }}>{t}</p>
-          ))}
           {g.items.length > 0 && (
             <div className="grid" style={{ marginTop: 16 }}>
               {g.items.map((item, i) => (

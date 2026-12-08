@@ -45,7 +45,6 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   const description = sanitizeHtml(product.description || product.shortDescription, SAFE_HTML);
-  const summary = sanitizeHtml(product.shortDescription, SAFE_HTML);
   const low = product.inStock && product.lowStock !== null && product.lowStock <= 3;
 
   return (
@@ -87,19 +86,14 @@ export default async function ProductPage({ params }: Props) {
               <span className="stock stock--in">In stock at our showroom</span>
             )}
           </p>
-          {summary && <div className="prose" dangerouslySetInnerHTML={{ __html: summary }} />}
-          <AddToCart
+                    <AddToCart
             disabled={!product.inStock || !product.purchasable}
             line={{ id: product.id, slug: product.slug, name: product.name, image: product.images[0]?.src ?? null, priceCents: product.priceCents, maxQty: product.maxQty }}
           />
-          <div className="assure">
-            <div><Icon name="lock" /><span>Secure card payment by myPOS. Visa &amp; Mastercard accepted.</span></div>
-            <div><Icon name="store" /><span>Free Click &amp; Collect from our Carrick-on-Shannon showroom. We&apos;ll email when it&apos;s ready.</span></div>
-            <div><Icon name="chat" /><span>Need advice on fitting, flues or hearths? <Link className="link" href="/#consultation">Start a consultation</Link>.</span></div>
-          </div>
-          {description && description !== summary && (
+          <p className="secure" style={{ justifyContent: "flex-start" }}><Icon name="lock" size={14} /> Secure card payment · Free Click &amp; Collect, Carrick-on-Shannon</p>
+          {description && (
             <section style={{ marginTop: 32 }}>
-              <h2>Details</h2>
+              <h2 className="details-h">Details</h2>
               <div className="prose" dangerouslySetInnerHTML={{ __html: description }} />
             </section>
           )}

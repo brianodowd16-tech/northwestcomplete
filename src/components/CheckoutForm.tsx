@@ -60,7 +60,6 @@ export function CheckoutForm({ sandbox }: { sandbox: boolean }) {
           items: lines.map((l) => ({ id: l.id, qty: l.qty })),
           customer: { name: v("name"), email: v("email"), phone: v("phone") },
           fulfilment: "collect",
-          notes: v("notes"),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -77,56 +76,29 @@ export function CheckoutForm({ sandbox }: { sandbox: boolean }) {
   }
 
   return (
-    <form className="layout-2" onSubmit={onSubmit} noValidate={false}>
-      <div>
-        {error && <p className="alert alert--error" role="alert">{error}</p>}
-        <fieldset className="panel" style={{ margin: 0 }}>
-          <legend className="sr-only">Your details</legend>
-          <h2>1. Your details</h2>
-          <div className="field"><label htmlFor="name">Full name</label><input id="name" name="name" autoComplete="name" required minLength={2} maxLength={120} defaultValue={saved.name} key={`n${saved.name}`} /></div>
-          <div className="row-2">
-            <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="email" required maxLength={120} defaultValue={saved.email} key={`e${saved.email}`} /></div>
-            <div className="field"><label htmlFor="phone">Mobile <span className="muted">(optional)</span></label><input id="phone" name="phone" type="tel" autoComplete="tel" maxLength={30} defaultValue={saved.phone} key={`p${saved.phone}`} /></div>
-          </div>
-          <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>That&apos;s all we need. Your card details go straight to myPOS on the next screen.</p>
-        </fieldset>
-
-        <section className="panel" aria-labelledby="collect-h">
-          <h2 id="collect-h">2. Collection</h2>
-          <div className="collect-card">
-            <Icon name="store" size={22} />
-            <div>
-              <strong>Click &amp; Collect, free</strong>
-              <small>Station Road, Carrick-on-Shannon, Co. Roscommon N41 DW99. We&apos;ll email you as soon as your order is ready to collect.</small>
-            </div>
-          </div>
-          <div className="field" style={{ marginTop: 20, marginBottom: 0 }}><label htmlFor="notes">Order notes (optional)</label><textarea id="notes" name="notes" rows={3} maxLength={500} placeholder="Anything we should know before you collect" /></div>
-        </section>
-      </div>
-
-      <aside className="panel summary" aria-label="Order summary">
-        <h2>3. Pay securely</h2>
-        {lines.map((l) => (
-          <div key={l.id} className="totals" style={{ margin: "0 0 8px" }}>
-            <div><span>{l.qty} × {l.name}</span><span>{formatPrice(l.priceCents * l.qty)}</span></div>
-          </div>
-        ))}
-        <div className="totals">
-          <div><span>Click &amp; Collect</span><span>Free</span></div>
+    <form className="checkout" onSubmit={onSubmit}>
+      <div className="panel">
+        <div className="totals" style={{ marginTop: 0 }}>
+          {lines.map((l) => (
+            <div key={l.id}><span>{l.qty > 1 ? `${l.qty} × ` : ""}{l.name}</span><span>{formatPrice(l.priceCents * l.qty)}</span></div>
+          ))}
+          <div className="muted"><span>Click &amp; Collect, Carrick-on-Shannon</span><span>Free</span></div>
           <div className="grand"><span>Total</span><span>{formatPrice(subtotalCents)}</span></div>
         </div>
+        {error && <p className="alert alert--error" role="alert">{error}</p>}
+        <div className="field"><label htmlFor="name">Full name</label><input id="name" name="name" autoComplete="name" required minLength={2} maxLength={120} defaultValue={saved.name} key={`n${saved.name}`} /></div>
+        <div className="row-2">
+          <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="email" required maxLength={120} defaultValue={saved.email} key={`e${saved.email}`} /></div>
+          <div className="field"><label htmlFor="phone">Mobile <span className="muted">(optional)</span></label><input id="phone" name="phone" type="tel" autoComplete="tel" maxLength={30} defaultValue={saved.phone} key={`p${saved.phone}`} /></div>
+        </div>
         <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
-          {busy ? "Taking you to secure payment…" : `Pay ${formatPrice(subtotalCents)} by card`}
+          {busy ? "Taking you to secure payment…" : `Pay ${formatPrice(subtotalCents)} securely`}
         </button>
         <p className="secure">
-          <Icon name="lock" size={14} />
-          You'll pay on myPOS's secure payment page. We never see your card details.
+          <Icon name="lock" size={14} /> Card payment by myPOS · <Link href="/terms" className="link">Terms &amp; returns</Link>
         </p>
-        <p className="muted" style={{ fontSize: ".82rem", textAlign: "center" }}>
-          By paying you agree to our <Link href="/terms" className="link">terms &amp; returns</Link>.
-        </p>
-        {sandbox && <p className="sandbox-note">Test mode: payments go to the myPOS sandbox. Use test card 4006 0900 0000 0007, expiry 12/30, any CVC. No money is taken.</p>}
-      </aside>
+        {sandbox && <p className="sandbox-note">Test mode: use card 4006 0900 0000 0007, expiry 12/30, any CVC. No money is taken.</p>}
+      </div>
     </form>
   );
 }

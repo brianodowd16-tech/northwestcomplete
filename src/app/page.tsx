@@ -22,7 +22,6 @@ export default async function Home() {
     .slice(0, MERCH.featuredCount);
   const a = STORE.address;
   const covered = RANGE_CATEGORIES.filter((c) => FEATURED_RANGES.includes(c.slug));
-  const others = RANGE_CATEGORIES.filter((c) => !FEATURED_RANGES.includes(c.slug));
 
   return (
     <>
@@ -41,170 +40,85 @@ export default async function Home() {
         }}
       />
 
-      {/* Hero */}
+      {/* Hero: one promise, one action */}
       <section className="hero">
         <div className="hero__grid">
           <div className="hero__copy">
-              <p className="eyebrow">Fireplaces · Stoves · Gas &amp; Electric Fires</p>
-              <h1>
-                The fire at the heart of <span className="accent">your home.</span>
-              </h1>
-              <p className="lead">
-                For over half a century, families across the region have trusted O&apos;Dowd&apos;s to choose, specify and care for their fires. Explore more than 80 live displays in Carrick-on-Shannon, or start your consultation online.
-              </p>
-              <div className="hero__actions">
-                <Link href="/book" className="btn btn--primary">Book a showroom visit <Icon name="arrow" size={16} /></Link>
-                <Link href="#consultation" className="btn btn--outline-light">Get advice first</Link>
-              </div>
+            <h1>
+              Fireplaces &amp; stoves, <span className="accent">chosen with care.</span>
+            </h1>
+            <p className="lead">Over 80 fires burning in our Carrick-on-Shannon showroom. Book a free visit and leave with the right fire for your home.</p>
+            <div className="hero__actions">
+              <Link href="/book" className="btn btn--primary">Book a free visit <Icon name="arrow" size={16} /></Link>
+              <Link href="/shop" className="btn btn--outline-light">Shop offers</Link>
+            </div>
+            <p className="hero__proof"><span aria-hidden="true">★★★★★</span> Rated Excellent on Google · Family-run since {STORE.since}</p>
           </div>
           <div className="hero__media">
             <Image src={STORE.heroImage} alt="Gazco Studio gas fire set into a limestone chimney breast" fill priority sizes="(max-width: 900px) 100vw, 55vw" />
-            <p className="hero__caption"><strong>Gazco Studio 1</strong> · gas fire</p>
           </div>
         </div>
       </section>
 
-      {/* Credentials */}
-      <section className="creds" aria-label="Why O'Dowd's">
-        <div><strong className="num">{STORE.since}</strong><span>Family-run in Carrick-on-Shannon</span></div>
-        <div><strong className="num">80+</strong><span>Live displays in our award-winning showroom</span></div>
-        <div><strong>Excellent</strong><span>Rated across 58 Google reviews</span></div>
-        <div><strong>Workshop</strong><span>Servicing, parts and repairs for most makes</span></div>
-      </section>
-
-      {/* Range */}
-      <section className="section">
-        <div className="wrap">
-          <div className="head">
-            <div>
-              <p className="eyebrow">The range</p>
-              <h2>Chosen from Europe&apos;s finest makers</h2>
-              <p className="lead">From cast-iron multi-fuel stoves to frameless gas fires and limestone surrounds, every piece in the showroom is selected for craftsmanship, efficiency and lasting value.</p>
-            </div>
-            <Link href="/range" className="arrow-link">View the full range <Icon name="arrow" size={16} /></Link>
-          </div>
-          <div className="range-grid">
-            {covered.map((c, i) => (
-              <Link key={c.slug} href={`/range/${c.slug}`} className="range-tile">
-                <Image src={RANGE_COVERS[c.slug]} alt="" fill sizes="(max-width: 560px) 100vw, (max-width: 1020px) 50vw, 25vw" priority={i < 2} />
-                <span className="range-tile__label">
-                  <strong>{c.name}</strong>
-                  <span>{c.blurb}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-          <div className="tiles" style={{ marginTop: 20 }}>
-            {others.map((c) => (
-              <Link key={c.slug} href={`/range/${c.slug}`} className="tile" style={{ minHeight: 0 }}>
-                <div>
-                  <h4 style={{ margin: "0 0 4px" }}>{c.name}</h4>
-                  <p>{c.blurb}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Consultation */}
-      <section className="section section--night" id="consultation">
-        <div className="wrap consult">
-          <div className="consult__intro">
-            <p className="eyebrow">Speak with our team</p>
-            <h2>Start your consultation <span className="accent" style={{ color: "var(--ember)" }}>online</span></h2>
-            <p className="lead">Answer five quick questions about your home. You&apos;ll get tailored guidance on fuel, heat output and flue options, then book a showroom visit, home survey or video call in the same window.</p>
-            <ul>
-              <li><Icon name="check" /> Guidance based on Irish Building Regulations and current fuel rules</li>
-              <li><Icon name="check" /> Sizing advice for your room, chimney and the age of your home</li>
-              <li><Icon name="check" /> A follow-up from a specialist who has seen it all since 1967</li>
-            </ul>
-          </div>
-          <Consultation aiEnabled={assistantEnabled()} email={STORE.email} bookingEnabled={dbConfigured()} />
-        </div>
-      </section>
-
-      {/* Featured offers */}
+      {/* Offers */}
       {featured.length > 0 && (
         <section className="section section--paper">
           <div className="wrap">
             <div className="head">
-              <div>
-                <p className="eyebrow">Showroom offers</p>
-                <h2>Exceptional pieces, exceptional value</h2>
-              </div>
-              <Link href="/shop" className="arrow-link">All special offers <Icon name="arrow" size={16} /></Link>
+              <h2>Showroom offers</h2>
+              <Link href="/shop" className="arrow-link">See all <Icon name="arrow" size={16} /></Link>
             </div>
             <div className="grid grid--4">
-              {featured.map((p) => <ProductCard key={p.id} product={p} />)}
+              {featured.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />)}
             </div>
           </div>
         </section>
       )}
 
-      {/* Process */}
+      {/* Categories */}
       <section className="section">
         <div className="wrap">
           <div className="head">
-            <div>
-              <p className="eyebrow">How we work</p>
-              <h2>From first idea to the first fire</h2>
-            </div>
+            <h2>Shop by category</h2>
+            <Link href="/range" className="arrow-link">All categories <Icon name="arrow" size={16} /></Link>
           </div>
-          <ol className="steps">
-            <li><h3>Consultation</h3><p>Tell us about the room, the house and how you want to use it, online or in person.</p></li>
-            <li><h3>Showroom visit</h3><p>See over 80 fires burning side by side and compare finishes, fuels and controls.</p></li>
-            <li><h3>Specification</h3><p>We confirm the appliance, heat output, flue or liner and hearth requirements for your home.</p></li>
-            <li><h3>Aftercare</h3><p>Our workshop keeps it running: seals, glass, grates, parts and annual servicing advice.</p></li>
-          </ol>
+          <div className="range-grid">
+            {covered.map((c) => (
+              <Link key={c.slug} href={`/range/${c.slug}`} className="range-tile">
+                <Image src={RANGE_COVERS[c.slug]} alt="" fill sizes="(max-width: 560px) 100vw, (max-width: 1020px) 50vw, 25vw" />
+                <span className="range-tile__label"><strong>{c.name}</strong></span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Brands */}
-      <section className="section section--paper" style={{ paddingBlock: "clamp(48px, 6vw, 80px)" }}>
-        <div className="wrap">
-          <p className="eyebrow" style={{ display: "flex", justifyContent: "center" }}>Brands in the showroom</p>
-          <ul className="brands">
-            {BRANDS.map((b) => <li key={b}>{b}</li>)}
-          </ul>
+      {/* Guided advice for the undecided */}
+      <section className="section section--night" id="consultation">
+        <div className="wrap consult">
+          <div className="consult__intro">
+            <h2>Not sure what you need?</h2>
+            <p className="lead">Answer five quick questions. We&apos;ll recommend the right fuel, size and flue, then book you in.</p>
+          </div>
+          <Consultation aiEnabled={assistantEnabled()} email={STORE.email} bookingEnabled={dbConfigured()} />
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* Close */}
       <section className="section">
-        <div className="wrap">
-          <div className="quotes">
-            <blockquote className="quote">
-              <div className="stars" aria-label="5 out of 5">★★★★★</div>
-              <p>“Great selection and lovely displays. Ian was so helpful, friendly and an absolute pleasure to deal with. He really knows the details and gives good suggestions.”</p>
-              <footer><strong>Nicola</strong> · Google review</footer>
-            </blockquote>
-            <blockquote className="quote">
-              <div className="stars" aria-label="5 out of 5">★★★★★</div>
-              <p>“I come here at least once a year to get my stove glass replaced or tightened. Great range of stoves and fuels, and the staff are excellent.”</p>
-              <footer><strong>Fergal Jennings</strong> · Google review</footer>
-            </blockquote>
-          </div>
-        </div>
-      </section>
-
-      {/* Showroom */}
-      <section className="section section--stone2">
         <div className="wrap split">
           <div className="split__media">
             <Image src={STORE.showroomImage} alt="The O'Dowd's showroom on Station Road, Carrick-on-Shannon" fill sizes="(max-width: 900px) 100vw, 50vw" />
           </div>
           <div>
-            <p className="eyebrow">Visit the showroom</p>
-            <h2>See every fire <span className="accent">burning</span> before you choose</h2>
-            <p className="lead">Our showroom on Station Road brings together more than 80 working displays, from traditional cast iron to contemporary frameless designs.</p>
-            <dl className="dl" style={{ margin: "28px 0" }}>
-              <div><dt>Address</dt><dd>{a.street}, {a.town}, {a.county} {a.eircode}</dd></div>
-              <div><dt>Email</dt><dd><a className="link" href={`mailto:${STORE.email}`}>{STORE.email}</a></dd></div>
-            </dl>
+            <blockquote className="quote">
+              <p>“Great selection and lovely displays. Ian was so helpful and really knows the details.”</p>
+              <footer><strong>Nicola</strong> · Google review</footer>
+            </blockquote>
+            <p className="muted" style={{ margin: "28px 0" }}>{a.street}, {a.town}, {a.county} {a.eircode}</p>
             <div className="hero__actions">
-              <a href={STORE.mapUrl} className="btn btn--dark" target="_blank" rel="noopener">Get directions <Icon name="arrow" size={16} /></a>
-              <Link href="/book" className="btn btn--outline">Book a visit</Link>
+              <Link href="/book" className="btn btn--dark">Book a free visit <Icon name="arrow" size={16} /></Link>
+              <a href={STORE.mapUrl} className="btn btn--outline" target="_blank" rel="noopener">Directions</a>
             </div>
           </div>
         </div>

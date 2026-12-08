@@ -12,7 +12,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
   try { sandbox = myposConfig().mode === "sandbox"; } catch {}
   return (
     <div className="wrap">
-      <h1 style={{ paddingTop: 40 }}>Checkout</h1>
+      <h1 style={{ paddingTop: 40, textAlign: "center", fontSize: "var(--step-3)" }}>Checkout</h1>
       {payment === "cancelled" && (
         <p className="alert alert--info">Payment was cancelled and you haven't been charged. Your basket is still here when you're ready.</p>
       )}

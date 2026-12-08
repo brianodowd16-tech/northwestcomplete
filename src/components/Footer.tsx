@@ -11,7 +11,6 @@ export function Footer() {
           <div className="footer__brand">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="logo-mark" src={STORE.logo} alt={STORE.name} width={150} height={77} loading="lazy" />
-            <p>Fireplaces, stoves, gas and electric fires from Europe's leading makers, chosen with care in our Carrick-on-Shannon showroom since {STORE.since}.</p>
             <p>
               {a.street}, {a.town}, {a.county} {a.eircode}
               <br />

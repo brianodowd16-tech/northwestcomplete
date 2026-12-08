@@ -10,10 +10,8 @@ import { Icon } from "./Icon";
 type Category = { slug: string; name: string; blurb: string };
 
 const NAV = [
-  { href: "/shop", label: "Special Offers" },
+  { href: "/shop", label: "Offers" },
   { href: "/servicing", label: "Servicing" },
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Visit Us" },
 ];
 
 export function Header({ logo, categories }: { logo: string; categories: Category[] }) {
@@ -29,12 +27,6 @@ export function Header({ logo, categories }: { logo: string; categories: Categor
 
   return (
     <>
-      <div className="utility">
-        <div className="wrap">
-          <span>Family-run since 1967 <span className="hide-md">· Showroom on Station Road, Carrick-on-Shannon</span></span>
-          <span className="hide-md"><strong>Secure checkout</strong> · Click &amp; Collect</span>
-        </div>
-      </div>
       <header className="header">
         <div className="wrap">
           <Link href="/" className="logo" aria-label="O'Dowd's Fireplaces & Stoves, home">
@@ -49,7 +41,7 @@ export function Header({ logo, categories }: { logo: string; categories: Categor
                 aria-controls="range-menu"
                 onClick={() => setRangeOpen((o) => !o)}
               >
-                The Range <Icon name="chevron" size={14} />
+                Shop <Icon name="chevron" size={14} />
               </button>
               <div id="range-menu" className="mega" data-open={rangeOpen}>
                 {categories.map((c) => (
