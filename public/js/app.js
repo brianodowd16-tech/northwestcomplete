@@ -1,0 +1,233 @@
+import { CONFIG, EXPERIENCES, FOCUS, ADDONS, quote, seasonFactor, addDays, todayISO, daysBetween, fmtEUR, occupiedSlots } from './catalog.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); };
+const short = (n) => n >= 1000 ? `€${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.0', '')}k` : `€${n}`;
+
+let S = Object.assign({ experience: 'full', focus: '', date: '', slot: 'am', nights: 4, guests: 2, addons: [] }, store.get('ch_state', {}));
+let D = Object.assign({ name: '', email: '', phone: '', cert: '', notes: '' }, store.get('ch_details', {}));
+let step = 0, promo = { code: '', pct: 0 }, leadId = store.get('ch_lead', null), avail = {}, month = null, busy = false;
+const save = () => { store.set('ch_state', S); store.set('ch_details', D); };
+
+// ---------- static content ----------
+const wa = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Hi complete., I’d like to plan a charter in Malta.')}`;
+['#waLink', '#waFloat', '#waFoot'].forEach((s) => ($(s).href = wa));
+$('#mailLink').href = `mailto:${CONFIG.email}`; $('#mailLink').textContent = CONFIG.email; $('#yr').textContent = new Date().getFullYear();
+
+const wave = '<svg viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 60 Q50 40 100 60 T200 60 T300 60 T400 60 V120 H0Z" fill="rgba(255,255,255,.12)"/><path d="M0 80 Q60 62 120 80 T240 80 T360 80 T400 78 V120 H0Z" fill="rgba(11,29,42,.35)"/></svg>';
+$('#xcards').innerHTML = Object.values(EXPERIENCES).map((x) => `
+  <article class="card reveal"><div class="art art-${x.id}">${wave}</div><div class="body">
+    <span class="eyebrow">${x.kind === 'stay' ? `${x.minNights}–${x.maxNights} nights` : `${x.hours} hours · up to ${x.maxGuests} guests`}</span>
+    <h3>${x.name}</h3><p style="color:var(--mute);margin:0 0 14px">${x.blurb}</p>
+    <div class="from">from <b>${fmtEUR(Math.round((x.base || x.perPersonNight) * 0.85))}</b> ${x.kind === 'stay' ? 'per person / night' : `per boat (${x.includedGuests} guests)`}</div>
+    <ul class="ticks">${x.includes.map((i) => `<li>${i}</li>`).join('')}</ul>
+    <a class="btn ${x.id === 'full' ? 'btn-gold' : 'btn-line'}" href="#book" data-pick="${x.id}">Check dates →</a></div></article>`).join('');
+const icons = { spear: '🔱', scuba: '⚓', biggame: '🎣', mixed: '🌊' };
+$('#pcards').innerHTML = Object.values(FOCUS).map((f) => `<div class="pursuit reveal"><span class="ic">${icons[f.id]}</span><h3>${f.name}</h3><p>${f.note}</p></div>`).join('');
+const seasonNotes = ['Dentex, grouper', 'Clear & calm', 'Wrecks at 40 m vis', 'Amberjack run', 'Bluefin arrive', 'Bluefin season', 'Warmest water', 'Lampuki begin', 'Lampuki & dorado', 'Lampuki peak', 'Amberjack, tuna', 'Quiet reefs'];
+$('#season').innerHTML = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, i) => {
+  const f = seasonFactor(`2026-${String(i + 1).padStart(2, '0')}-01`).factor;
+  return `<div class="${f > 1 ? 'peak' : f < 1 ? 'win' : ''}"><b>${m}</b>${f > 1 ? 'Peak' : f < 1 ? '−15%' : 'Shoulder'}<i>${seasonNotes[i]}</i></div>`;
+}).join('');
+$('.bubbles').innerHTML = Array.from({ length: 18 }, () => `<span style="left:${Math.random() * 100}%;animation-duration:${8 + Math.random() * 14}s;animation-delay:${-Math.random() * 20}s;transform:scale(${0.4 + Math.random()})"></span>`).join('');
+
+// nav + reveal + mobile bar
+const nav = $('#nav'), mbar = $('#mbar');
+addEventListener('scroll', () => { nav.classList.toggle('solid', scrollY > 40); const b = $('#book').getBoundingClientRect(); mbar.classList.toggle('show', scrollY > innerHeight * 0.8 && !(b.top < innerHeight && b.bottom > 0)); }, { passive: true });
+const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))), { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-pick]'); if (!a) return;
+  S.experience = a.dataset.pick; S.date = ''; fixGuests(); goto(S.focus ? 1 : 0, false);
+});
+$('#quick').addEventListener('submit', (e) => {
+  e.preventDefault(); const f = new FormData(e.target);
+  S.experience = f.get('experience'); S.focus = f.get('focus'); S.guests = +f.get('guests'); S.date = ''; fixGuests(); goto(1, false);
+  $('#book').scrollIntoView({ behavior: 'smooth' });
+});
+
+// ---------- booking wizard ----------
+const STEPS = ['Experience', 'Date & guests', 'Extras', 'Details & pay'];
+function fixGuests() { const x = EXPERIENCES[S.experience]; S.guests = Math.max(x.minGuests, Math.min(x.maxGuests, S.guests)); if (x.kind === 'stay') S.nights = Math.max(x.minNights, Math.min(x.maxNights, S.nights || 4)); S.addons = S.addons.filter((a) => !(ADDONS.find((z) => z.id === a).not || []).includes(S.experience)); }
+const valid = (i) => [() => S.experience && S.focus, () => S.date && dateOk(S.date) === true, () => true, () => D.name.trim().length > 1 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(D.email) && D.phone.replace(/\D/g, '').length >= 7 && (S.focus !== 'scuba' || D.cert)][i]();
+function goto(i, scroll = true) {
+  for (let k = 0; k < i; k++) if (!valid(k)) { i = k; break; }
+  step = i; render(); if (scroll) $('#book').scrollIntoView({ behavior: 'smooth' }); save();
+}
+
+function free(d) { return avail[d] || { am: 0, pm: 0 }; }
+function dateOk(d) {
+  const x = EXPERIENCES[S.experience];
+  const lead = x.kind === 'stay' ? CONFIG.leadDaysEscape : CONFIG.leadDaysCharter;
+  if (daysBetween(todayISO(), d) < lead) return 'Too soon';
+  if (!avail[d]) return 'Loading';
+  const pairs = occupiedSlots({ ...S, date: d });
+  return pairs.every(([dd, s]) => free(dd)[s] > 0) ? true : x.id === 'half' && (free(d).am > 0 || free(d).pm > 0) ? 'Other slot' : 'Booked';
+}
+
+async function loadAvail() {
+  try {
+    const r = await fetch(`/api/availability?from=${todayISO()}&days=400`); const j = await r.json();
+    avail = j.dates; if (step === 1) render();
+  } catch { /* offline: calendar shows loading */ }
+}
+
+function render() {
+  fixGuests();
+  $('#steps').innerHTML = STEPS.map((s, i) => `<button role="tab" aria-selected="${i === step}" class="${i === step ? 'on' : ''} ${i < step && valid(i) ? 'done' : ''}" data-go="${i}">${i + 1}. ${s}</button>`).join('');
+  $('#stage').innerHTML = [stepExperience, stepDate, stepExtras, stepDetails][step]();
+  renderSummary();
+}
+
+function stepExperience() {
+  return `<h3>What are we planning?</h3><p class="sub">Every option is fully private. You can change anything later.</p>
+  <div class="opts c3">${Object.values(EXPERIENCES).map((x) => `<label class="opt"><input type="radio" name="experience" value="${x.id}" ${S.experience === x.id ? 'checked' : ''}><b>${x.name}</b><small>${x.kind === 'stay' ? `from ${fmtEUR(Math.round(x.perPersonNight * 0.85))} pp/night` : `from ${fmtEUR(Math.round(x.base * 0.85))} per boat · ${x.hours}h`}</small></label>`).join('')}</div>
+  <div class="addcat">Your pursuit</div>
+  <div class="opts c2">${Object.values(FOCUS).map((f) => `<label class="opt"><input type="radio" name="focus" value="${f.id}" ${S.focus === f.id ? 'checked' : ''}><b>${icons[f.id]} ${f.name}</b><small>${f.note}</small></label>`).join('')}</div>
+  <div class="nav-row"><span></span><button class="btn btn-dark" data-go="1" ${valid(0) ? '' : 'disabled'}>Choose dates →</button></div>`;
+}
+
+function stepDate() {
+  const x = EXPERIENCES[S.experience];
+  const today = todayISO();
+  if (!month) month = (S.date || addDays(today, x.kind === 'stay' ? CONFIG.leadDaysEscape : CONFIG.leadDaysCharter)).slice(0, 7);
+  const first = `${month}-01`, startDow = (new Date(first + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  const nDays = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+  const range = S.date ? occupiedSlots(S).map((p) => p[0]) : [];
+  let cells = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(startDow);
+  for (let i = 1; i <= nDays; i++) {
+    const d = `${month}-${String(i).padStart(2, '0')}`, ok = dateOk(d);
+    const price = quote({ ...S, date: d, addons: [] }, {}).total;
+    const fa = free(d), few = ok === true && (fa.am + fa.pm) <= CONFIG.vessels;
+    const label = ok === true ? short(price) : ok === 'Other slot' ? 'PM/AM' : ok === 'Too soon' || ok === 'Loading' ? '' : 'Full';
+    cells += `<button class="day ${S.date === d ? 'sel' : range.includes(d) ? 'range' : ''} ${few ? 'few' : ''}" data-date="${d}" ${ok === true || ok === 'Other slot' ? '' : 'disabled'} aria-label="${d} ${ok === true ? fmtEUR(price) : ok}"><span>${i}</span><small>${label}</small></button>`;
+  }
+  const prevOk = month > today.slice(0, 7);
+  const half = x.id === 'half' && S.date ? `<div><span class="lbl">Time</span><div class="opts c2" style="min-width:300px">${['am', 'pm'].map((s) => `<label class="opt ${free(S.date)[s] > 0 ? '' : 'dis'}"><input type="radio" name="slot" value="${s}" ${S.slot === s ? 'checked' : ''}><b>${s === 'am' ? 'Morning' : 'Afternoon'}</b><small>${s === 'am' ? '09:00–13:00' : '14:00–18:00 · sunset'}</small></label>`).join('')}</div></div>` : '';
+  const ok = S.date ? dateOk(S.date) : null;
+  return `<h3>When, and who’s coming?</h3><p class="sub">Live availability across our ${CONFIG.vessels} vessels. Prices shown for your group.</p>
+  <div class="cal"><div class="cal-head"><button data-month="-1" ${prevOk ? '' : 'disabled'} aria-label="Previous month">‹</button><b>${new Date(first + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</b><button data-month="1" aria-label="Next month">›</button></div>
+  <div class="cal-grid">${cells}</div><div class="legend"><span><i></i>Last boat available</span><span>Winter dates are 15% less · peak Jun–Sep</span></div></div>
+  <div class="inline">
+    <div><span class="lbl">Guests</span><div class="stepper"><button data-g="-1" aria-label="Fewer guests">−</button><output>${S.guests}</output><button data-g="1" aria-label="More guests">+</button></div></div>
+    ${x.kind === 'stay' ? `<div><span class="lbl">Nights</span><div class="stepper"><button data-n="-1" aria-label="Fewer nights">−</button><output>${S.nights}</output><button data-n="1" aria-label="More nights">+</button></div></div>` : ''}
+    ${half}
+  </div>
+  <div class="err">${S.date && ok !== true && ok !== 'Other slot' ? 'Some of those dates are taken. Try another start date or fewer nights.' : ''}</div>
+  <div class="nav-row"><button class="btn btn-line" data-go="0">← Back</button><button class="btn btn-dark" data-go="2" ${valid(1) ? '' : 'disabled'}>Add finishing touches →</button></div>`;
+}
+
+function stepExtras() {
+  const cats = [...new Set(ADDONS.map((a) => a.cat))];
+  const unit = { booking: '', person: ' pp', day: ' / day', personDay: ' pp / day' };
+  return `<h3>Finishing touches</h3><p class="sub">All optional. You can also add them later from your booking page.</p>
+  ${cats.map((c) => `<div class="addcat">${c}</div><div class="opts c2">${ADDONS.filter((a) => a.cat === c && !(a.not || []).includes(S.experience)).map((a) => `<label class="opt"><input type="checkbox" name="addon" value="${a.id}" ${S.addons.includes(a.id) ? 'checked' : ''}><span class="price">${fmtEUR(a.price)}${unit[a.unit]}</span><b>${a.name}</b><small>${a.desc}</small></label>`).join('')}</div>`).join('')}
+  <div class="nav-row"><button class="btn btn-line" data-go="1">← Back</button><button class="btn btn-dark" data-go="3">Continue →</button></div>`;
+}
+
+function stepDetails() {
+  const q = currentQuote();
+  return `<h3>Almost there</h3><p class="sub">We use these details only for your trip. Your concierge will WhatsApp you to finalise the plan.</p>
+  <form id="details" novalidate><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div class="row2"><label class="field"><span>Full name</span><input name="name" autocomplete="name" required value="${esc(D.name)}"></label>
+  <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required value="${esc(D.email)}"></label></div>
+  <div class="row2"><label class="field"><span>Mobile / WhatsApp</span><input name="phone" type="tel" autocomplete="tel" required placeholder="+44 7700 900000" value="${esc(D.phone)}"></label>
+  <label class="field"><span>Dive certification${S.focus === 'scuba' ? '' : ' <small style="font-weight:400;color:var(--mute)">(optional)</small>'}</span><select name="cert"><option value="">Select…</option>${['None, I want a try-dive', 'Open Water', 'Advanced Open Water', 'Rescue / Divemaster', 'Instructor', 'Freediving certified'].map((c) => `<option ${D.cert === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
+  <label class="field"><span>Anything we should know? <small style="font-weight:400;color:var(--mute)">(occasion, allergies, hotel for pick-up)</small></span><textarea name="notes" rows="3">${esc(D.notes)}</textarea></label>
+  <div class="err" id="bookErr"></div>
+  <div class="nav-row"><button type="button" class="btn btn-line" data-go="2">← Back</button><button class="btn btn-gold" id="payBtn" ${busy ? 'disabled' : ''}>${busy ? 'Securing your dates…' : `Pay ${fmtEUR(q.deposit)} securely →`}</button></div>
+  <p style="font-size:13px;color:var(--mute);margin:16px 0 0">🔒 Secure card payment via myPOS. Your dates are held for ${CONFIG.holdMinutes} minutes while you pay. By booking you agree to our <a href="/terms">terms</a>.</p></form>`;
+}
+
+const currentQuote = () => quote(S, { promoPct: promo.pct });
+function renderSummary() {
+  const x = EXPERIENCES[S.experience], q = currentQuote();
+  const when = S.date ? new Date(S.date + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'Choose a date';
+  const what = `${FOCUS[S.focus]?.name || 'Choose a pursuit'} · ${S.guests} guest${S.guests > 1 ? 's' : ''}${x.kind === 'stay' ? ` · ${S.nights} nights` : x.id === 'half' && S.date ? ` · ${S.slot === 'pm' ? 'afternoon' : 'morning'}` : ''}`;
+  $('#summary').innerHTML = `<span class="eyebrow">Your trip</span><h4>${x.name}</h4><div class="what">${esc(when)}<br>${esc(what)}</div>
+   ${S.date ? `<ul class="lines">${q.lines.map((l) => `<li><span>${esc(l.label)}${l.note ? ` <small style="opacity:.6">(${esc(l.note)})</small>` : ''}</span><span>${fmtEUR(l.amount)}</span></li>`).join('')}${q.discount ? `<li class="disc"><span>Promo ${esc(promo.code)} (−${promo.pct}%)</span><span>−${fmtEUR(q.discount)}</span></li>` : ''}</ul>
+   <div class="total"><span>Total</span><b>${fmtEUR(q.total)}</b></div>
+   <div class="due"><div class="now"><span>${q.payInFull ? 'Pay in full today' : 'Deposit today (30%)'}</span><span>${fmtEUR(q.deposit)}</span></div>${q.balance ? `<div><span>Balance by ${q.balanceDueDate}</span><span>${fmtEUR(q.balance)}</span></div>` : ''}</div>`
+   : `<p class="empty">Pick a date to see your exact price. Everything is shown upfront, including taxes.</p>`}
+   <ul class="perks">${(q.freeCancelUntil ? [`Free cancellation until ${q.freeCancelUntil}`] : []).concat(x.includes.slice(0, 3)).map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+   <div class="promo"><input id="promoIn" placeholder="Promo code" value="${esc(promo.code)}" aria-label="Promo code"><button id="promoBtn">Apply</button></div><div class="promo-msg" id="promoMsg">${promo.pct ? `✓ ${promo.pct}% off applied` : ''}</div>`;
+  $('#mbarTotal').textContent = S.date ? fmtEUR(q.total) : ''; $('#mbarWhat').textContent = S.date ? `${x.name} · ${when}` : 'Private charters from €1,233';
+}
+
+async function applyPromo(code, silent) {
+  code = (code || '').trim().toUpperCase(); if (!code) return;
+  const r = await fetch('/api/quote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: S, promo: code }) }).then((r) => r.json()).catch(() => ({}));
+  if (r.promoValid) { promo = { code, pct: r.promoPct }; render(); if (!silent) toast(`${r.promoPct}% off applied`); }
+  else if (!silent) { $('#promoMsg').textContent = 'That code isn’t valid or has expired'; }
+}
+
+let leadTimer;
+function captureLead() {
+  clearTimeout(leadTimer);
+  leadTimer = setTimeout(async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(D.email)) return;
+    const r = await fetch('/api/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: D.email, name: D.name, phone: D.phone, state: S }) }).then((r) => r.json()).catch(() => ({}));
+    if (r.id) { leadId = r.id; store.set('ch_lead', leadId); }
+  }, 700);
+}
+
+// events
+const stage = $('#stage');
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]'); if (go && !go.disabled) { e.preventDefault(); goto(+go.dataset.go); return; }
+  const d = e.target.closest('[data-date]'); if (d) { S.date = d.dataset.date; const f = free(S.date); if (S.experience === 'half' && !(f[S.slot] > 0)) S.slot = f.am > 0 ? 'am' : 'pm'; save(); render(); return; }
+  const m = e.target.closest('[data-month]'); if (m) { const [y, mo] = month.split('-').map(Number); const dt = new Date(Date.UTC(y, mo - 1 + +m.dataset.month, 1)); month = dt.toISOString().slice(0, 7); render(); return; }
+  const g = e.target.closest('[data-g]'); if (g) { const x = EXPERIENCES[S.experience]; S.guests = Math.max(x.minGuests, Math.min(x.maxGuests, S.guests + +g.dataset.g)); if (S.guests === x.maxGuests && +g.dataset.g > 0) toast(`For more than ${x.maxGuests}, send us a bespoke request`); save(); render(); return; }
+  const n = e.target.closest('[data-n]'); if (n) { const x = EXPERIENCES[S.experience]; S.nights = Math.max(x.minNights, Math.min(x.maxNights, S.nights + +n.dataset.n)); save(); render(); return; }
+  if (e.target.id === 'promoBtn') applyPromo($('#promoIn').value);
+});
+stage.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.name === 'experience') { S.experience = t.value; S.date = ''; month = null; }
+  else if (t.name === 'focus') S.focus = t.value;
+  else if (t.name === 'slot') S.slot = t.value;
+  else if (t.name === 'addon') S.addons = t.checked ? [...S.addons, t.value] : S.addons.filter((a) => a !== t.value);
+  else return;
+  save(); render();
+  if (t.name === 'focus' && valid(0)) setTimeout(() => goto(1, false), 250);
+});
+stage.addEventListener('input', (e) => { if (e.target.form?.id === 'details' && e.target.name in D) { D[e.target.name] = e.target.value; save(); if (['email', 'name', 'phone'].includes(e.target.name)) captureLead(); } });
+stage.addEventListener('submit', async (e) => {
+  e.preventDefault(); if (busy) return;
+  const err = $('#bookErr');
+  if (!valid(3)) { err.textContent = !D.name.trim() ? 'Please add your name' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(D.email) ? 'Please check your email address' : D.phone.replace(/\D/g, '').length < 7 ? 'Please add a mobile number' : 'Please tell us your dive certification'; return; }
+  busy = true; render();
+  try {
+    const r = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ state: S, details: D, promo: promo.code, leadId, website: e.target.website?.value }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Something went wrong');
+    store.set('ch_last', { ref: j.ref, t: j.token });
+    location.href = j.payUrl;
+  } catch (x) {
+    busy = false; render(); $('#bookErr').textContent = x.message;
+    if (/taken/.test(x.message)) { S.date = ''; loadAvail(); }
+  }
+});
+
+$('#enquiry').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const m = $('#enqMsg');
+  const r = await fetch('/api/enquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...f, state: S }) }).then((r) => r.json()).catch(() => ({ error: 'Network error. Please WhatsApp us instead.' }));
+  if (r.ok) { e.target.reset(); m.style.color = 'var(--ok)'; m.textContent = 'Thank you. A concierge will reply personally, usually within the hour.'; } else m.textContent = r.error;
+});
+
+// resume links from abandoned-quote emails, and promo deep links
+(async () => {
+  const p = new URLSearchParams(location.search);
+  if (p.get('resume')) {
+    const r = await fetch(`/api/resume/${encodeURIComponent(p.get('resume'))}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (r) { if (r.state) Object.assign(S, r.state); Object.assign(D, { name: r.name || D.name, email: r.email || D.email, phone: r.phone || D.phone }); leadId = p.get('resume'); store.set('ch_lead', leadId); toast('Welcome back. Your plan is restored.'); }
+  }
+  if (p.get('promo')) await applyPromo(p.get('promo'), false);
+  if (p.get('resume') || p.get('promo')) history.replaceState(null, '', location.pathname + location.hash);
+  if (S.date && daysBetween(todayISO(), S.date) < CONFIG.leadDaysCharter) S.date = '';
+  step = 0; for (let i = 0; i < 3; i++) if (valid(i)) step = i + 1; else break;
+  step = Math.min(step, S.date ? 2 : step);
+  render(); await loadAvail(); if (S.date && dateOk(S.date) !== true) { S.date = ''; } render();
+})();

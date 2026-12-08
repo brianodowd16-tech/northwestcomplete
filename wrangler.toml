@@ -1,0 +1,27 @@
+name = "complete-holiday"
+main = "src/worker.js"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "complete-holiday"
+database_id = "00000000-0000-0000-0000-000000000000" # set by `wrangler d1 create complete-holiday`
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+SITE_URL = "https://complete.holiday"
+EMAIL_FROM = "complete. <concierge@complete.holiday>"
+OWNER_EMAIL = "concierge@complete.holiday"
+MYPOS_URL = "https://www.mypos.com/vmp/checkout"   # sandbox: https://www.mypos.com/vmp/checkout-test
+PROMO_CODES = '{"WELCOME10":10}'
+# Secrets (wrangler secret put …): ADMIN_TOKEN, RESEND_API_KEY,
+#   MYPOS_SID, MYPOS_WALLET, MYPOS_KEY_INDEX, MYPOS_PRIVATE_KEY (PEM), MYPOS_PUBLIC_CERT (PEM)
+# With no MYPOS_SID set, payments run in demo mode (bookings confirm instantly).
