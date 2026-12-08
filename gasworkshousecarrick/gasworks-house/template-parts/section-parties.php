@@ -24,7 +24,7 @@
 						<li><?php echo esc_html( $gwh_item ); ?></li>
 					<?php endforeach; ?>
 				</ol>
-				<a class="btn" href="<?php echo esc_url( gwh_section_url( 'book' ) ); ?>" data-party="<?php echo 'hen' === $gwh_type ? 'Hen party' : 'Stag party'; ?>">
+				<a class="btn" href="<?php echo esc_url( gwh_section_url( 'book' ) ); ?>" data-party="<?php echo 'hen' === $gwh_type ? 'Hen party' : 'Stag party'; ?>" data-plan-open data-plan-occasion="<?php echo 'hen' === $gwh_type ? 'Hen party' : 'Stag party'; ?>">
 					<?php echo 'hen' === $gwh_type ? esc_html__( 'Plan the hen', 'gasworks-house' ) : esc_html__( 'Plan the stag', 'gasworks-house' ); ?>
 				</a>
 			</div>

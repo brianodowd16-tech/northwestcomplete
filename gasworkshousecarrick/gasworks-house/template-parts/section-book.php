@@ -15,6 +15,7 @@
 			? __( 'Live availability, no booking fees. Pick your dates, pay the deposit, and the house is yours. Popular weekends go months ahead.', 'gasworks-house' )
 			: __( 'Book directly with us and skip the booking-site fees. Choose your dates, send a request, and we\'ll confirm within 24 hours. Your dates are held while we check.', 'gasworks-house' ) );
 		?></p>
+		<p class="book-plan"><button type="button" class="btn-text" data-plan-open><?php esc_html_e( 'Not sure on dates? Let the planner find you a free weekend and price it for your group →', 'gasworks-house' ); ?></button></p>
 		<?php $gwh_p = gwh_pricing(); ?>
 		<?php if ( $gwh_p['weekday'] > 0 || $gwh_p['weekend'] > 0 ) : ?>
 			<ul class="rates">

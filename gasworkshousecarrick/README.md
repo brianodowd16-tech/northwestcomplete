@@ -6,7 +6,7 @@ A custom one-page WordPress theme for **Gasworks House**, a boutique hen and sta
 
 ## What's on the page
 
-- **Hero**: headline, key facts (guests, bedrooms, bathrooms, minimum nights) and a booking button
+- **Hero**: headline, key facts and the **weekend planner** card (see below), the first thing every visitor is asked to use
 - **The house**: description and a feature checklist
 - **Photo tour**: a room-by-room tour of the house (room list, large photo viewer with the room's beds and description, a strip of every photo, and full screen with swipe and arrow keys). Your photos are built in.
 - **Hens & stags**: a hen/stag toggle with party ideas for each
@@ -15,6 +15,22 @@ A custom one-page WordPress theme for **Gasworks House**, a boutique hen and sta
 - **FAQ**
 - **Direct booking**: a live availability calendar synced with Airbnb, price breakdown and request-to-book (see below)
 - A sticky "Book" button on mobile, SEO meta tags and Google structured data (LodgingBusiness)
+
+## Weekend planner (the sales consultant)
+
+Every visitor is pointed to the planner first: the hero card, the header's "Get my price" button, the mobile bar, the Hens & Stags buttons, a "Get my price" pill on desktop and one gentle pop-up after 6 seconds all open it.
+
+In about 60 seconds it asks what they're celebrating, how many are coming and when, then:
+
+- lists the **free weekends** (or cheaper midweek stays) from the live calendar, priced for their group
+- if their own dates are taken, offers the **closest free dates** instead
+- offers the river cruise add-on, when it's switched on
+- shows the full price, the **price per person**, and what's due today
+- hands over to booking with everything filled in, **emails them the quote** with a link back to those dates, or opens WhatsApp with their plan typed out
+
+Questions typed into the planner are answered from your FAQ (Appearance → Customize). Anything it can't answer goes to you on WhatsApp or by email.
+
+**Leads:** when someone asks for their quote by email, you get an email too ("New lead: …") with their details. Just reply to it to follow up. There's nothing to set up.
 
 ## Pages and menus
 

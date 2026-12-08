@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'GWH_VERSION', '1.8.1' );
+define( 'GWH_VERSION', '1.9.0' );
 
 require get_template_directory() . '/inc/defaults.php';
 require get_template_directory() . '/inc/customizer.php';
@@ -22,6 +22,7 @@ require get_template_directory() . '/inc/booking/payments.php';
 require get_template_directory() . '/inc/booking/mypos.php';
 require get_template_directory() . '/inc/booking/automation.php';
 require get_template_directory() . '/inc/booking/operations.php';
+require get_template_directory() . '/inc/booking/consultant.php';
 require get_template_directory() . '/inc/booking/admin.php';
 
 /**
@@ -65,6 +66,8 @@ function gwh_assets() {
 	wp_enqueue_style( 'gwh-main', get_template_directory_uri() . '/assets/css/main.css', array(), GWH_VERSION );
 	$defer = array( 'in_footer' => true, 'strategy' => 'defer' );
 	wp_enqueue_script( 'gwh-main', get_template_directory_uri() . '/assets/js/main.js', array(), GWH_VERSION, $defer );
+	wp_enqueue_script( 'gwh-plan', get_template_directory_uri() . '/assets/js/consultant.js', array(), GWH_VERSION, $defer );
+	wp_add_inline_script( 'gwh-plan', 'window.GWH_PLAN = ' . wp_json_encode( gwh_plan_config() ) . ';', 'before' );
 	if ( is_front_page() || is_page_template( 'page-templates/house.php' ) ) {
 		wp_enqueue_script( 'gwh-tour', get_template_directory_uri() . '/assets/js/tour.js', array(), GWH_VERSION, $defer );
 	}

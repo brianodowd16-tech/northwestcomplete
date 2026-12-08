@@ -596,3 +596,111 @@ p { margin: 0 0 1em; }
 @media (max-width: 600px) { .hero-actions .btn { flex: 1 1 100%; text-align: center; } .hero-trust { flex-direction: column; } }
 .hero .hero-title { font-size: clamp(42px, 6.2vw, 84px); max-width: 15ch; }
 .hero .hero-text { max-width: 560px; }
+
+/* ---------- Weekend planner (sales consultant) ---------- */
+.screen-reader-text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.plan-live { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 0 rgba(61, 220, 132, .7); animation: plan-pulse 2s infinite; margin-right: 8px; vertical-align: 1px; flex: none; }
+@keyframes plan-pulse { 70% { box-shadow: 0 0 0 8px rgba(61, 220, 132, 0); } 100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0); } }
+
+/* Hero card: the first thing every visitor sees. */
+.plan-hero { max-width: 600px; margin: 0 0 44px; padding: 22px; border-radius: 22px; background: rgba(18, 14, 18, .62); border: 1px solid rgba(255, 255, 255, .16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .8); }
+.plan-hero-title { margin: 0 0 4px; font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; color: #fff; line-height: 1.2; }
+.plan-hero-sub { margin: 0 0 16px; color: rgba(255, 255, 255, .8); font-size: 15.5px; }
+.plan-hero-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plan-hero-chip { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 10px 14px; border-radius: 14px; background: var(--flame); color: #fff; font-weight: 800; font-size: 16.5px; text-align: center; text-decoration: none; box-shadow: 0 12px 26px -14px rgba(240, 100, 28, .9); transition: transform .15s ease, box-shadow .15s ease; }
+.plan-hero-chip:nth-child(n+3) { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+.plan-hero-chip:hover { transform: translateY(-2px); color: #fff; }
+.plan-hero-chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.plan-hero-alt { margin: 14px 0 0; font-size: 14.5px; color: rgba(255, 255, 255, .7); }
+.plan-hero-alt a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.hero .hero-trust { margin-top: 0; }
+.book-plan { margin: -6px 0 26px; }
+.btn-text { padding: 0; border: 0; background: none; color: var(--gold); font: 700 16px var(--font-body); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Launcher + nudge */
+.plan-launch { position: fixed; right: 90px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 46; display: inline-flex; align-items: center; min-height: 50px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 800 15.5px var(--font-body); cursor: pointer; box-shadow: 0 14px 30px -10px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .14); transition: transform .15s ease; }
+.plan-launch small { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .14); font-size: 12px; font-weight: 700; }
+.plan-launch:hover { transform: translateY(-2px); }
+.plan-teaser { position: fixed; right: 90px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 46; display: flex; align-items: flex-start; max-width: 290px; border-radius: 16px; background: #fff; box-shadow: 0 20px 40px -14px rgba(0, 0, 0, .45); animation: plan-in .3s ease-out; }
+.plan-teaser-open { padding: 14px 4px 14px 16px; border: 0; background: none; text-align: left; font: 500 15px/1.4 var(--font-body); color: var(--ink); cursor: pointer; }
+.plan-teaser-open strong { display: block; color: var(--copper-dark); }
+.plan-teaser-x { padding: 8px 12px; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--text-muted); cursor: pointer; }
+html.plan-open .plan-launch, html.plan-open .plan-teaser { display: none; }
+@media (max-width: 760px) { .plan-launch, .plan-teaser { display: none; } }
+
+/* Panel */
+.plan { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: flex; flex-direction: column; width: 410px; height: min(680px, calc(100vh - 36px)); height: min(680px, calc(100dvh - 36px)); border-radius: 22px; overflow: hidden; background: #fffaf3; color: var(--ink); font-family: var(--font-body); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .7), 0 0 0 1px rgba(0, 0, 0, .06); animation: plan-in .25s ease-out; }
+.plan[hidden] { display: none; }
+@keyframes plan-in { from { opacity: 0; transform: translateY(14px); } }
+.plan-head { display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px 16px; background: var(--ink); color: #fff; }
+.plan-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--flame); font-size: 18px; flex: none; }
+.plan-title { margin: 0; font-weight: 800; font-size: 16.5px; }
+.plan-sub { margin: 0; font-size: 12.5px; color: rgba(255, 255, 255, .72); display: flex; align-items: center; }
+.plan-restart { margin-left: auto; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: rgba(255, 255, 255, .75); font: 600 13px var(--font-body); cursor: pointer; }
+.plan-restart:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.plan-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; flex: none; }
+.plan-log { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 14px 8px; display: flex; flex-direction: column; gap: 10px; }
+.plan-msg { max-width: 88%; padding: 11px 14px; border-radius: 16px; font-size: 15px; line-height: 1.5; animation: plan-in .2s ease-out; overflow-wrap: anywhere; }
+.plan-bot { align-self: flex-start; background: #fff; border: 1px solid #efe5d6; border-bottom-left-radius: 6px; }
+.plan-bot a { color: var(--copper-dark); font-weight: 700; }
+.plan-me { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
+.plan-msg:has(.plan-card) { max-width: 100%; width: 100%; padding: 0; border: 0; background: none; }
+.plan-typing { align-self: flex-start; display: flex; gap: 4px; padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid #efe5d6; }
+.plan-typing span { width: 7px; height: 7px; border-radius: 50%; background: #c9bba8; animation: plan-dot 1s infinite; }
+.plan-typing span:nth-child(2) { animation-delay: .15s; }
+.plan-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes plan-dot { 50% { transform: translateY(-4px); opacity: .5; } }
+.plan-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.plan-chips.is-list { flex-direction: column; align-items: stretch; }
+.plan-chip { min-height: 44px; padding: 9px 16px; border: 1.5px solid var(--flame-2); border-radius: 14px; background: #fff; color: var(--ink); font: 700 15px var(--font-body); cursor: pointer; text-align: left; transition: background .15s ease, color .15s ease; }
+.plan-chips.is-list .plan-chip { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.plan-chip small { display: block; font-weight: 600; font-size: 13px; color: var(--copper-dark); }
+.plan-chips.is-list .plan-chip small { text-align: right; }
+.plan-chip:hover, .plan-chip.is-primary { background: var(--flame); border-color: transparent; color: #fff; }
+.plan-chip:hover small, .plan-chip.is-primary small { color: #fff; }
+.plan-chip:focus-visible, .plan-go:focus-visible, .plan-pm:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.plan-step { align-self: flex-end; display: flex; align-items: center; gap: 8px; }
+.plan-step input { width: 74px; height: 48px; border: 1.5px solid #dcCfbd; border-radius: 12px; text-align: center; font: 800 20px var(--font-body); color: var(--ink); background: #fff; -moz-appearance: textfield; }
+.plan-step input::-webkit-inner-spin-button { display: none; }
+.plan-pm { width: 44px; height: 48px; border: 0; border-radius: 12px; background: #efe5d6; color: var(--ink); font-size: 22px; font-weight: 700; cursor: pointer; }
+.plan-go { min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--flame); color: #fff; font: 800 15.5px var(--font-body); cursor: pointer; }
+.plan-go:disabled { opacity: .6; cursor: progress; }
+.plan-dates, .plan-mail { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; border-radius: 16px; background: #fff; border: 1px solid #efe5d6; }
+.plan-dates label, .plan-mail label { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+.plan-dates input, .plan-dates select, .plan-mail input { display: block; width: 100%; margin-top: 4px; min-height: 46px; padding: 8px 10px; border: 1.5px solid #dccfbd; border-radius: 10px; font: 600 15.5px var(--font-body); color: var(--ink); background: #fff; }
+.plan-dates .plan-go, .plan-mail .plan-go, .plan-err { grid-column: 1 / -1; }
+.plan-err { margin: 0; color: #b3261e; font-size: 14px; font-weight: 600; }
+.plan-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.plan-card { padding: 18px; border-radius: 18px; background: #fff; border: 1px solid #efe5d6; box-shadow: 0 14px 30px -20px rgba(0, 0, 0, .35); }
+.plan-card-kicker { margin: 0 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--copper); }
+.plan-card-dates { margin: 0; font-family: var(--font-display); font-size: 21px; font-weight: 700; line-height: 1.25; }
+.plan-card-meta { margin: 2px 0 0; color: var(--text-muted); font-size: 14px; }
+.plan-pp { margin: 14px 0 6px; font-size: 15px; color: var(--text-muted); }
+.plan-pp strong { font-family: var(--font-display); font-size: 38px; font-weight: 900; color: var(--ink); margin-right: 4px; }
+.plan-lines { list-style: none; margin: 0; padding: 0; font-size: 14.5px; }
+.plan-lines li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px dashed #eadfce; }
+.plan-lines li span:last-child { font-weight: 700; white-space: nowrap; }
+.plan-lines .is-total { font-weight: 800; font-size: 16px; border-top-style: solid; }
+.plan-ok { margin: 12px 0 0; color: #1d7a45; font-weight: 700; font-size: 14px; }
+.plan-dep { margin: 6px 0 0; font-size: 14.5px; }
+.plan-incl { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid #f0e6d8; font-size: 13.5px; color: var(--text-muted); }
+.plan-incl li { padding: 2px 0 2px 22px; position: relative; }
+.plan-incl li::before { content: "✓"; position: absolute; left: 0; color: var(--copper); font-weight: 800; }
+.plan-actions { display: flex; flex-direction: column; gap: 10px; }
+.plan-book { min-height: 54px; font-size: 16.5px; }
+.plan-sub-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.plan-link { padding: 6px 2px; border: 0; background: none; color: var(--copper-dark); font: 700 14px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.plan-link:disabled { opacity: .5; cursor: default; }
+.plan-ask { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #efe5d6; background: #fff; }
+.plan-ask input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border: 1.5px solid #e4d8c6; border-radius: 999px; font: 500 16px var(--font-body); color: var(--ink); background: #fffaf3; }
+.plan-ask input:focus { outline: none; border-color: var(--flame-2); }
+.plan-ask button { width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--flame); color: #fff; font-size: 20px; font-weight: 800; cursor: pointer; flex: none; }
+@media (max-width: 760px) {
+	.plan { inset: 0; width: auto; height: auto; border-radius: 0; }
+	html.plan-open .wa-float, html.plan-open .mobile-cta { display: none !important; }
+	.plan-hero { padding: 18px; margin-bottom: 34px; }
+	.plan-hero-chip { min-height: 52px; font-size: 15.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.plan, .plan-msg, .plan-teaser, .plan-live, .plan-typing span { animation: none; }
+}

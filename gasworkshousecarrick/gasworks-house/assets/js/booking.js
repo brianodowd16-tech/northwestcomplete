@@ -425,9 +425,38 @@
 		})();
 	}
 
+	/* ---------- Hand-over from the weekend planner ---------- */
+	function prefill(p) {
+		if (!p || !form.contains(arrivalInput)) return;
+		var party = form.querySelector('[data-party-select]');
+		if (party && p.party) { party.value = p.party; party.dispatchEvent(new Event('change', { bubbles: true })); }
+		if (p.guests) guestsInput.value = p.guests;
+		['name', 'email'].forEach(function (k) {
+			var f = form.querySelector('[name="' + k + '"]');
+			if (f && p[k] && !f.value) f.value = p[k];
+		});
+		arrivalInput.value = p.arrival || '';
+		departureInput.value = p.departure || '';
+		fromInputs();
+		if (cruiseToggle) {
+			cruiseToggle.checked = +p.cruise > 0;
+			if (cruiseToggle.checked) cruisePeople.value = p.cruise;
+			syncCruise();
+			if (cruiseToggle.checked && arrival && departure) cruiseDate.value = nightsBetween(arrival, departure) > 1 ? add(arrival, 1) : arrival;
+			renderSummary();
+		}
+	}
+	window.GWH_prefill = prefill;
+
 	window.GWH_handleReturn = handleReturn;
 	setBlocked(currentRanges);
 	sync();
 	refresh();
+	(function () {
+		var q = new URLSearchParams(window.location.search);
+		if (!q.get('plan_a')) return;
+		prefill({ arrival: q.get('plan_a'), departure: q.get('plan_d'), guests: q.get('plan_g'), party: q.get('plan_p'), cruise: q.get('plan_c') });
+		if (window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + '#book');
+	})();
 	handleReturn();
 })();

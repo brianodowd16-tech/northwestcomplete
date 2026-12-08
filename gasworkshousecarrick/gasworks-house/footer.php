@@ -67,7 +67,7 @@ $gwh_wa     = gwh_whatsapp_url();
 
 <?php if ( ! is_page_template( 'page-templates/book.php' ) ) : ?>
 	<div class="mobile-cta" data-mobile-cta>
-		<a class="btn" href="<?php echo esc_url( gwh_section_url( 'book' ) ); ?>"><?php esc_html_e( 'Check availability', 'gasworks-house' ); ?></a>
+		<a class="btn" href="<?php echo esc_url( gwh_section_url( 'book' ) ); ?>" data-plan-open><?php esc_html_e( 'Get my price in 60 seconds', 'gasworks-house' ); ?></a>
 	</div>
 <?php endif; ?>
 

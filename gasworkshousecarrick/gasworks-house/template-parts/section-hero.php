@@ -19,11 +19,20 @@ $gwh_facts    = array_filter( array(
 		<h1 class="hero-title"><?php echo esc_html( gwh_mod( 'hero_heading' ) ); ?></h1>
 		<p class="hero-text"><?php echo esc_html( gwh_mod( 'hero_text' ) ); ?></p>
 		<?php $gwh_from = min( array_filter( array( gwh_pricing()['weekday'], gwh_pricing()['weekend'] ) ) ?: array( 0 ) ); ?>
-		<div class="hero-actions">
-			<a class="btn btn-lg" href="<?php echo esc_url( gwh_section_url( 'book' ) ); ?>"><?php esc_html_e( 'Check dates & price', 'gasworks-house' ); ?></a>
-			<?php if ( gwh_whatsapp_url() ) : ?>
-				<a class="btn btn-ghost btn-lg" href="<?php echo esc_url( gwh_whatsapp_url() ); ?>" target="_blank" rel="noopener"><?php echo gwh_whatsapp_icon(); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php esc_html_e( 'WhatsApp us', 'gasworks-house' ); ?></a>
-			<?php endif; ?>
+		<div class="plan-hero">
+			<p class="plan-hero-title"><span class="plan-live" aria-hidden="true"></span><?php esc_html_e( 'Get your exact price in 60 seconds', 'gasworks-house' ); ?></p>
+			<p class="plan-hero-sub"><?php esc_html_e( 'Live availability and a price per person for your group. What are you celebrating?', 'gasworks-house' ); ?></p>
+			<div class="plan-hero-chips">
+				<?php foreach ( array( 'Hen party' => __( 'Hen party', 'gasworks-house' ), 'Stag party' => __( 'Stag party', 'gasworks-house' ), 'Joint hen & stag' => __( 'Joint hen & stag', 'gasworks-house' ), 'Other celebration' => __( 'Birthday or other', 'gasworks-house' ) ) as $gwh_val => $gwh_label ) : ?>
+					<a class="plan-hero-chip" href="<?php echo esc_url( gwh_section_url( 'book' ) ); ?>" data-plan-open data-plan-occasion="<?php echo esc_attr( $gwh_val ); ?>"><?php echo esc_html( $gwh_label ); ?></a>
+				<?php endforeach; ?>
+			</div>
+			<p class="plan-hero-alt">
+				<a href="<?php echo esc_url( gwh_section_url( 'book' ) ); ?>"><?php esc_html_e( 'or go straight to the calendar', 'gasworks-house' ); ?></a>
+				<?php if ( gwh_whatsapp_url() ) : ?>
+					· <a href="<?php echo esc_url( gwh_whatsapp_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'WhatsApp us', 'gasworks-house' ); ?></a>
+				<?php endif; ?>
+			</p>
 		</div>
 		<ul class="hero-trust">
 			<?php if ( $gwh_from ) : ?>

@@ -49,7 +49,7 @@ $gwh_on_front = is_front_page();
 				<?php
 			}
 			?>
-			<a class="btn btn-small" href="<?php echo esc_url( gwh_section_url( 'book' ) ); ?>"><?php esc_html_e( 'Check dates', 'gasworks-house' ); ?></a>
+			<a class="btn btn-small" href="<?php echo esc_url( gwh_section_url( 'book' ) ); ?>" data-plan-open><?php esc_html_e( 'Get my price', 'gasworks-house' ); ?></a>
 		</nav>
 	</div>
 </header>
