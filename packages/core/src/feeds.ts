@@ -30,9 +30,12 @@ export function lineVatRate(l: NonNullable<RevolutPosOrder["line_items"]>[number
   return (l.taxes ?? []).some((x) => /reduced|9/i.test(x.name ?? "")) ? 9 : 23;
 }
 
+/** A plain amount keyed into the card machine at or above this is a room payment or deposit (already in the PMS); below it, a bar or café sale. */
+export const KEYED_SALE_LIMIT_CENTS = 15_000;
+
 /**
- * Completed counter sales grouped by the venue's trading day. "Custom amount" sales are left out: on
- * a hotel's card machine they're usually room payments already in the PMS, not bar or café sales.
+ * Completed counter sales grouped by the venue's trading day. "Custom amount" sales of €150 or more are
+ * left out (room payments and deposits already in the PMS); smaller ones are bar or café sales keyed in by hand.
  * An order whose lines don't add up to what was paid (a whole-bill discount) is scaled to the amount paid.
  */
 export function revolutPosDays(orders: RevolutPosOrder[], timezone: string) {
@@ -41,9 +44,19 @@ export function revolutPosDays(orders: RevolutPosOrder[], timezone: string) {
   for (const o of orders) {
     if (o.type !== "payment" || o.state !== "completed") continue;
     const lines = (o.line_items ?? []).filter((l) => l.name.trim().toLowerCase() !== "discount");
-    if (!lines.length || lines.some((l) => l.name.trim().toLowerCase() === "custom amount")) {
+    const keyed = !lines.length || lines.some((l) => l.name.trim().toLowerCase() === "custom amount");
+    if (keyed && o.amount >= KEYED_SALE_LIMIT_CENTS) {
       skipped++;
       skippedCents += o.amount;
+      continue;
+    }
+    if (keyed) {
+      const day = localDate(new Date(o.created_at), timezone), m = days.get(day) ?? new Map<string, TillLine>();
+      days.set(day, m);
+      const cur = m.get("Keyed amount|23") ?? { name: "Keyed amount", qty: 0, grossCents: 0, vatRate: 23 as const };
+      cur.qty += 1;
+      cur.grossCents += o.amount;
+      m.set("Keyed amount|23", cur);
       continue;
     }
     const sum = lines.reduce((s, l) => s + Math.max(0, l.total_amount), 0);

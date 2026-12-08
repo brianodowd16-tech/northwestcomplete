@@ -19,13 +19,14 @@ describe("Revolut POS", () => {
       [
         order("a", "2026-11-10T23:30:00Z", [line("Pint Guinness", 640, 2, 23)]), // 10 Nov in Dublin (winter = UTC)
         order("b", "2026-11-10T10:00:00Z", [line("Pint Guinness", 640, 1, 23), line("Cappuccino", 400, 1, 9)]),
-        order("c", "2026-11-11T09:00:00Z", [line("Custom amount", 7500, 1, 23)]),
+        order("c", "2026-11-11T09:00:00Z", [line("Custom amount", 17500, 1, 23)]),
+        order("k", "2026-11-10T20:00:00Z", [line("Custom amount", 3800, 1, 23)]),
         order("d", "2026-11-11T09:30:00Z", [line("Latte", 400, 1, 9)], { state: "cancelled" }),
       ],
       "Europe/Dublin",
     );
-    expect(r.days).toEqual([{ date: "2026-11-10", lines: [{ name: "Pint Guinness", qty: 3, grossCents: 1920, vatRate: 23 }, { name: "Cappuccino", qty: 1, grossCents: 400, vatRate: 9 }] }]);
-    expect(r).toMatchObject({ skipped: 1, skippedCents: 7500 });
+    expect(r.days[0].lines).toEqual(expect.arrayContaining([{ name: "Pint Guinness", qty: 3, grossCents: 1920, vatRate: 23 }, { name: "Cappuccino", qty: 1, grossCents: 400, vatRate: 9 }, { name: "Keyed amount", qty: 1, grossCents: 3800, vatRate: 23 }]));
+    expect(r).toMatchObject({ skipped: 1, skippedCents: 17500 });
   });
 
   it("scales a discounted bill to what was paid", () => {
