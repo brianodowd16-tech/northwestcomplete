@@ -24,7 +24,7 @@ const COPY = {
       ["check", "Written quotes", "Larger projects are quoted in writing before work begins."],
       ["pin", "Malta & Gozo", "Grand Harbour, Msida, Portomaso, Manoel Island and Mġarr."],
     ],
-    cta: "Contact us",
+    cta: "See packages",
   },
 };
 
@@ -50,7 +50,7 @@ export default async function AboutPage({ params }: { params: Promise<{ market: 
           ))}
         </div>
         <div className="mt-12 text-center">
-          <Link href="/contact?type=quote" className="rounded-md bg-sea-600 px-6 py-3 font-semibold text-white hover:bg-sea-700">
+          <Link href="/services" className="bg-navy-950 px-8 py-4 text-xs font-semibold uppercase tracking-[0.25em] text-sea-200 hover:bg-navy-800">
             {c.cta}
           </Link>
         </div>

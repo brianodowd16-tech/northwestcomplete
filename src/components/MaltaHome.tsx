@@ -45,12 +45,6 @@ export function MaltaHome({ market }: { market: Market }) {
               </li>
             ))}
           </ol>
-          <p className="mt-16 text-navy-600">
-            Questions first?{" "}
-            <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-900 underline decoration-sea-400 underline-offset-4">
-              WhatsApp {site.contactName} on {site.phone}
-            </a>
-          </p>
         </div>
       </section>
     </>

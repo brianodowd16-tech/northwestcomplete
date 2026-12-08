@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PackageCards } from "@/components/PackageCards";
 import { PageHeader } from "@/components/PageHeader";
 import { site } from "@/lib/site";
@@ -22,12 +21,6 @@ export default function PackagesPage() {
         <p className="mt-8 text-sm text-navy-500">
           Prices include VAT and are per foot of overall length. Parts are charged separately and agreed with you first.
           Anything beyond the package is quoted in writing before work starts.
-        </p>
-      </section>
-      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
-        <p className="text-navy-600">
-          Need work outside a package?{" "}
-          <Link href="/contact" className="font-semibold text-navy-900 underline decoration-sea-400 underline-offset-4">Ask for a quote</Link>.
         </p>
       </section>
     </>
