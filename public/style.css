@@ -161,3 +161,4 @@ footer{padding:40px 0}footer .wrap{align-items:center}footer p{margin:0}
 .wa{min-height:42px;padding:0 16px}
 @media(max-width:700px){.hero-copy{padding:110px 0 40px}.chart{opacity:.5}}
 .founder{grid-template-columns:minmax(0,760px)}
+.guests{margin-top:22px}.guests output{font-size:44px;min-width:80px}

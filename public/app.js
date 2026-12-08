@@ -6,7 +6,7 @@ let saved = {}; try { saved = JSON.parse(localStorage.getItem('cw3') || '{}'); }
 const S = Object.assign({ step: 0, date: '', packageId: 'gozo', guests: 150, addons: [], name: '', email: '', phone: '', country: '', notes: '', month: null, cur: guessCurrency() }, saved, { busy: false, done: '' });
 const save = () => { try { localStorage.setItem('cw3', JSON.stringify({ ...S, busy: false, done: '' })); } catch {} };
 let booked = new Set();
-const STEPS = ['Dates', 'Package', 'Guests', 'Your details'];
+const STEPS = ['Dates', 'Package and guests', 'Your details'];
 const MIN = new Date(Date.now() + CONFIG.leadDays * 864e5);
 const iso = (d) => d.toISOString().slice(0, 10);
 const long = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -28,10 +28,10 @@ function drawPkgs() {
   $('#pkgs').innerHTML = CONFIG.packages.map((p) => `<div class="dos ${p.featured ? 'featured' : ''}">
   <h3>${p.name}</h3><p class="g">${p.guestsIncluded} guests included, up to ${p.maxGuests}</p><div class="price">from ${fmtShort(p.base * Math.min(...CONFIG.season), S.cur)}</div>
   <ul>${p.includes.map((x) => `<li>${x}</li>`).join('')}</ul><button class="btn ${p.featured ? 'light' : 'ghost'}" data-pick="${p.id}">Choose ${p.name}</button></div>`).join('');
-  document.querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => { pickPkg(b.dataset.pick); S.step = S.date ? 2 : 0; render(); $('#book').scrollIntoView(); });
+  document.querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => { pickPkg(b.dataset.pick); S.step = S.date ? 1 : 0; render(); $('#book').scrollIntoView(); });
 }
 drawPkgs();
-document.querySelectorAll('[data-consult]').forEach((a) => a.onclick = () => { S.step = 3; render(); });
+document.querySelectorAll('[data-consult]').forEach((a) => a.onclick = () => { S.step = 2; render(); });
 
 function pickPkg(id) { S.packageId = id; const p = CONFIG.packages.find((x) => x.id === id); S.guests = Math.min(Math.max(S.guests, p.guestsIncluded), p.maxGuests); }
 
@@ -59,10 +59,9 @@ function render() {
     body = `<h3>When will your guests arrive?</h3><div class="cal-h"><button data-mv="-1" aria-label="Previous month">‹</button><span class="muted">${S.date ? `<b style="color:var(--navy)">${long(S.date)}</b> to ${long(span(S.date)[2])}` : 'Pick the day your guests arrive. We hold three days from it.'}</span><button data-mv="1" aria-label="Next month">›</button></div>
     <div class="cals">${month(y, m)}${month(Math.floor((S.month + 1) / 12), (S.month + 1) % 12)}</div><p class="legend">Gold dot: summer rates. Crossed out: already booked. Winter and spring dates cost up to 15% less.</p>`;
   } else if (S.step === 1) {
-    body = `<h3>Choose a package</h3><div class="opts">${CONFIG.packages.map((x) => `<button class="opt ${x.id === S.packageId ? 'on' : ''}" data-pkg="${x.id}"><span class="chk">✓</span><span><b>${x.name}</b><small>${x.guestsIncluded} guests included, up to ${x.maxGuests}</small></span><span class="pr">${F(quote({ date: S.date, packageId: x.id, guests: x.guestsIncluded }).total)}</span></button>`).join('')}</div>`;
-  } else if (S.step === 2) {
-    body = `<h3>How many guests?</h3><div class="guests"><button data-g="-10" aria-label="Ten fewer">−</button><output>${S.guests}</output><button data-g="10" aria-label="Ten more">+</button></div>
-    <input type="range" id="gr" min="10" max="${p.maxGuests}" step="5" value="${S.guests}" aria-label="Guests"><p class="muted">${p.guestsIncluded} guests are included in ${p.name}. Each additional guest is ${F(p.perGuest)} for all three days, up to ${p.maxGuests} in total.</p>`;
+    body = `<h3>Package and guests</h3><div class="opts">${CONFIG.packages.map((x) => `<button class="opt ${x.id === S.packageId ? 'on' : ''}" data-pkg="${x.id}"><span class="chk">✓</span><span><b>${x.name}</b><small>${x.guestsIncluded} guests included, up to ${x.maxGuests}</small></span><span class="pr">${F(quote({ date: S.date, packageId: x.id, guests: x.guestsIncluded }).total)}</span></button>`).join('')}</div>
+    <div class="guests"><button data-g="-10" aria-label="Ten fewer guests">−</button><output>${S.guests}</output><button data-g="10" aria-label="Ten more guests">+</button><span class="muted">guests · extra guests ${F(p.perGuest)} each</span></div>
+    <input type="range" id="gr" min="10" max="${p.maxGuests}" step="5" value="${S.guests}" aria-label="Guests">`;
   } else {
     body = `<h3>Where should Brían reach you?</h3><form id="f" novalidate>
     <div class="row2"><div class="field"><label for="name">Your names</label><input id="name" name="name" autocomplete="name" value="${esc(S.name)}"></div>
@@ -73,21 +72,22 @@ function render() {
     <p class="muted">Holding your dates is free for 72 hours. Your details stay with us, and we are happy to sign an NDA before you share anything else.</p></form>`;
   }
   const valid = S.name.trim().length > 1 && /\S+@\S+\.\S+/.test(S.email);
-  const can = [!!S.date, !!S.packageId, true, valid][S.step];
+  const can = [!!S.date, !!S.packageId, valid][S.step];
   w.innerHTML = `<div class="progress">${STEPS.map((n, i) => `<button data-to="${i}" class="${i <= S.step ? 'on' : ''} ${i === S.step ? 'cur' : ''}" ${i > 0 && !S.date ? 'disabled' : ''}>${i + 1}<span>. ${n}</span></button>`).join('')}</div>
   <div class="fade">${body}</div><div class="err" id="err"></div>
   <div class="nav-btns">${S.step ? '<button class="btn ghost" data-nav="-1">Back</button>' : '<span></span>'}
-  ${S.step < 3 ? `<button class="btn" data-nav="1" ${can ? '' : 'disabled'}>Continue</button>` : `<span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="call" ${valid && !S.busy ? '' : 'disabled'}>Ask Brían to call me</button><button class="btn" id="go" ${valid && S.date && !S.busy ? '' : 'disabled'}>${S.busy ? 'Reserving…' : 'Hold my dates'}</button></span>`}</div>`;
+  ${S.step < 2 ? `<button class="btn" data-nav="1" ${can ? '' : 'disabled'}>Continue</button>` : `<span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="call" ${valid && !S.busy ? '' : 'disabled'}>Ask Brían to call me</button><button class="btn" id="go" ${valid && S.date && !S.busy ? '' : 'disabled'}>${S.busy ? 'Reserving…' : 'Hold my dates'}</button></span>`}</div>`;
   bind(); summary(); save();
 }
 
 function summary() {
   const q = quote(S);
-  $('#summary').innerHTML = `<select class="sum-cur" id="scur" aria-label="Currency">${CURRENCIES.map((c) => `<option ${c === S.cur ? 'selected' : ''}>${c}</option>`).join('')}</select><h4>${S.date ? long(S.date) + ' to ' + long(span(S.date)[2]).replace(/^\w+, /, '') : 'Your wedding'}</h4>
-  <div class="sl"><span>Guests</span><span>${q.guests}</span></div>${q.lines.map((l) => `<div class="sl"><span>${l.label}</span><span>${F(l.amount)}</span></div>`).join('')}
-  ${q.seasonMultiplier !== 1 && S.date ? `<div class="sl"><span class="muted">${q.seasonMultiplier > 1 ? 'Summer rate' : 'Off-season rate'} (×${q.seasonMultiplier})</span><span></span></div>` : ''}
-  <div class="total"><span>Total</span><span>${F(q.total)}</span></div><div class="dep"><span>30% deposit to secure the dates</span><b>${F(q.deposit)}</b></div>
-  ${''}<p class="muted" style="margin-top:14px">All-inclusive, VAT included.${S.cur !== 'EUR' ? ` ${S.cur} is approximate; you are invoiced ${fmt(q.total)}.` : ''} Nothing to pay to hold your dates.</p>`;
+  const rng = S.date ? (() => { const [a, , c] = span(S.date).map((d) => new Date(d + 'T12:00:00Z')); const o = { timeZone: 'UTC' };
+    return a.getUTCMonth() === c.getUTCMonth() ? `${a.getUTCDate()} to ${c.toLocaleDateString('en-GB', { ...o, day: 'numeric', month: 'long', year: 'numeric' })}` : `${a.toLocaleDateString('en-GB', { ...o, day: 'numeric', month: 'short' })} to ${c.toLocaleDateString('en-GB', { ...o, day: 'numeric', month: 'short', year: 'numeric' })}`; })() : 'Your wedding';
+  $('#summary').innerHTML = `<select class="sum-cur" id="scur" aria-label="Currency">${CURRENCIES.map((c) => `<option ${c === S.cur ? 'selected' : ''}>${c}</option>`).join('')}</select><h4>${rng}</h4>
+  <div class="sl"><span>${CONFIG.packages.find((x) => x.id === S.packageId).name}, ${q.guests} guests</span><span></span></div>
+  <div class="total"><span>Total</span><span>${F(q.total)}</span></div><div class="dep"><span>Deposit (30%)</span><b>${F(q.deposit)}</b></div>
+  <p class="muted" style="margin-top:14px">All-inclusive. Nothing to pay to hold your dates.${S.cur !== 'EUR' ? ` Invoiced as ${fmt(q.total)}.` : ''}</p>`;
 }
 
 document.addEventListener('change', (e) => { if (e.target.id === 'scur') { S.cur = e.target.value; $('#cur').value = S.cur; drawPkgs(); render(); } });
@@ -96,7 +96,7 @@ function bind() {
   w.querySelectorAll('[data-mv]').forEach((b) => b.onclick = () => { S.month = Math.max(MIN.getUTCFullYear() * 12 + MIN.getUTCMonth(), S.month + +b.dataset.mv); render(); });
   w.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { S.date = b.dataset.d; S.step = 1; render(); });
   w.querySelectorAll('[data-to]').forEach((b) => b.onclick = () => { S.step = +b.dataset.to; render(); });
-  w.querySelectorAll('[data-pkg]').forEach((b) => b.onclick = () => { pickPkg(b.dataset.pkg); S.step = 2; render(); });
+  w.querySelectorAll('[data-pkg]').forEach((b) => b.onclick = () => { pickPkg(b.dataset.pkg); render(); });
   w.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { const p = CONFIG.packages.find((x) => x.id === S.packageId); S.guests = Math.min(p.maxGuests, Math.max(10, S.guests + +b.dataset.g)); render(); });
   const gr = $('#gr'); if (gr) gr.oninput = () => { S.guests = +gr.value; w.querySelector('output').textContent = S.guests; summary(); save(); };
   w.querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => { S.step += +b.dataset.nav; render(); });
