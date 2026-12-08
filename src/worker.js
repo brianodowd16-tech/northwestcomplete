@@ -104,16 +104,15 @@ async function notifyConsult(env, id, d) {
 }
 
 async function book(env, ctx, d, url) {
-  if (!validEmail(d.email)) bad('Valid email required');
-  if (!d.name || d.name.length < 2) bad('Name required');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date || '')) bad('Choose a date');
+  d.email = validEmail(d.email) ? d.email : ''; d.name = String(d.name || '').slice(0, 120);
   if (new Date(d.date) < new Date(Date.now() + CONFIG.leadDays * 864e5)) bad(`Please choose dates at least ${CONFIG.leadDays} days ahead`);
   const q = quote(d);
   if (!q) bad('Choose a package');
   const taken = await bookedDates(env);
   if (span(d.date).some((x) => taken.includes(x))) bad('Sorry, those dates were just taken. Please choose others.', 409);
   const t = now();
-  const lead = await env.DB.prepare(`SELECT id, access_key FROM bookings WHERE email=? AND stage='lead' ORDER BY created_at DESC LIMIT 1`).bind(d.email).first();
+  const lead = d.email ? await env.DB.prepare(`SELECT id, access_key FROM bookings WHERE email=? AND stage='lead' ORDER BY created_at DESC LIMIT 1`).bind(d.email).first() : null;
   const id = lead?.id || 'CW-' + rid(6), key = lead?.access_key || rid(16);
   const vals = [d.name, d.email, d.phone || '', d.country || '', (d.notes || '').slice(0, 4000), d.date, q.packageId, q.guests, JSON.stringify(q.addons), q.total, q.deposit, t + 72 * 3600e3, t];
   if (lead) await env.DB.prepare(`UPDATE bookings SET stage='reserved', name=?, email=?, phone=?, country=?, notes=?, event_date=?, package_id=?, guests=?, addons=?, total=?, deposit=?, hold_until=?, updated_at=? WHERE id=?`).bind(...vals, id).run();

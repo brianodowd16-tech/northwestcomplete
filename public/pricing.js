@@ -8,14 +8,15 @@ export const CONFIG = {
   leadDays: 120,
   days: 3,
   dailyCapacity: 1,
-  wireAbove: 100000, // amounts above this are steered to wire transfer
-  whatsapp: '35699000000',
+  holdHours: 72,
+  bank: { name: 'Complete Weddings Ltd', iban: 'MT00 XXXX 0000 0000 0000 0000 0000 000', bic: 'XXXXMTMT', bankName: 'Your bank, Malta' }, // replace with real details
+  email: 'hello@complete.weddings',
   fx: { EUR: 1, USD: 1.08, GBP: 0.85, AUD: 1.65 }, // indicative display rates; invoiced in EUR
   included: ['Exclusive-use palazzo hotel, 3 nights', 'Superyacht and crew, all 3 days', 'Helicopter and seaplane transfers', 'Skydiving, golf, diving, wakeboarding, fishing', 'Spa', 'Food, drink, music, flowers, photo and film', 'Legal ceremony paperwork', 'Brían and the team on site throughout'],
   packages: [
-    { id: 'comino', name: 'Comino', guestsIncluded: 60, maxGuests: 90, base: 950000, perGuest: 6500, includes: ['One 60 m superyacht', 'Palazzo venue'] },
-    { id: 'gozo', name: 'Gozo', guestsIncluded: 120, maxGuests: 200, base: 2600000, perGuest: 9000, featured: true, includes: ['Two superyachts', 'Fortress venue, fireworks, headline band'] },
-    { id: 'malta', name: 'Malta', guestsIncluded: 200, maxGuests: 400, base: 6400000, perGuest: 12000, includes: ['Hotel buy-out, private jet handling', 'International headline artist'] },
+    { id: 'comino', name: 'Comino', guestsIncluded: 60, maxGuests: 90, base: 1900000, perGuest: 13000, includes: ['One 60 m superyacht', 'Palazzo venue'] },
+    { id: 'gozo', name: 'Gozo', guestsIncluded: 120, maxGuests: 200, base: 5200000, perGuest: 18000, includes: ['Two superyachts', 'Fortress venue, fireworks, headline band'] },
+    { id: 'malta', name: 'Malta', guestsIncluded: 200, maxGuests: 400, base: 12800000, perGuest: 24000, includes: ['Hotel buy-out, private jet handling', 'International headline artist'] },
   ],
   addons: [],
   // month index 0-11 -> multiplier
