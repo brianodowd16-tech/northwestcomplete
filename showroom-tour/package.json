@@ -12,7 +12,9 @@
     "ingest": "node scripts/ingest.mjs",
     "sync-catalog": "node scripts/sync-catalog.mjs",
     "validate": "node scripts/validate-tour.mjs",
-    "preview-file": "node scripts/build-preview.mjs"
+    "preview-file": "node scripts/build-preview.mjs",
+    "start": "node server/app.mjs",
+    "test": "node --test server/*.test.mjs"
   },
   "dependencies": {
     "@photo-sphere-viewer/core": "^5.15.1",
