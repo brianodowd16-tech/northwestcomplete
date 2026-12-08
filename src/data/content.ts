@@ -7,63 +7,63 @@ type Copy = { name: string; short: string; intro: string };
 const malta: Record<string, Copy> = {
   "mechanical-services": {
     name: "Engineering & Maintenance",
-    short: "Planned maintenance, diagnostics and engine care for motor yachts, by engineers who know your systems.",
+    short: "Scheduled servicing, diagnostics and repairs for inboard diesels, sterndrives and outboards.",
     intro:
-      "We take care of the engine room so you never have to think about it. Scheduled servicing, diagnostics and repairs for inboard diesels, sterndrives and outboards, carried out on your berth in Malta or Gozo, with a full service log for every visit.",
+      "Scheduled servicing, diagnostics and repairs for inboard diesels, sterndrives and outboards, carried out at your berth in Malta or Gozo. Every visit is recorded in a service log for your yacht.",
   },
   "machine-polishing": {
     name: "Paint & Gelcoat Correction",
-    short: "Multi-stage machine correction that returns hulls and superstructures to a deep, mirror finish.",
+    short: "Machine correction that removes oxidation and swirl marks, then seals the finish.",
     intro:
-      "The Mediterranean sun is unforgiving on gelcoat and paint. Our multi-stage correction removes oxidation and swirl marks, then seals the finish against UV and salt, so your yacht looks as it did on launch day. Full hull, topsides or bottomsides, priced per foot.",
+      "Machine correction removes oxidation and swirl marks from gelcoat and paint. The finish is then sealed against UV and salt. Choose the full hull, topsides or bottomsides, priced per foot.",
   },
   "fiberglass-restoration": {
     name: "Hull, Gelcoat & Antifouling",
-    short: "Invisible gelcoat repairs, osmosis treatment and premium antifouling at haul-out.",
+    short: "Gelcoat repairs, osmosis treatment and antifouling at haul-out.",
     intro:
-      "From a chipped transom to a full underwater programme at haul-out, our repairs are colour-matched and finished to a standard you won't find the join in. Antifouling is applied with the right system for warm Maltese waters.",
+      "Colour-matched gelcoat repairs, osmosis treatment and structural GRP work, plus antifouling at haul-out using a system suited to Maltese waters.",
   },
   "boat-brokerage": {
     name: "Brokerage & Acquisition",
-    short: "Discreet sale and acquisition of motor yachts, with an engineer's inspection behind every listing.",
+    short: "Sale and purchase of motor yachts, with an engineering inspection on every yacht we present.",
     intro:
-      "Whether you're selling, buying or moving up, we handle it quietly and thoroughly. Every yacht we present has been inspected by our own engineers, and we manage viewings, sea trials, survey and handover on your behalf.",
+      "We represent owners selling their yachts and buyers looking for one. Every yacht we present is inspected by our engineers, and we manage viewings, sea trials, survey and handover.",
   },
   "electrical-fit-out": {
     name: "Electrical & Navigation Systems",
-    short: "Clean, documented electrical installations, navigation electronics and shore power.",
+    short: "DC and AC systems, navigation electronics and shore power, installed and documented.",
     intro:
-      "Modern yachts live and die by their electrics. We design and install DC and AC systems, navigation and entertainment electronics and shore power to a standard that's documented, tidy and dependable.",
+      "Design and installation of DC and AC systems, navigation electronics and shore power. Every installation comes with wiring diagrams and documentation.",
   },
   "solar-battery-systems": {
     name: "Energy & Lithium Systems",
-    short: "Silent power at anchor: solar, lithium storage and inverter systems designed around how you cruise.",
+    short: "Solar, lithium batteries and inverters sized to how you use your yacht.",
     intro:
-      "Spend the night at Comino or Blue Lagoon without running the generator. We design and integrate solar arrays, lithium battery banks and inverters sized to your yacht and your cruising, with discreet mounting and app monitoring.",
+      "Solar arrays, lithium battery banks and inverters, sized to your yacht and the way you cruise, so you can spend longer at anchor without running the generator.",
   },
   "deep-cleaning": {
     name: "Detailing & Interior Care",
-    short: "Meticulous detailing inside and out, before guests arrive, after charters and through the season.",
+    short: "Interior and exterior detailing, as a one-off visit or a regular schedule.",
     intro:
-      "Teak, stainless, upholstery and glass, cared for to a five-star standard. Book a one-off detail before guests arrive or a weekly programme through the season, so your yacht is always ready when you are.",
+      "Detailing of teak, stainless, upholstery and glass, inside and out. Book a single visit before guests arrive, or a regular schedule through the season.",
   },
   welding: {
-    name: "Bespoke Stainless Fabrication",
-    short: "Made-to-measure stainless and aluminium: rails, arches, davits and fittings, polished to a mirror.",
+    name: "Stainless & Aluminium Fabrication",
+    short: "Rails, arches, davits and fittings in 316 stainless and aluminium, made to measure.",
     intro:
-      "Custom 316 stainless and aluminium work, designed and fabricated to match your yacht: pulpits, radar and solar arches, davits, bimini frames and brackets, finished to mirror polish.",
+      "Made-to-measure 316 stainless and aluminium work: pulpits, radar and solar arches, davits, bimini frames and brackets, polished to finish.",
   },
   "engine-sourcing": {
     name: "Repower & Engine Sourcing",
-    short: "Repowers and replacement engines sourced, supplied and fitted through our trade network.",
+    short: "Replacement engines specified, sourced, installed and commissioned.",
     intro:
-      "When it's time for new engines, we specify the right package, source it through our trade network and manage the whole repower: removal, installation, alignment and commissioning.",
+      "We specify the right engine package, source it through our trade suppliers and manage the repower: removal, installation, alignment and commissioning.",
   },
   "marina-design-consultancy": {
     name: "Marina Design Consultancy",
-    short: "Expert advice for new and expanding marinas, pontoons and private berths in Malta.",
+    short: "Advice on layout and services for new and expanding marinas and private berths.",
     intro:
-      "Planning a marina, extending pontoons or designing a private berth? We bring hands-on experience of how yachts are berthed, serviced and powered to help you build facilities that discerning owners want to use.",
+      "Advice for marina operators and owners planning new pontoons or private berths: layout, shore power, water, fuel, lifting and workshop facilities.",
   },
 };
 

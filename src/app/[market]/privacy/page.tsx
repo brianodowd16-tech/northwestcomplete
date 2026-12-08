@@ -10,16 +10,14 @@ export default async function PrivacyPage({ params }: { params: Promise<{ market
     <>
       <PageHeader title="Privacy Policy" />
       <article className="prose-legal mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <p className="rounded-md bg-brass-400/20 p-4 text-sm">
-          Template policy — please review for GDPR compliance before launch.
-        </p>
+        {/* Template policy: review for GDPR compliance before launch. */}
         <h2>Who we are</h2>
         <p>{m.name} is the data controller for personal data collected through {m.domain}. Contact {site.email} with any privacy question.</p>
         <h2>What we collect</h2>
         <ul>
           <li>Details you give us in enquiry forms: name, email, phone, boat details and your message.</li>
           <li>Order details: name, email, phone, billing and delivery address, and what you bought. Card payments are handled by myPOS.</li>
-          <li>Your basket is stored in your own browser (local storage) — it isn&apos;t sent to us until you check out.</li>
+          <li>Your basket is stored in your own browser (local storage). It isn&apos;t sent to us until you check out.</li>
         </ul>
         <h2>Why we use it</h2>
         <p>To respond to enquiries, deliver services and products you have paid for, and meet our legal and tax obligations. We do not sell your data or use it for marketing without your consent.</p>

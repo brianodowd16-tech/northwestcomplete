@@ -22,7 +22,7 @@ export default async function BoatsPage({ params }: { params: Promise<{ market: 
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-navy-50 p-5">
           <p className="text-navy-900">
-            <span className="font-semibold">Selling a {m.luxury ? "yacht" : "boat"}?</span> We prepare, present and sell it for you, discreetly.
+            <span className="font-semibold">Selling a {m.luxury ? "yacht" : "boat"}?</span> We prepare, present and sell it for you.
           </p>
           <Link href="/boats/sell" className="rounded-md bg-navy-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-700">
             Sell your {m.luxury ? "yacht" : "boat"}

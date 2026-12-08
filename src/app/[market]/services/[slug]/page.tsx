@@ -66,7 +66,7 @@ export default async function ServicePage({ params }: { params: Params }) {
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               {lux ? (
                 <>
-                  <li>Book and pay online, or request a tailored proposal.</li>
+                  <li>Book and pay online, or request a written proposal.</li>
                   <li>{site.contactName} confirms a date within one working day, around your plans and your guests.</li>
                   <li>Any additional work is agreed with you in writing before we start.</li>
                 </>
@@ -118,7 +118,7 @@ export default async function ServicePage({ params }: { params: Params }) {
           </div>
           <p className="mt-4 text-sm text-slate-500">
             {lux
-              ? "Prices include VAT. Per-foot prices use your yacht's overall length. Larger or bespoke projects receive a tailored proposal. We work across Malta and Gozo."
+              ? "Prices include VAT. Per-foot prices use your yacht's overall length. Larger projects are quoted in writing. We work across Malta and Gozo."
               : ""}
           </p>
         </section>
@@ -126,7 +126,7 @@ export default async function ServicePage({ params }: { params: Params }) {
 
       <section className="bg-white py-14">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <h2 className="font-display text-2xl font-bold text-navy-900">{lux ? "Request a private proposal" : "Need something bespoke?"}</h2>
+          <h2 className="font-display text-2xl font-bold text-navy-900">{lux ? "Request a written proposal" : "Need something bespoke?"}</h2>
           <p className="mt-2 text-slate-600">
             Tell us about your {thing} and what you need and we&apos;ll send a detailed written proposal. Or{" "}
             <Link href="/contact" className="font-semibold text-sea-700 underline">contact us</Link> directly.

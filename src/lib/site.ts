@@ -6,6 +6,13 @@ export const site = {
   /** WhatsApp click-to-chat link (number in international format, digits only). */
   whatsapp: "https://wa.me/353864523131",
   currency: "eur",
+  /** Registered company details, shown in the footer. Fill in before launch (EU e-commerce rules require them). */
+  legal: {
+    company: "",
+    registration: "",
+    vat: "",
+    address: "",
+  },
 };
 
 export type MarketId = "mt";
@@ -37,7 +44,7 @@ export const MARKETS: Record<MarketId, Market> = {
     name: "Northwest Yachting",
     domain: "northwestboatmaintenance.com",
     url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://northwestboatmaintenance.com",
-    tagline: "Discreet yacht care, refit and brokerage in Malta",
+    tagline: "Yacht maintenance, detailing and brokerage in Malta",
     region: "Malta & Gozo",
     areas: ["Grand Harbour", "Valletta", "Birgu", "Msida", "Portomaso", "Manoel Island", "Mġarr, Gozo"],
     countries: ["Malta"],

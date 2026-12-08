@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 
 export const metadata: Metadata = {
   title: "Sell Your Boat",
-  description: "Sell your boat through Northwest Boat Maintenance — valuation, preparation, photography, listing and sale handled for you.",
+  description: "Sell your yacht through Northwest Yachting in Malta: valuation, presentation, viewings and handover.",
 };
 
 const steps = [
@@ -22,8 +22,8 @@ export default async function SellPage({ params }: { params: Promise<{ market: s
     <>
       <PageHeader
         eyebrow="Brokerage"
-        title={m.luxury ? "Sell your yacht, discreetly" : "Sell your boat with us"}
-        intro={m.luxury ? "Confidential valuation, presentation and sale, handled end to end. As engineers we can show buyers exactly what they're getting, which means smoother negotiations and fewer surprises." : "As marine engineers, we can tell buyers exactly what they're getting — which means faster sales and fewer surprises."}
+        title={m.luxury ? "Sell your yacht" : "Sell your boat with us"}
+        intro="Valuation, presentation and sale, handled for you. As engineers we can show buyers exactly what they're getting."
       />
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_1.3fr]">
         <ol className="space-y-6">

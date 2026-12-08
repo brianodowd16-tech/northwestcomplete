@@ -10,9 +10,7 @@ export default async function TermsPage({ params }: { params: Promise<{ market: 
     <>
       <PageHeader title="Terms & Conditions" />
       <article className="prose-legal mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <p className="rounded-md bg-brass-400/20 p-4 text-sm">
-          Template terms — please have these reviewed by a solicitor before launch.
-        </p>
+        {/* Template terms: have these reviewed by a Maltese lawyer before launch. */}
         <h2>1. About us</h2>
         <p>This website is operated by {m.name} ({m.domain}), operating in Malta and Gozo. Contact: {site.email}.</p>
         <h2>2. Prices & payment</h2>
@@ -22,7 +20,7 @@ export default async function TermsPage({ params }: { params: Promise<{ market: 
           <li>Online service purchases and deposits secure a booking. We will contact you within one working day to agree a date.</li>
           <li>Per-foot pricing is based on the overall boat length you provide. If the actual length differs, we will adjust the price before starting work.</li>
           <li>Parts and materials are extra unless stated. Any additional work found during a job will be quoted and agreed before we proceed.</li>
-          <li>You may cancel a service booking for a full refund up to 48 hours before the agreed date. Deposits for bespoke work (including ordered components) are refundable less any costs already incurred.</li>
+          <li>You may cancel a service booking for a full refund up to 48 hours before the agreed date. Deposits for custom work (including ordered components) are refundable less any costs already incurred.</li>
           <li>Inspection fees are deducted from the final invoice if you proceed with the quoted work.</li>
         </ul>
         <h2>4. Shop orders, delivery & returns</h2>

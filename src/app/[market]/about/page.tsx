@@ -6,24 +6,24 @@ import { site, getMarket } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About Us",
-  description: "The team behind Northwest Yachting: discreet yacht care, refit and brokerage in Malta and Gozo.",
+  description: "About Northwest Yachting: yacht maintenance, detailing and brokerage in Malta and Gozo.",
 };
 
 const COPY = {
   mt: {
-    title: "A personal service for yacht owners in Malta",
-    intro: `Northwest Yachting is a small, senior team led by ${site.contactName}, caring for motor yachts in Malta and Gozo.`,
+    title: "About Northwest Yachting",
+    intro: `Yacht maintenance, detailing and brokerage in Malta and Gozo, led by ${site.contactName}.`,
     body: [
-      "Owners come to us because they want one trusted team rather than a list of contractors. Engineering, paint and gelcoat, fabrication, energy systems and detailing are planned together and delivered to a single standard: ours.",
-      "We work by appointment and with complete discretion, around your schedule, your crew and your guests. Your yacht's history, systems and preferences are recorded, so nothing is ever left to chance.",
-      "We work alongside Mecca Marine and Granfort Yachts, and our engineering background is why buyers trust the yachts we present for sale.",
+      "We look after motor yachts in Malta and Gozo: engineering, paint and gelcoat, fabrication, energy systems and detailing. One team plans and carries out the work, so owners deal with one point of contact.",
+      "We work by appointment, around your schedule and your guests, and keep a record of each yacht's systems and service history.",
+      "We work in partnership with Mecca Marine and Granfort Yachts.",
     ],
     cards: [
       ["anchor", "At your berth", "We come to you, wherever your yacht is kept."],
-      ["check", "Written proposals", "A clear, detailed proposal before any work begins."],
+      ["check", "Written quotes", "Larger projects are quoted in writing before work begins."],
       ["pin", "Malta & Gozo", "Grand Harbour, Msida, Portomaso, Manoel Island and Mġarr."],
     ],
-    cta: "Arrange a private consultation",
+    cta: "Contact us",
   },
 };
 

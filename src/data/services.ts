@@ -31,7 +31,7 @@ export const services: Service[] = [
     intro:
       "From annual servicing to full engine rebuilds, we look after petrol and diesel, inboard, outboard and sterndrive engines. We come to your marina, mooring or yard in Malta and Gozo, or you can bring the boat to us.",
     includes: [
-      "Annual engine service — oils, filters, impellers, belts, anodes",
+      "Annual engine service, oils, filters, impellers, belts, anodes",
       "Fault finding & diagnostics (Volvo Penta, Yanmar, Mercury, Yamaha, Suzuki, Honda, Beta & more)",
       "Sterndrive & saildrive servicing, bellows and seals",
       "Cooling, fuel and exhaust system repairs",
@@ -60,8 +60,8 @@ export const services: Service[] = [
     ],
     options: [
       { id: "polish-full", name: "Full machine polish (topsides & bottomsides)", description: "Multi-stage machine polish of the whole hull, topsides and bottomsides. Price per foot.", price: 12000, unit: "per-foot" },
-      { id: "polish-topsides", name: "Machine polish — topsides only", description: "Machine polish of the hull above the waterline. Price per foot.", price: 9000, unit: "per-foot" },
-      { id: "polish-bottomsides", name: "Machine polish — bottomsides only", description: "Machine polish of the hull below the waterline. Price per foot.", price: 9000, unit: "per-foot" },
+      { id: "polish-topsides", name: "Machine polish, topsides only", description: "Machine polish of the hull above the waterline. Price per foot.", price: 9000, unit: "per-foot" },
+      { id: "polish-bottomsides", name: "Machine polish, bottomsides only", description: "Machine polish of the hull below the waterline. Price per foot.", price: 9000, unit: "per-foot" },
       { id: "polish-wash-wax", name: "Chemical machine wash & wax", description: "Chemical wash to lift dirt and staining, then a machine-applied wax. Price per foot.", price: 4500, unit: "per-foot" },
     ],
   },
@@ -91,7 +91,7 @@ export const services: Service[] = [
     slug: "boat-brokerage",
     image: { src: "/images/hero-yacht.webp", alt: "Motor yacht at anchor on calm blue water", width: 1600, height: 901 },
     name: "Boat Brokerage & Sales",
-    short: "Sell your boat with us or find your next one — prepared, presented and sold.",
+    short: "Sell your boat with us or find your next one, prepared, presented and sold.",
     icon: "anchor",
     intro:
       "We list, prepare, photograph and sell boats on behalf of owners in Malta and Gozo. Because we're engineers first, every boat we sell is inspected and buyers get an honest picture of what they're getting.",
@@ -130,17 +130,17 @@ export const services: Service[] = [
   {
     slug: "solar-battery-systems",
     name: "Solar & Battery Systems",
-    short: "Off-grid power design and installation — solar, lithium, inverters, monitoring.",
+    short: "Off-grid power design and installation, solar, lithium, inverters, monitoring.",
     icon: "sun",
     intro:
-      "Live aboard, cruise further or just stop running the engine to charge. We design and install complete solar and lithium battery systems sized to how you actually use your boat — from a single panel to a full off-grid setup.",
+      "Live aboard, cruise further or just stop running the engine to charge. We design and install complete solar and lithium battery systems sized to how you actually use your boat, from a single panel to a full off-grid setup.",
     includes: [
       "Energy audit and system design report",
       "Rigid and flexible solar panels, MPPT controllers",
       "LiFePO4 lithium battery banks with BMS",
       "DC-DC chargers, inverter/chargers and alternator protection",
       "Battery monitoring and Bluetooth/app integration",
-      "Bespoke stainless/aluminium solar mounts (see Welding)",
+      "Stainless or aluminium solar mounts (see Fabrication)",
     ],
     options: [
       { id: "solar-design", name: "Solar & battery system design", description: "Energy audit, component spec, wiring diagram and fixed install quote.", price: 45000, unit: "fixed" },
@@ -153,7 +153,7 @@ export const services: Service[] = [
     short: "Hull, deck and interior deep clean, mould treatment and upholstery.",
     icon: "droplet",
     intro:
-      "A thorough top-to-bottom clean inside and out — ideal at launch, before a sale or after a long lay-up. Priced per foot of boat length.",
+      "A thorough top-to-bottom clean inside and out, ideal at launch, before a sale or after a long lay-up. Priced per foot of boat length.",
     includes: [
       "Hull, deck and superstructure wash and decontamination",
       "Teak cleaning and brightening",
@@ -164,7 +164,7 @@ export const services: Service[] = [
     ],
     options: [
       { id: "clean-exterior", name: "Exterior deep clean", description: "Hull, deck, superstructure, canvas and glass. Price per foot.", price: 3600, unit: "per-foot" },
-      { id: "clean-full", name: "Full valet — inside & out", description: "Exterior plus interior, bilges, mould treatment and upholstery. Price per foot.", price: 6600, unit: "per-foot" },
+      { id: "clean-full", name: "Full valet, inside & out", description: "Exterior plus interior, bilges, mould treatment and upholstery. Price per foot.", price: 6600, unit: "per-foot" },
     ],
   },
   {
@@ -173,7 +173,7 @@ export const services: Service[] = [
     short: "Stainless & aluminium TIG/MIG welding, rails, arches, brackets and repairs.",
     icon: "flame",
     intro:
-      "Marine-grade stainless steel and aluminium fabrication and repair — on-site or in the workshop. Bespoke pulpits, rails, radar arches, solar frames, davits and engine brackets made to measure.",
+      "Marine-grade stainless steel and aluminium fabrication and repair, on-site or in the workshop. Made-to-measure pulpits, rails, radar arches, solar frames, davits and engine brackets made to measure.",
     includes: [
       "316 stainless steel TIG welding & polishing",
       "Aluminium hull and tank repairs",
@@ -183,7 +183,7 @@ export const services: Service[] = [
     ],
     options: [
       { id: "weld-callout", name: "Mobile welding call-out (first hour)", description: "On-site repair. Further time billed at the hourly rate.", price: 45000, unit: "fixed" },
-      { id: "weld-design", name: "Custom fabrication design & measure", description: "Site visit, measurements and drawings for a bespoke arch, rail or frame.", price: 52500, unit: "fixed" },
+      { id: "weld-design", name: "Custom fabrication design & measure", description: "Site visit, measurements and drawings for a custom arch, rail or frame.", price: 52500, unit: "fixed" },
     ],
   },
   {
@@ -192,7 +192,7 @@ export const services: Service[] = [
     short: "New, reconditioned and used marine engines found, supplied and fitted.",
     icon: "cog",
     intro:
-      "Need a replacement engine or a repower? Tell us what you have and what you need — we'll source new, reconditioned or quality used engines and gearboxes through our trade network, then supply and fit.",
+      "Need a replacement engine or a repower? Tell us what you have and what you need, we'll source new, reconditioned or quality used engines and gearboxes through our trade network, then supply and fit.",
     includes: [
       "Like-for-like replacements and repower recommendations",
       "New, reconditioned and inspected used engines",

@@ -56,7 +56,7 @@ export function EnquiryForm({ type, fields = [], submitLabel = "Send enquiry", d
   if (status === "sent") {
     return (
       <div className="rounded-xl border border-sea-200 bg-sea-50 p-6 text-sea-900">
-        <p className="font-display text-lg font-semibold">Thanks — we&apos;ve got your message.</p>
+        <p className="font-display text-lg font-semibold">Thank you. We&apos;ve received your message.</p>
         <p className="mt-1 text-sm">We&apos;ll get back to you within one working day.</p>
       </div>
     );

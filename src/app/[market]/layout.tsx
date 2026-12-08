@@ -21,7 +21,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const m = getMarket((await params).market);
   const description =
-    "Northwest Yachting: discreet yacht management, engineering, paint and gelcoat correction, refit, energy systems, brokerage and marina consultancy for yacht owners in Malta and Gozo.";
+    "Northwest Yachting: yacht engineering, paint and gelcoat correction, antifouling, detailing, energy systems and brokerage in Malta and Gozo.";
   return {
     metadataBase: new URL(m.url),
     title: { default: `${m.name} | ${m.tagline}`, template: `%s | ${m.name}` },

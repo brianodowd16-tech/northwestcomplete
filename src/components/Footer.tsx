@@ -18,10 +18,10 @@ const EXPLORE = {
 
 const CTA = {
   mt: {
-    eyebrow: `Your yacht, personally attended`,
-    title: "Speak to",
-    accent: `${site.contactName} directly.`,
-    body: `One call or message and ${site.contactName} takes it from there: a discreet visit to your berth, a clear proposal and the work done to the highest standard.`,
+    eyebrow: "Contact",
+    title: "Arrange a visit",
+    accent: "to your berth.",
+    body: `Call or message ${site.contactName} to arrange an inspection, or email the details of your yacht and the work you need.`,
   },
 };
 
@@ -173,7 +173,12 @@ export function Footer({ market }: { market: Market }) {
           </div>
         )}
         <div className="flex flex-col gap-4 border-t border-white/10 py-6 text-sm text-white/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} {market.name}. All prices in euro and include VAT.</p>
+          <p>
+            © {new Date().getFullYear()} {site.legal.company || market.name}
+            {site.legal.registration && ` · Company reg. ${site.legal.registration}`}
+            {site.legal.vat && ` · VAT ${site.legal.vat}`}
+            {site.legal.address && ` · ${site.legal.address}`}. All prices in euro and include VAT.
+          </p>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <span>Secure card payments by myPOS</span>
             <Link href="/terms" className="hover:text-white">Terms</Link>

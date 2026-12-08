@@ -21,7 +21,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ marke
         title="Complete care for your yacht"
         intro={
           m.luxury
-            ? "From planned maintenance to full refits, every service can be booked and paid for online, or start with a tailored proposal. Delivered by our own team across Malta and Gozo."
+            ? "Every service can be booked and paid for online, or start with a written proposal. All work is carried out by our own team in Malta and Gozo."
             : "Standard jobs can be booked and paid for online. Bigger projects start with an inspection or deposit and a fixed written quote."
         }
       />
