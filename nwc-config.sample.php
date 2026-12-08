@@ -21,7 +21,7 @@ return [
 
     // --- The product ---
     'site_url'     => 'https://northwestcomplete.com',
-    'audit_amount' => 50000,              // in cents: 50000 = €500.00
+    'audit_amount' => 100000,              // in cents: 100000 = €1,000.00
     'currency'     => 'EUR',
     'audit_name'   => 'Comprehensive systems audit',
 

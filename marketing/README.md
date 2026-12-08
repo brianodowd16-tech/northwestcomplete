@@ -13,7 +13,7 @@ Everything here is for **posting**, not for the website (the deploy workflow ski
 - 2026-10-30 (Friday): **5 signs your business has outgrown its systems** [Pain points]
 - 2026-11-02 (Monday): **Hi, I'm Brían** [Founder]
 - 2026-11-03 (Tuesday): **Jargon buster: ERP** [Education]
-- 2026-11-04 (Wednesday): **What's in a €500 systems audit** [Offer]
+- 2026-11-04 (Wednesday): **What's in a €1,000 systems audit** [Offer]
 - 2026-11-05 (Thursday): **Tech jargon, in plain English** [Education]
 - 2026-11-06 (Friday): **Myth: you have to replace everything** [Objections]
 - 2026-11-09 (Monday): **What does digital transformation mean?** [Education]
@@ -46,7 +46,7 @@ Everything here is for **posting**, not for the website (the deploy workflow ski
 Modern technology, made simple.
 Systems audits · Automation · Microsoft 365
 Founder-led. Plain English.
-Book a €500 systems audit 👇
+Book a €1,000 systems audit 👇
 
 **Instagram link:** https://northwestcomplete.com/ig/
 
@@ -57,7 +57,7 @@ Book a €500 systems audit 👇
 **LinkedIn company About**
 Northwest Complete helps established businesses replace outdated, disconnected systems with modern, secure technology, explained in plain English.
 
-Every project starts with a €500 systems audit: a comprehensive review of your software, equipment, security, costs and how information flows, followed by a prioritised plan with a fixed price.
+Every project starts with a €1,000 systems audit: a comprehensive review of your software, equipment, security, costs and how information flows, followed by a prioritised plan with a fixed price.
 
 What we do:
 - Digital transformation planning and systems audits

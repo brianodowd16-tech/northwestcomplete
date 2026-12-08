@@ -64,93 +64,12 @@ document.querySelectorAll(".card").forEach((card) => {
   });
 });
 
-// Buttons that pre-select a service in the contact form
-document.querySelectorAll("[data-service]").forEach((link) => {
-  link.addEventListener("click", () => {
-    const select = document.getElementById("service");
-    if (select) select.value = link.dataset.service;
-  });
-});
-
-// Remember which campaign link brought the visitor here, so enquiries show their source.
-try {
-  const q = new URLSearchParams(location.search);
-  if (q.has("utm_source")) {
-    sessionStorage.setItem("nwc_utm", JSON.stringify([q.get("utm_source"), q.get("utm_medium"), q.get("utm_campaign"), q.get("utm_content")].filter(Boolean)));
-  }
-} catch { /* storage unavailable: enquiries simply show no source */ }
-const addSource = (formEl) => {
-  let v = "";
-  try { v = (JSON.parse(sessionStorage.getItem("nwc_utm") || "[]") || []).join(" / "); } catch { /* ignore */ }
-  let input = formEl.querySelector('input[name="source"]');
-  if (!input) { input = document.createElement("input"); input.type = "hidden"; input.name = "source"; formEl.appendChild(input); }
-  input.value = v;
-};
-
-// Booking page: remind the visitor of the challenge they chose on the home page.
-try {
-  const notes = document.getElementById("co-notes");
-  const chosen = sessionStorage.getItem("nwc_problem");
-  if (notes && chosen && !notes.value) notes.value = `What I'd most like to fix: ${chosen}\n`;
-} catch { /* ignore */ }
-
 // Contact details
 document.querySelectorAll("[data-contact-email]").forEach((a) => {
   a.href = `mailto:${CONTACT_EMAIL}`;
   a.textContent = CONTACT_EMAIL;
 });
 document.getElementById("year").textContent = new Date().getFullYear();
-
-// Contact form: validate, then send to contact.php on the server
-const form = document.getElementById("contact-form");
-if (form) {
-  const status = form.querySelector(".form__status");
-  const submitBtn = form.querySelector('button[type="submit"]');
-  document.getElementById("form-started").value = Date.now();
-
-  const setStatus = (msg, isError) => {
-    status.textContent = msg;
-    status.classList.toggle("is-error", Boolean(isError));
-  };
-
-  // Result of a no-JavaScript submission (contact.php redirects back here)
-  const params = new URLSearchParams(location.search);
-  if (params.has("sent")) setStatus("Thanks, your enquiry has been sent. We'll be in touch within one working day.");
-  if (params.has("error")) setStatus(`Your enquiry could not be sent. Please email us at ${CONTACT_EMAIL}.`, true);
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    let valid = true;
-    form.querySelectorAll("[required]").forEach((field) => {
-      const ok = field.value.trim() !== "" && field.checkValidity();
-      field.classList.toggle("is-invalid", !ok);
-      if (!ok) valid = false;
-    });
-    if (!valid) {
-      setStatus("Please fill in your name, a valid email and a message.", true);
-      return;
-    }
-
-    addSource(form);
-    submitBtn.disabled = true;
-    setStatus("Sending…");
-    try {
-      const res = await fetch(form.action, {
-        method: "POST",
-        body: new FormData(form),
-        headers: { "X-Requested-With": "fetch" },
-      });
-      const data = await res.json();
-      setStatus(data.message, !data.ok);
-      if (data.ok) form.reset();
-    } catch {
-      setStatus(`Your enquiry could not be sent. Please email us at ${CONTACT_EMAIL}.`, true);
-    } finally {
-      submitBtn.disabled = false;
-      document.getElementById("form-started").value = Date.now();
-    }
-  });
-}
 
 // Audit checkout: send details to the server, then post the signed form to myPOS's payment page
 const checkoutForm = document.getElementById("checkout-form");

@@ -31,7 +31,7 @@ function nwc_config(): array
         'mypos_sandbox'             => true,
         'mypos_checkout_url'        => '',
         'site_url'                  => 'https://northwestcomplete.com',
-        'audit_amount'              => 50000,
+        'audit_amount'              => 100000,
         'currency'                  => 'EUR',
         'audit_name'                => 'Comprehensive systems audit',
         'notify_email'              => 'hello@northwestcomplete.com',
@@ -823,7 +823,7 @@ function email_enquiry_nudge(array $l): bool
     $first = first_name($l['name']);
     $link = rtrim($c['site_url'], '/') . '/book-audit.html?utm_source=email&utm_medium=followup&utm_campaign=enquiry';
     return send_personal($l['email'], 'Thanks for getting in touch',
-        "Hi $first,\n\nThanks again for your message. If it helps while we talk, the quickest way to see exactly where your technology is costing you time and money is our €500 systems audit. It's a fixed price, I run it myself, and you get the findings in plain English with a prioritised plan:\n\n$link\n\n"
+        "Hi $first,\n\nThanks again for your message. If it helps while we talk, the quickest way to see exactly where your technology is costing you time and money is our €1,000 systems audit. It's a fixed price, I run it myself, and you get the findings in plain English with a prioritised plan:\n\n$link\n\n"
         . "Or simply reply to this email with any questions.\n" . followup_footer());
 }
 

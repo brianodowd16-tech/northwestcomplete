@@ -1,6 +1,6 @@
 # Malta-first playbook
 
-Offer: **Comprehensive systems audit, €500 fixed price**. Landing page: `northwestcomplete.com/malta.html` (use `?utm_source=...` links so every booking shows its source).
+Offer: **Comprehensive systems audit, €1,000 fixed price**. Landing page: `northwestcomplete.com/malta.html` (use `?utm_source=...` links so every booking shows its source).
 
 ## Who to win first
 1. **Hospitality and tourism:** hotels, guesthouses, restaurants, dive and activity operators, spas. Lead with Mews, SiteMinder, Try.be, Salto, online booking and payments that reach Xero on their own. Proof: Drumhierny Woodland Hideaway.
@@ -28,10 +28,10 @@ Offer: **Comprehensive systems audit, €500 fixed price**. Landing page: `north
 > Hi {Name}, I'm Brían, founder of Northwest Complete. We help established {hotels / businesses} in Malta connect their booking, payments and accounts so nothing is typed in twice. We work with Drumhierny Woodland Hideaway in Ireland. Would a short call be useful?
 
 **Follow-up (3 days later)**
-> Thanks for connecting, {Name}. Our €500 systems audit shows exactly where time and money leak across your software, with a plain-English action plan. Here's the page for Malta: northwestcomplete.com/malta.html?utm_source=linkedin&utm_medium=message&utm_campaign=malta. Happy to walk you through it.
+> Thanks for connecting, {Name}. Our €1,000 systems audit shows exactly where time and money leak across your software, with a plain-English action plan. Here's the page for Malta: northwestcomplete.com/malta.html?utm_source=linkedin&utm_medium=message&utm_campaign=malta. Happy to walk you through it.
 
 **Introducer (accountant / bookkeeper)**
-> Hi {Name}, many of your clients probably retype the same figures into Xero every month. We audit and automate that for a fixed €500 and send you a short report you can use with the client. Want to try it on one client?
+> Hi {Name}, many of your clients probably retype the same figures into Xero every month. We audit and automate that for a fixed €1,000 and send you a short report you can use with the client. Want to try it on one client?
 
 ## Track
 Every enquiry and booking shows its **Source** (email, Odoo, order record). Review weekly: double down on the channel with the most bookings.

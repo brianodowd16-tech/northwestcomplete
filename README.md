@@ -2,7 +2,7 @@
 
 Marketing website for Northwest Complete Limited: full stack software, booking platforms, POS, accounting automation, n8n workflows, ticketing, business hardware/software installation, Meta ads and Canva design.
 
-Static site with no build step, plus one PHP file for the contact form. Hosted on Hostinger.
+Static site with no build step, plus PHP endpoints for payment, automation and the private dashboard. Hosted on Hostinger.
 
 ## Deploying
 
@@ -22,20 +22,19 @@ To deploy manually, open **Actions → Deploy to Hostinger → Run workflow**.
 
 - `index.html`: home page
 - `about.html`: story, vision, values and team
-- `book-audit.html`, `payment-complete.html`: €500 systems audit booking and payment result
+- `book-audit.html`, `payment-complete.html`: €1,000 systems audit booking and payment result
 - `api/`: myPOS checkout, payment notification, Xero connection and automations (see below)
 - `terms.html`, `privacy.html`: terms and refund policy and privacy notice (required for payment provider approval)
 - `.htaccess`: HTTPS and canonical redirects, security headers, caching, compression
 - `robots.txt`, `sitemap.xml`, `404.html`, `assets/og-image.png`: search and sharing
 - `tests/`: end-to-end payment test and static site checks (run in CI on every push)
 - `styles.css`: styles
-- `script.js`: nav, scroll animations, sends the contact form to `contact.php`
-- `contact.php`: emails enquiries to `TO_EMAIL` (set at the top). Includes a honeypot, a minimum fill time and a limit of 5 enquiries per visitor per hour. `FROM_EMAIL` must be a real mailbox on the domain.
+- `script.js`: nav, scroll animations, checkout, tracking
 - `assets/logos/`: partner logos from [Simple Icons](https://simpleicons.org) (CC0). SiteMinder, Mews, Try.be, Salto and HikCentral aren't in Simple Icons, so they're shown as text wordmarks. Drop official SVGs in here and swap them in `index.html` if you have them.
 
 ## Audit checkout and automations
 
-Clients book the €500 systems audit on `book-audit.html` and pay by card on myPOS's hosted payment page. The site sends a signed form to myPOS; when the customer pays, myPOS posts a signed notification to `api/mypos-notify.php`. The signature is verified with myPOS's public certificate, and the amount, currency and store are checked against our own order record before the site runs each enabled step once:
+Clients book the €1,000 systems audit on `book-audit.html` and pay by card on myPOS's hosted payment page. The site sends a signed form to myPOS; when the customer pays, myPOS posts a signed notification to `api/mypos-notify.php`. The signature is verified with myPOS's public certificate, and the amount, currency and store are checked against our own order record before the site runs each enabled step once:
 
 1. **Xero:** creates an approved sales invoice (no VAT), records the payment against the bank account you choose, and emails the invoice to the client.
 2. **Odoo CRM:** creates or updates the contact and adds an opportunity marked as won.
@@ -43,7 +42,6 @@ Clients book the €500 systems audit on `book-audit.html` and pay by card on my
 4. **Team email:** full details plus how every step went.
 5. **Optional webhook:** the paid order as signed JSON, for n8n, Make or Zapier.
 
-Website enquiries (`contact.php`) also create a contact and a new lead in your Odoo CRM pipeline when Odoo is configured, and send the enquirer an automatic acknowledgement from Brían.
 
 A step that fails never blocks the others; the team email shows what failed. A forged or wrong-amount notification is never accepted.
 

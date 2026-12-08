@@ -57,7 +57,6 @@
     const p = $(".answer__say", answer);
     type(p, p.dataset.say);
     say.textContent = "Great choice. Here's how I'd help.";
-    $("[data-welcome-ask]").dataset.service = answer.dataset.service;
     remember(key, selectedLabel);
     if (focus) {
       $(".answer__title", answer).focus({ preventScroll: true });
@@ -99,11 +98,6 @@
       });
       b.addEventListener("pointerleave", () => { b.style.setProperty("--ry", "0deg"); b.style.setProperty("--rx", "0deg"); });
     }
-  });
-  // The booking and contact buttons carry the choice forward.
-  $("[data-welcome-ask]").addEventListener("click", (e) => {
-    const sel = document.getElementById("service");
-    if (sel && e.currentTarget.dataset.service) sel.value = e.currentTarget.dataset.service;
   });
 
   /* ---- 3D scene: orbit spin, pointer tilt, drag to rotate ---- */

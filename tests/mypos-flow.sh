@@ -43,7 +43,7 @@ echo "$R" | php -r '$d=json_decode(stream_get_contents(STDIN),true); foreach($d[
 SIG=$(echo "$R" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo $d["fields"]["Signature"];')
 ACTION=$(echo "$R" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo $d["action"];')
 [ "$ACTION" = "https://www.mypos.com/vmp/checkout-test" ] || fail "unexpected action $ACTION"
-echo "$R" | grep -q '"Amount":"500.00"' || fail "amount not 500.00"
+echo "$R" | grep -q '"Amount":"1000.00"' || fail "amount not 500.00"
 
 # 2. Independently check the checkout signature with the openssl CLI.
 paste -sd- "$T/values.txt" | tr -d '\n' | base64 -w0 > "$T/payload.txt"
@@ -64,15 +64,15 @@ notify() { # amount signature_mode
     --data-urlencode 'IPC_Trnref=IPC_TRN_123' --data-urlencode 'RequestSTAN=STAN1' --data-urlencode 'RequestDateTime=2026-11-19 10:00:00' \
     --data-urlencode "Signature=$sig" "$BASE/api/mypos-notify.php"
 }
-[ "$(notify 500.00 bad)" = 401 ] || fail "forged notification was not rejected"
+[ "$(notify 1000.00 bad)" = 401 ] || fail "forged notification was not rejected"
 echo "ok  forged notification rejected"
 S=$(curl -s "$BASE/api/order-status.php?ref=$REF"); echo "$S" | grep -q '"pending"' || fail "should still be pending: $S"
 [ "$(notify 1.00)" = 200 ] || fail "wrong-amount notification"
 S=$(curl -s "$BASE/api/order-status.php?ref=$REF"); echo "$S" | grep -q '"pending"' || fail "wrong amount must not mark paid: $S"
 echo "ok  wrong amount not accepted"
-[ "$(notify 500.00)" = 200 ] && grep -qx OK "$T/n.out" || fail "valid notification not acknowledged"
+[ "$(notify 1000.00)" = 200 ] && grep -qx OK "$T/n.out" || fail "valid notification not acknowledged"
 S=$(curl -s "$BASE/api/order-status.php?ref=$REF"); echo "$S" | grep -q '"paid"' || fail "should be paid: $S"
-[ "$(notify 500.00)" = 200 ] || fail "repeat notification"
+[ "$(notify 1000.00)" = 200 ] || fail "repeat notification"
 CLIENT=$(grep -c "^To: pat@example.com" "$T/mail.log" || true)
 [ "$CLIENT" = 1 ] || fail "client email sent $CLIENT times (expected once)"
 grep -q 'myPOS transaction IPC_TRN_123' "$T/mail.log" || fail "team email missing transaction"
@@ -82,14 +82,8 @@ echo "ok  paid once, repeat notification harmless, emails sent once"
 [ "$(grep -c 'crm.lead/create' "$T/odoo.log")" = 1 ] || fail "expected one Odoo opportunity create"
 [ "$(grep -c 'crm.lead/action_set_won' "$T/odoo.log")" = 1 ] || fail "opportunity not marked won"
 grep -q 'Bearer KEY123' "$T/odoo.log" || fail "Odoo API key not sent"
-grep -q '"expected_revenue":500' "$T/odoo.log" || fail "opportunity value wrong"
+grep -q '"expected_revenue":1000' "$T/odoo.log" || fail "opportunity value wrong"
 echo "ok  Odoo contact and won opportunity created once"
-# 5. Website enquiry creates a lead and an auto-reply.
-curl -s -H 'X-Requested-With: fetch' --data-urlencode 'name=Sam Byrne' --data-urlencode 'email=sam@example.com' \
-  --data-urlencode 'message=Need a new booking system' --data started=1 "$BASE/contact.php" | grep -q '"ok":true' || fail "contact form"
-[ "$(grep -c 'crm.lead/create' "$T/odoo.log")" = 2 ] || fail "enquiry did not create an Odoo lead"
-grep -q "^To: sam@example.com" "$T/mail.log" || fail "no auto-reply to enquirer"
-echo "ok  enquiry created an Odoo lead and sent an auto-reply"
 # 6. Older Odoo (/jsonrpc) path: logs in, then creates the contact and the lead.
 cat > "$T/legacy.php" <<PHP
 <?php return ['odoo_url' => 'http://127.0.0.1:$((PORT+1))', 'odoo_db' => 'nwc', 'odoo_login' => 'me@example.com',

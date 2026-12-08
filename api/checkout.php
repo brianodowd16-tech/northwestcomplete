@@ -1,6 +1,6 @@
 <?php
 /**
- * Starts a €500 systems audit payment: saves the client's details and returns
+ * Starts a €1,000 systems audit payment: saves the client's details and returns
  * a signed form that sends the browser to myPOS's hosted checkout page.
  */
 require __DIR__ . '/_lib.php';
@@ -100,4 +100,4 @@ echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport"
 foreach ($fields as $k => $v) {
     echo '<input type="hidden" name="' . htmlspecialchars($k, ENT_QUOTES) . '" value="' . htmlspecialchars((string) $v, ENT_QUOTES) . '">';
 }
-echo '<button type="submit" style="font-size:1.1rem;padding:.8rem 1.4rem">Pay €500 securely</button></form></body></html>';
+echo '<button type="submit" style="font-size:1.1rem;padding:.8rem 1.4rem">Pay €1,000 securely</button></form></body></html>';
