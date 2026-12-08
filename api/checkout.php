@@ -79,6 +79,7 @@ try {
     ];
     $fields = mypos_checkout_fields($record);
     save_record($record);
+    track_event('checkout_created', $source);
 } catch (Throwable $e) {
     error_log('NWC checkout: ' . $e->getMessage());
     fail('We could not start the payment. Please try again, or email ' . $c['notify_email'] . '.', 502);

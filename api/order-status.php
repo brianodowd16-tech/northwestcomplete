@@ -17,4 +17,5 @@ json_out([
     'reference' => $record['ref'],
     'amount'    => format_amount((int) $record['amount'], $record['currency']),
     'email'     => $record['status'] === 'paid' ? $record['email'] : null,
+    'booking_url' => $record['status'] === 'paid' && nwc_config()['booking_url'] !== '' ? nwc_config()['booking_url'] : null,
 ]);

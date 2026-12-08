@@ -13,6 +13,7 @@ DirectoryIndex index.html
   # Never serve dotfiles, config or internal files
   RewriteRule (^|/)\.(?!well-known) - [F]
   RewriteRule ^api/_lib\.php$ - [F]
+  RewriteRule ^(marketing|tests|\.github|dist)(/|$) - [F]
   RewriteRule \.(md|sample\.php|log|sql|lock)$ - [F,NC]
 </IfModule>
 

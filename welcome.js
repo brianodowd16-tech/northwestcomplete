@@ -43,6 +43,7 @@
     const answer = $(`.answer[data-key="${key}"]`);
     if (!answer) return;
     current = key;
+    if (window.nwcTrack) window.nwcTrack("pick_" + key);
     $$(".answer").forEach((a) => { a.hidden = a !== answer; });
     selectedLabel = $(".answer__title", answer).textContent;
     panel.dataset.state = "answer";

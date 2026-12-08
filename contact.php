@@ -121,6 +121,12 @@ $recent[] = $now;
 
 // Follow-up automation. Failures here never affect the enquiry itself.
 try {
+    save_lead(['name' => $name, 'email' => $email, 'business' => $business, 'service' => $service, 'message' => $message, 'source' => $source]);
+    track_event('lead_created', $source);
+} catch (Throwable $e) {
+    error_log('contact.php lead store: ' . $e->getMessage());
+}
+try {
     if (odoo_enabled()) {
         odoo_record_lead($name, $email, $business, $service, $message, $source);
     }

@@ -55,9 +55,11 @@ function nwc_config(): array
         'automation_webhook_url'    => '',
         'automation_webhook_secret' => '',
         'data_dir'                  => null,
+        'config_file'               => '',
     ];
     $file = getenv('NWC_CONFIG') ?: dirname(__DIR__, 2) . '/nwc-config.php';
     $loaded = is_readable($file) ? require $file : [];
+    $defaults['config_file'] = is_readable($file) ? $file : '';
     $config = array_merge($defaults, is_array($loaded) ? $loaded : []);
     $config['data_dir'] = $config['data_dir'] ?: dirname(__DIR__, 2) . '/nwc-data';
     return $config;
@@ -270,6 +272,7 @@ function fulfil_paid_order(string $ref, array $payment): array
         }
         $record['automation']['team_email'] = send_team_notification($record);
         save_record($record);
+        track_event('paid', (string) ($record['source'] ?? ''));
         return $record;
     } finally {
         flock($lock, LOCK_UN);
@@ -671,4 +674,207 @@ function odoo_record_lead(string $name, string $email, string $business, string 
         'description' => ($source !== '' ? "Source: $source\n\n" : '') . $message,
     ]);
     return ['contact' => $partner, 'lead' => $lead];
+}
+
+/* ---------- Data store: leads, events, state ---------- */
+
+function store_dir(string $name): string
+{
+    $dir = nwc_config()['data_dir'] . '/' . $name;
+    if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
+        throw new RuntimeException("Cannot create data directory $dir");
+    }
+    return $dir;
+}
+
+function write_json(string $path, array $data): void
+{
+    $tmp = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    file_put_contents($tmp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    rename($tmp, $path);
+}
+
+/** Every JSON record in a store folder, newest first. */
+function list_store(string $name): array
+{
+    $rows = [];
+    foreach (glob(store_dir($name) . '/*.json') ?: [] as $file) {
+        $row = json_decode((string) file_get_contents($file), true);
+        if (is_array($row)) {
+            $rows[] = $row;
+        }
+    }
+    usort($rows, fn ($a, $b) => strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? '')));
+    return $rows;
+}
+
+function save_lead(array $lead): string
+{
+    $lead['ref'] = 'LEAD-' . gmdate('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+    $lead['created_at'] = gmdate('c');
+    write_json(store_dir('leads') . '/' . $lead['ref'] . '.json', $lead);
+    return $lead['ref'];
+}
+
+function update_lead(array $lead): void
+{
+    write_json(store_dir('leads') . '/' . $lead['ref'] . '.json', $lead);
+}
+
+function nwc_state(): array
+{
+    $path = store_dir('state') . '/state.json';
+    $data = is_readable($path) ? json_decode((string) file_get_contents($path), true) : [];
+    return is_array($data) ? $data : [];
+}
+
+function nwc_state_set(array $changes): void
+{
+    write_json(store_dir('state') . '/state.json', array_merge(nwc_state(), $changes));
+}
+
+/** First-party, anonymous event counters: no cookies, no personal data. */
+const TRACK_EVENTS = ['view_home', 'view_malta', 'view_booking', 'click_audit',
+    'pick_connect', 'pick_see', 'pick_admin', 'pick_legacy', 'pick_customers', 'pick_safe',
+    'lead_created', 'checkout_created', 'paid'];
+
+function clean_source(string $source): string
+{
+    $source = strtolower(trim(explode('/', $source)[0]));
+    $source = preg_replace('/[^a-z0-9_.-]/', '', $source);
+    return $source !== '' ? substr($source, 0, 30) : 'direct';
+}
+
+function track_event(string $event, string $source = 'direct'): void
+{
+    if (!in_array($event, TRACK_EVENTS, true)) {
+        return;
+    }
+    try {
+        $file = store_dir('events') . '/' . gmdate('Y-m-d') . '.json';
+        $fh = fopen($file . '.lock', 'c');
+        flock($fh, LOCK_EX);
+        $data = is_readable($file) ? (json_decode((string) file_get_contents($file), true) ?: []) : [];
+        $source = clean_source($source);
+        $data[$event][$source] = ($data[$event][$source] ?? 0) + 1;
+        write_json($file, $data);
+        flock($fh, LOCK_UN);
+        fclose($fh);
+    } catch (Throwable $e) {
+        error_log('NWC track: ' . $e->getMessage());
+    }
+}
+
+/** Event totals for the last $days days: [event => [source => count]]. */
+function event_totals(int $days): array
+{
+    $totals = [];
+    for ($i = 0; $i < $days; $i++) {
+        $file = store_dir('events') . '/' . gmdate('Y-m-d', time() - $i * 86400) . '.json';
+        $day = is_readable($file) ? json_decode((string) file_get_contents($file), true) : null;
+        foreach (is_array($day) ? $day : [] as $event => $sources) {
+            foreach ($sources as $src => $n) {
+                $totals[$event][$src] = ($totals[$event][$src] ?? 0) + (int) $n;
+            }
+        }
+    }
+    return $totals;
+}
+
+/* ---------- Automatic follow-up emails ---------- */
+
+function first_name(string $name): string
+{
+    return explode(' ', trim($name))[0] ?: 'there';
+}
+
+function followup_footer(): string
+{
+    $c = nwc_config();
+    return "\nBrían O'Dowd\nFounder & CEO, Northwest Complete\n{$c['site_url']}\n\n(If you'd rather not hear from us again, just reply with the word STOP.)\n";
+}
+
+function send_personal(string $to, string $subject, string $body): bool
+{
+    $c = nwc_config();
+    $headers = [
+        'From'           => sprintf("Brían O'Dowd <%s>", $c['from_email']),
+        'Reply-To'       => $c['notify_email'],
+        'MIME-Version'   => '1.0',
+        'Content-Type'   => 'text/plain; charset=UTF-8',
+        'Auto-Submitted' => 'auto-generated',
+    ];
+    return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, '-f' . $c['from_email']);
+}
+
+function email_abandoned_checkout(array $o): bool
+{
+    $c = nwc_config();
+    $first = first_name($o['name']);
+    $link = rtrim($c['site_url'], '/') . '/book-audit.html?utm_source=email&utm_medium=followup&utm_campaign=abandoned';
+    return send_personal($o['email'], 'Your systems audit is waiting',
+        "Hi $first,\n\nYou started booking your systems audit but didn't finish, and no payment has been taken. If you'd like to pick it up, it only takes a couple of minutes:\n\n$link\n\n"
+        . "If something went wrong, or you'd like to ask me anything first, just reply to this email and I'll sort it personally.\n" . followup_footer());
+}
+
+function email_enquiry_nudge(array $l): bool
+{
+    $c = nwc_config();
+    $first = first_name($l['name']);
+    $link = rtrim($c['site_url'], '/') . '/book-audit.html?utm_source=email&utm_medium=followup&utm_campaign=enquiry';
+    return send_personal($l['email'], 'Thanks for getting in touch',
+        "Hi $first,\n\nThanks again for your message. If it helps while we talk, the quickest way to see exactly where your technology is costing you time and money is our €500 systems audit. It's a fixed price, I run it myself, and you get the findings in plain English with a prioritised plan:\n\n$link\n\n"
+        . "Or simply reply to this email with any questions.\n" . followup_footer());
+}
+
+function email_audit_feedback(array $o): bool
+{
+    $first = first_name($o['name']);
+    return send_personal($o['email'], 'How did your systems audit go?',
+        "Hi $first,\n\nIt's been a little while since your systems audit, so I wanted to check in. Two quick questions. Just reply with a line or two:\n\n"
+        . "1. What's the one thing the audit changed or made clearer for you?\n2. Would you be happy for us to quote you on our website?\n\n"
+        . "And if the audit turned up something you'd like help fixing, I'd be glad to talk it through whenever suits you.\n" . followup_footer());
+}
+
+function weekly_digest(): string
+{
+    $c = nwc_config();
+    $since = gmdate('c', time() - 7 * 86400);
+    $orders = array_filter(list_store('orders'), fn ($o) => ($o['created_at'] ?? '') >= $since);
+    $paid = array_filter($orders, fn ($o) => ($o['status'] ?? '') === 'paid');
+    $leads = array_filter(list_store('leads'), fn ($l) => ($l['created_at'] ?? '') >= $since);
+    $revenue = array_sum(array_map(fn ($o) => (int) $o['amount'], $paid));
+    $ev = event_totals(7);
+    $sum = fn (string $e) => array_sum($ev[$e] ?? []);
+    $bySource = [];
+    foreach ($paid as $o) {
+        $k = clean_source((string) ($o['source'] ?? ''));
+        $bySource[$k] = ($bySource[$k] ?? 0) + 1;
+    }
+    arsort($bySource);
+    $picks = [];
+    foreach (['connect', 'see', 'admin', 'legacy', 'customers', 'safe'] as $k) {
+        $picks[$k] = $sum('pick_' . $k);
+    }
+    arsort($picks);
+    $lines = [
+        'Northwest Complete: your week',
+        '',
+        sprintf('Paid audits:        %d (%s)', count($paid), format_amount($revenue, $c['currency'])),
+        sprintf('Checkouts started:  %d', count($orders)),
+        sprintf('Enquiries:          %d', count($leads)),
+        sprintf('Home page visits:   %d', $sum('view_home')),
+        sprintf('Booking page views: %d', $sum('view_booking')),
+        sprintf('Audit button clicks:%d', $sum('click_audit')),
+        '',
+        'Problems visitors picked in the welcome scene:',
+    ];
+    foreach ($picks as $k => $n) {
+        $lines[] = sprintf('  %-10s %d', $k, $n);
+    }
+    $lines[] = '';
+    $lines[] = 'Paid audits by source: ' . ($bySource ? implode(', ', array_map(fn ($k, $n) => "$k $n", array_keys($bySource), $bySource)) : 'none yet');
+    $lines[] = '';
+    $lines[] = 'Full dashboard: ' . rtrim($c['site_url'], '/') . '/api/admin.php?key=YOUR_ADMIN_KEY';
+    return implode("\n", $lines) . "\n";
 }

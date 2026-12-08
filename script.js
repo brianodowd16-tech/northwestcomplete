@@ -3,6 +3,25 @@ const CONTACT_EMAIL = "hello@northwestcomplete.com";
 
 document.documentElement.classList.add("js");
 
+// Anonymous, cookie-free counters (honours Do Not Track).
+(() => {
+  const dnt = navigator.doNotTrack === "1" || window.doNotTrack === "1";
+  let src = "direct";
+  try { const u = JSON.parse(sessionStorage.getItem("nwc_utm") || "[]"); if (u.length) src = String(u[0]).slice(0, 40); } catch (e) {}
+  const track = (e) => {
+    if (dnt || !navigator.sendBeacon) return;
+    const d = new FormData(); d.append("e", e); d.append("s", src);
+    try { navigator.sendBeacon("/api/track.php", d); } catch (x) {}
+  };
+  window.nwcTrack = track;
+  const p = location.pathname;
+  if (p === "/" || /index\.html$/.test(p)) track("view_home");
+  else if (/malta/.test(p)) track("view_malta");
+  else if (/book-audit/.test(p)) track("view_booking");
+  document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest('a[href*="book-audit"]')) track("click_audit"); });
+})();
+
+
 // Sticky nav background on scroll
 const nav = document.querySelector(".nav");
 const onScroll = () => nav.classList.toggle("is-scrolled", window.scrollY > 10);
@@ -215,6 +234,11 @@ if (result) {
         showRef();
         return show("paid", "Payment received", "Your audit is booked.",
           `Thanks! We've received ${data.amount} and sent a confirmation to ${data.email} with your next steps for scheduling the audit.`);
+        if (data.booking_url && /^https:\/\//.test(data.booking_url)) {
+          const a = document.createElement("a");
+          a.className = "btn btn-primary"; a.href = data.booking_url; a.textContent = "Choose your audit time";
+          (document.querySelector("#pay-status") || document.querySelector("main")).appendChild(a);
+        }
       }
       if (data.status === "failed") {
         return show("failed", "Payment not completed", "Your payment didn't go through.",
