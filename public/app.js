@@ -24,6 +24,7 @@ $('#cur').innerHTML = CURRENCIES.map((c) => `<option ${c === S.cur ? 'selected' 
 $('#cur').onchange = (e) => { S.cur = e.target.value; drawPkgs(); render(); };
 
 // manifest
+const PIN = [[782, 414], [250, 182], [640, 292], [442, 272], [700, 470], [520, 300], [170, 212], [930, 330], [650, 400]];
 const MAN = [
   ['Superyachts', 'A 60 m+ flagship with tenders, water toys and a crew on call for all three days. Add a second yacht to make a flotilla.', '35°53′N 14°31′E'],
   ['Helicopters', 'Fly from Valletta to Gozo in twelve minutes, over the cliffs, coves and citadels.', '36°02′N 14°15′E'],
@@ -35,7 +36,20 @@ const MAN = [
   ['Big-game fishing', 'Chase bluefin tuna offshore at dawn, then eat the catch at dinner.', '35°50′N 14°45′E'],
   ['Spa & wellness', 'A five-star resort spa reserved entirely for your wedding party.', '35°55′N 14°29′E'],
 ];
-$('#manifest').innerHTML = MAN.map(([h, p, ll], i) => `<div class="mrow"><span class="ix">${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][i]}</span><h3>${h}</h3><p>${p}</p><span class="ll">${ll}</span></div>`).join('');
+const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+$('#manifest').innerHTML = MAN.map(([h, p, ll], i) => `<div class="mrow" data-i="${i}" tabindex="0"><span class="ix">${ROM[i]}</span><div><h3>${h}</h3><p>${p}</p></div><span class="ll">${ll}</span></div>`).join('');
+$('#loc').innerHTML = `<g transform="translate(40,40) scale(.92)">${[...document.querySelectorAll('.chart .isl')].map((n) => n.outerHTML).join('')}${PIN.map(([x, y]) => `<circle class="dot" cx="${x}" cy="${y}" r="5"/>`).join('')}<g class="lp" id="lp"><circle class="h" r="12"/><circle r="8"/></g></g>`;
+function locate(i) {
+  $('#lp').style.transform = `translate(${PIN[i][0]}px,${PIN[i][1]}px)`;
+  $('#loccap').innerHTML = `<span>${ROM[i]} · ${MAN[i][0].toUpperCase()}</span><span>${MAN[i][2]}</span>`;
+  document.querySelectorAll('.mrow').forEach((r) => r.classList.toggle('on', +r.dataset.i === i));
+}
+locate(0);
+document.querySelectorAll('.mrow').forEach((r) => { r.onmouseenter = r.onfocus = () => locate(+r.dataset.i); });
+const mio = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && locate(+e.target.dataset.i)), { rootMargin: '-45% 0px -45% 0px' });
+document.querySelectorAll('.mrow').forEach((r) => mio.observe(r));
+const wio = new IntersectionObserver(([e]) => $('#wa').classList.toggle('hide', e.isIntersecting), { threshold: 0.15 });
+wio.observe($('#book'));
 
 function drawPkgs() {
   $('#pkgs').innerHTML = CONFIG.packages.map((p, i) => `<div class="dos ${p.featured ? 'featured' : ''}"><span class="no">COMMISSION ${['I', 'II', 'III'][i]}${p.featured ? ' · MOST REQUESTED' : ''}</span>
@@ -98,13 +112,14 @@ function render() {
 
 function summary() {
   const q = quote(S);
-  $('#summary').innerHTML = `<span class="label">YOUR PROGRAMME</span><h4>${S.date ? long(S.date) + ' to ' + long(span(S.date)[2]).replace(/^\w+, /, '') : 'Dates to be chosen'}</h4>
+  $('#summary').innerHTML = `<select class="sum-cur" id="scur" aria-label="Currency">${CURRENCIES.map((c) => `<option ${c === S.cur ? 'selected' : ''}>${c}</option>`).join('')}</select><span class="label">YOUR PROGRAMME</span><h4>${S.date ? long(S.date) + ' to ' + long(span(S.date)[2]).replace(/^\w+, /, '') : 'Dates to be chosen'}</h4>
   <div class="sl"><span>Guests</span><span>${q.guests}</span></div>${q.lines.map((l) => `<div class="sl"><span>${l.label}</span><span>${F(l.amount)}</span></div>`).join('')}
   ${q.seasonMultiplier !== 1 && S.date ? `<div class="sl"><span class="muted">${q.seasonMultiplier > 1 ? 'High-season rate' : 'Off-season rate'} (×${q.seasonMultiplier})</span><span></span></div>` : ''}
   <div class="total"><span>INVESTMENT</span><span>${F(q.total)}</span></div><div class="dep"><span>30% to secure your dates</span><b>${F(q.deposit)}</b></div>
-  <p class="muted" style="margin-top:14px">All-inclusive programme${S.cur !== 'EUR' ? ` · indicative ${S.cur}; invoiced as ${fmt(q.total)}` : ''}. Nothing is payable to reserve.</p>`;
+  ${''}<p class="muted" style="margin-top:14px">All-inclusive programme${S.cur !== 'EUR' ? ` · indicative ${S.cur}; invoiced as ${fmt(q.total)}` : ''}. Nothing is payable to reserve.</p>`;
 }
 
+document.addEventListener('change', (e) => { if (e.target.id === 'scur') { S.cur = e.target.value; $('#cur').value = S.cur; drawPkgs(); render(); } });
 function bind() {
   const w = $('#wizard');
   w.querySelectorAll('[data-mv]').forEach((b) => b.onclick = () => { S.month = Math.max(MIN.getUTCFullYear() * 12 + MIN.getUTCMonth(), S.month + +b.dataset.mv); render(); });

@@ -55,10 +55,10 @@ section{padding:clamp(70px,10vw,130px) 0}.dark{background:var(--navy);color:var(
 @media(max-width:860px){.days{grid-template-columns:1fr}.day,.day+.day{padding:30px 0;border-right:0;border-bottom:1px solid #ffffff1a}}
 /* manifest of experiences */
 .manifest{border-top:1px solid var(--navy)}
-.mrow{display:grid;grid-template-columns:60px minmax(0,1.1fr) minmax(0,2fr) 190px;gap:24px;align-items:baseline;padding:26px 0;border-bottom:1px solid var(--line);transition:background .3s}
+.mrow{display:grid;gap:24px;align-items:baseline;padding:26px 0;border-bottom:1px solid var(--line);transition:background .3s}
 .mrow:hover{background:linear-gradient(90deg,transparent,#0b1d3a08,transparent)}
 .mrow .ix{font:italic 22px 'Cormorant Garamond';color:var(--brass)}.mrow h3{font-size:clamp(26px,2.6vw,36px);margin:0}.mrow p{margin:0;color:var(--mute)}.mrow .ll{font:500 12px Manrope;letter-spacing:.14em;color:var(--navy);text-align:right;white-space:nowrap}
-@media(max-width:760px){.mrow{grid-template-columns:40px minmax(0,1fr)}.mrow p,.mrow .ll{grid-column:2;text-align:left}}
+
 /* dossiers */
 .dossiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}@media(max-width:980px){.dossiers{grid-template-columns:1fr}}
 .dos{background:var(--paper);border:1px solid var(--line);padding:40px 34px;display:flex;flex-direction:column;position:relative}
@@ -108,3 +108,24 @@ footer{background:var(--deep);color:#b9c6d8;padding:70px 0 40px;font-size:14px}f
 .wa{position:fixed;right:18px;bottom:18px;z-index:60;padding:0 18px;min-height:46px;display:flex;align-items:center;gap:8px;background:var(--ivory);color:var(--navy);border:1px solid var(--navy);text-decoration:none;font:600 13px Manrope;letter-spacing:.06em;box-shadow:0 10px 30px #06132955}
 .wa i{width:8px;height:8px;border-radius:50%;background:#25d366}
 .fade{animation:f .4s ease}@keyframes f{from{opacity:0;transform:translateY(6px)}}
+
+/* ribbon */
+.ribbon{background:var(--deep);color:var(--ivory);border-top:1px solid #ffffff14}.ribbon .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ribbon .wrap>div{padding:34px 24px 34px 0;display:flex;gap:16px;align-items:baseline}.ribbon .wrap>div+div{padding-left:24px;border-left:1px solid #ffffff1a}
+.ribbon b{font:400 54px/1 'Cormorant Garamond';color:var(--ivory);white-space:nowrap}.ribbon span{font-size:14px;color:#b9c6d8;line-height:1.4}
+@media(max-width:900px){.ribbon .wrap{grid-template-columns:1fr 1fr}.ribbon .wrap>div:nth-child(3){padding-left:0;border-left:0}.ribbon .wrap>div{border-top:1px solid #ffffff14}}
+/* manifest locator */
+.mwrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:56px;align-items:start}
+.locator{position:sticky;top:100px;background:var(--navy);padding:18px;aspect-ratio:1000/700;display:flex;flex-direction:column}
+.locator svg{width:100%;flex:1}.locator .isl{fill:#1c3a66;stroke:#c9d6e6;stroke-width:1.4}
+.locator .lp{transition:transform .8s cubic-bezier(.6,.05,.2,1)}.locator .lp circle{fill:var(--ivory)}.locator .lp .h{fill:none;stroke:var(--ivory);animation:ping 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.locator .dot{fill:#ffffff55}
+.loc-cap{display:flex;justify-content:space-between;color:#c4d2e3;font:600 11px Manrope;letter-spacing:.18em;padding-top:10px;border-top:1px solid #ffffff1f}
+.mrow{grid-template-columns:44px minmax(0,1fr) auto;gap:20px;cursor:default}.mrow>div p{margin-top:6px}.mrow.on .ix{color:var(--navy)}.mrow.on h3{color:var(--navy);font-style:italic}
+.mrow h3{transition:.3s}
+@media(max-width:900px){.mwrap{grid-template-columns:1fr;gap:28px}.locator{top:70px;z-index:3;aspect-ratio:auto;height:210px}.mrow{grid-template-columns:40px minmax(0,1fr)}.mrow .ll{grid-column:2;text-align:left}}
+/* phone polish */
+@media(max-width:700px){.chart .sm{display:none}.cur{display:none}.hm{display:none}nav.top .links .btn{min-height:42px}}
+.sum-cur{float:right;background:transparent;color:var(--ivory);border:1px solid #ffffff40;padding:6px 8px;font:600 12px Manrope;border-radius:2px}.sum-cur option{color:var(--ink)}
+.wa{transition:opacity .3s,transform .3s}.wa.hide{opacity:0;transform:translateY(20px);pointer-events:none}
+nav.top .links .btn{gap:.3em}.locator .lp .h{stroke-width:2}
