@@ -1,4 +1,4 @@
-import { CONFIG, quote, fmt } from '../public/pricing.js';
+import { CONFIG, quote, fmt, span } from '../public/pricing.js';
 
 const now = () => Date.now();
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json' } });
@@ -27,10 +27,10 @@ async function route(req, env, ctx, url) {
   const p = url.pathname, m = req.method;
   if (p === '/api/availability' && m === 'GET') return json({ booked: await bookedDates(env) });
   if (p === '/api/quote' && m === 'POST') return json(quote(await req.json()) || bad('Invalid package'));
-  if (p === '/api/lead' && m === 'POST') return json(await saveLead(env, await req.json()));
+  if (p === '/api/lead' && m === 'POST') return json(await saveLead(env, ctx, await req.json()));
   if (p === '/api/book' && m === 'POST') return json(await book(env, ctx, await req.json(), url));
   if (p === '/api/booking' && m === 'GET') return json(publicBooking(await getBooking(env, url)));
-  if (p === '/api/pay' && m === 'POST') return json(await startPayment(env, await getBooking(env, url), url.searchParams.get('kind'), url));
+  if (p === '/api/pay' && m === 'POST') return json(await startPayment(env, await getBooking(env, url), url.searchParams.get('kind'), url, url.searchParams.get('method')));
   if (p === '/api/mypos/notify' && m === 'POST') return myposNotify(env, ctx, req);
   if (p === '/api/mypos/return') {
     const b = url.searchParams;
@@ -66,14 +66,16 @@ async function log(env, id, type, detail = '') {
 
 async function bookedDates(env) {
   const { results } = await env.DB.prepare(
-    `SELECT event_date d, COUNT(*) c FROM bookings WHERE event_date IS NOT NULL AND (stage IN ('deposit_paid','paid_in_full','completed') OR (stage='reserved' AND hold_until>?)) GROUP BY event_date`
+    `SELECT event_date d FROM bookings WHERE event_date IS NOT NULL AND (stage IN ('deposit_paid','paid_in_full','completed') OR (stage='reserved' AND hold_until>?))`
   ).bind(now()).all();
-  return results.filter((r) => r.c >= CONFIG.dailyCapacity).map((r) => r.d);
+  const count = {};
+  for (const r of results) for (const d of span(r.d)) count[d] = (count[d] || 0) + 1;
+  return Object.keys(count).filter((d) => count[d] >= CONFIG.dailyCapacity);
 }
 
 function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || ''); }
 
-async function saveLead(env, d) {
+async function saveLead(env, ctx, d) {
   if (!validEmail(d.email)) bad('Valid email required');
   const q = d.packageId ? quote(d) : null;
   const ex = await env.DB.prepare(`SELECT id FROM bookings WHERE email=? AND stage='lead' ORDER BY created_at DESC LIMIT 1`).bind(d.email).first();
@@ -81,23 +83,35 @@ async function saveLead(env, d) {
   if (ex) {
     await env.DB.prepare('UPDATE bookings SET name=coalesce(?,name), phone=coalesce(?,phone), event_date=coalesce(?,event_date), package_id=coalesce(?,package_id), guests=coalesce(?,guests), addons=coalesce(?,addons), total=?, deposit=?, updated_at=? WHERE id=?')
       .bind(d.name || null, d.phone || null, d.date || null, q?.packageId || null, q?.guests || null, q ? JSON.stringify(q.addons) : null, q?.total || 0, q?.deposit || 0, t, ex.id).run();
+    if (d.source === 'consultation') ctx.waitUntil(notifyConsult(env, ex.id, d));
     return { id: ex.id };
   }
   const id = 'CW-' + rid(6);
   await env.DB.prepare('INSERT INTO bookings (id,access_key,stage,name,email,phone,event_date,package_id,guests,addons,total,deposit,source,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .bind(id, rid(16), 'lead', d.name || null, d.email, d.phone || null, d.date || null, q?.packageId || null, q?.guests || null, q ? JSON.stringify(q.addons) : '[]', q?.total || 0, q?.deposit || 0, d.source || 'web', t, t).run();
-  await log(env, id, 'lead_captured');
+  await log(env, id, 'lead_captured', d.source || '');
+  if (d.source === 'consultation') ctx.waitUntil(notifyConsult(env, id, d));
   return { id };
+}
+
+async function notifyConsult(env, id, d) {
+  await env.DB.prepare(`UPDATE bookings SET notes=?, source='consultation', phone=coalesce(?,phone) WHERE id=?`).bind((d.notes || '').slice(0, 4000), d.phone || null, id).run();
+  await log(env, id, 'consultation_requested');
+  await Promise.all([
+    mail(env, env.OWNER_EMAIL, `☎ Private consultation requested: ${d.name || d.email} (${id})`, `<p>${esc(d.name)} · ${esc(d.email)} · ${esc(d.phone)} · ${esc(d.country)}</p><p>Dates: ${esc(d.date)} · ${esc(d.packageId)} · ${esc(d.guests)} guests · ${esc((d.addons || []).join(', '))}</p><p>${esc(d.notes)}</p><p>Call within 2 hours.</p>`),
+    mail(env, d.email, 'Your private consultation', `<p>Dear ${esc(d.name || 'guest')},</p><p>Thank you. A principal from our team will contact you personally within two hours to arrange a call at a time that suits you. Every conversation is confidential, and we are happy to sign an NDA before we discuss any details.</p>`),
+  ]);
 }
 
 async function book(env, ctx, d, url) {
   if (!validEmail(d.email)) bad('Valid email required');
   if (!d.name || d.name.length < 2) bad('Name required');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date || '')) bad('Choose a date');
-  if (new Date(d.date) < new Date(Date.now() + 30 * 864e5)) bad('Please choose a date at least 30 days ahead');
+  if (new Date(d.date) < new Date(Date.now() + CONFIG.leadDays * 864e5)) bad(`Please choose dates at least ${CONFIG.leadDays} days ahead`);
   const q = quote(d);
   if (!q) bad('Choose a package');
-  if ((await bookedDates(env)).includes(d.date)) bad('Sorry, that date was just taken — please pick another', 409);
+  const taken = await bookedDates(env);
+  if (span(d.date).some((x) => taken.includes(x))) bad('Sorry, those dates were just taken. Please choose others.', 409);
   const t = now();
   const lead = await env.DB.prepare(`SELECT id, access_key FROM bookings WHERE email=? AND stage='lead' ORDER BY created_at DESC LIMIT 1`).bind(d.email).first();
   const id = lead?.id || 'CW-' + rid(6), key = lead?.access_key || rid(16);
@@ -107,10 +121,10 @@ async function book(env, ctx, d, url) {
   await log(env, id, 'reserved', `${d.date} ${q.packageId} ${fmt(q.total)}`);
   const b = await env.DB.prepare('SELECT * FROM bookings WHERE id=?').bind(id).first();
   ctx.waitUntil(Promise.all([
-    mail(env, b.email, `Your date is held: ${longDate(b.event_date)} — ${b.id}`, emailReserved(env, b)),
+    mail(env, b.email, `Your dates are held from ${longDate(b.event_date)} (${b.id})`, emailReserved(env, b)),
     mail(env, env.OWNER_EMAIL, `💍 New booking ${b.id}: ${b.name}, ${b.event_date}, ${fmt(b.total)}`, `<p>${esc(b.name)} (${esc(b.email)}, ${esc(b.phone)}) reserved ${b.event_date}, ${b.package_id}, ${b.guests} guests, ${fmt(b.total)}.</p><p>Notes: ${esc(b.notes)}</p>`),
   ]));
-  const pay = myposReady(env) ? await startPayment(env, b, 'deposit', url) : null;
+  const pay = myposReady(env) && b.deposit <= CONFIG.wireAbove ? await startPayment(env, b, 'deposit', url) : null;
   return { id, k: key, pay };
 }
 
@@ -134,11 +148,11 @@ const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
 const bufB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const ALG = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
 
-async function startPayment(env, b, kind, url) {
+async function startPayment(env, b, kind, url, method) {
   if (!['deposit', 'balance'].includes(kind)) bad('Invalid payment type');
   const due = kind === 'deposit' ? Math.max(0, b.deposit - b.paid) : b.total - b.paid;
   if (due <= 0) bad('Nothing to pay');
-  if (!myposReady(env)) return { manual: true, amount: due, bank: env.BANK_DETAILS };
+  if (method === 'wire' || !myposReady(env)) return { manual: true, amount: due, bank: env.BANK_DETAILS };
   const orderId = `${b.id}-${kind[0].toUpperCase()}-${rid(4)}`;
   await env.DB.prepare('INSERT INTO payments (order_id,booking_id,kind,amount,status,created_at) VALUES (?,?,?,?,?,?)').bind(orderId, b.id, kind, due, 'pending', now()).run();
   const ret = (r) => `${url.origin}/api/mypos/return?id=${b.id}&k=${b.access_key}&r=${r}`;
@@ -198,7 +212,7 @@ const shell = (body) => `<div style="font-family:Georgia,serif;max-width:560px;m
 const longDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const link = (env, b) => `${env.SITE_URL}/booking?id=${b.id}&k=${b.access_key}`;
 const btn = (href, t) => `<p><a href="${href}" style="background:#0b2233;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;display:inline-block">${t}</a></p>`;
-const emailReserved = (env, b) => `<p>Dear ${esc(b.name)},</p><p>We’re holding <b>${longDate(b.event_date)}</b> for you for 72 hours. Pay your ${fmt(b.deposit)} deposit to secure it — everything else is managed from your personal booking page.</p>${btn(link(env, b), 'View booking & pay deposit')}<p>Total: ${fmt(b.total)} · Reference ${b.id}</p>`;
+const emailReserved = (env, b) => `<p>Dear ${esc(b.name)},</p><p>We’re holding your three days from <b>${longDate(b.event_date)}</b> for 72 hours. Your principal planner will call you personally within two hours. To secure the dates, pay the ${fmt(b.deposit)} deposit by wire or card from your private booking page.</p>${btn(link(env, b), 'View booking & pay deposit')}<p>Total: ${fmt(b.total)} · Reference ${b.id}</p>`;
 const emailPaid = (env, b, amount) => `<p>Dear ${esc(b.name)},</p><p>We’ve received ${fmt(amount)}. ${b.stage === 'paid_in_full' ? 'You are paid in full.' : `Your date is officially yours. The remaining ${fmt(b.total - b.paid)} is due ${CONFIG.balanceDueDays} days before the wedding.`}</p><p>Your planner will be in touch within one working day to start designing your day.</p>${btn(link(env, b), 'Open your booking')}`;
 
 // ───── Automations (cron every 15 min) ─────

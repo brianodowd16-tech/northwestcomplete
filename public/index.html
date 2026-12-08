@@ -1,71 +1,96 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Complete Weddings · Luxury Yacht Weddings in Malta — Diving, Wakeboarding, Fishing & Spa</title>
-<meta name="claude:search" content="A luxury wedding website for yacht weddings in Malta with a five-step booking wizard: pick a date on a live calendar, choose a package, set guest count and add diving, wakeboarding, fishing or spa, and see an itemised price with a deposit. Navy, sea-blue and gold with elegant serif type.">
-<meta name="description" content="Bespoke all-inclusive weddings in Malta: private yacht charters, Blue Lagoon ceremonies, scuba diving, wakeboarding, big-game fishing and 5-star spa. Get an instant price and reserve your date online.">
-<meta property="og:title" content="Complete Weddings · Malta"><meta property="og:description" content="All-inclusive yacht weddings with diving, wakeboarding, fishing & spa. Instant pricing, book online."><meta property="og:type" content="website">
+<title>Complete Weddings · Three-Day Destination Weddings in Malta</title>
+<meta name="claude:search" content="A private-office style website for ultra-luxury three-day destination weddings in Malta, drawn around a hand-drawn navy nautical chart of Gozo, Comino and Malta with animated helicopter, seaplane and yacht routes. Visitors read a three-day itinerary, a plotted list of experiences such as superyachts, helicopters, seaplanes, skydiving, golf, wakeboarding and diving, then design and price their wedding in a step-by-step booking wizard with currency switching.">
+<meta name="description" content="Private three-day destination weddings in Malta for discerning families from the US, UK, Ireland and Australia. Superyachts, helicopters, seaplanes, skydiving, championship golf, diving and wakeboarding, all arranged by one team.">
+<meta property="og:title" content="Complete Weddings · Malta"><meta property="og:description" content="Three days. Three islands. Entirely yours."><meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg"><link rel="canonical" href="https://complete.weddings/">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Complete Weddings","url":"https://complete.weddings","description":"Bespoke all-inclusive yacht weddings in Malta with diving, wakeboarding, fishing and spa.","areaServed":"Malta","address":{"@type":"PostalAddress","addressCountry":"MT"},"priceRange":"€€€€"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Complete Weddings","url":"https://complete.weddings","description":"Private three-day destination weddings in Malta with superyachts, helicopters, seaplanes, skydiving, golf, diving and wakeboarding.","areaServed":["US","GB","IE","AU"],"address":{"@type":"PostalAddress","addressCountry":"MT"},"priceRange":"€€€€€"}</script>
 </head><body>
-<nav class="top" id="nav"><a class="logo" href="#">COMPLETE<small>WEDDINGS · MALTA</small></a>
-<div class="links"><a href="#experiences">Experiences</a><a href="#packages">Packages</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a class="btn gold" href="#book">Check your date</a></div></nav>
+<nav class="top" id="nav"><a class="logo" href="#"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width=".8"/><path d="M8 8 L22.5 17.5 L20 20 L17.5 22.5 Z" fill="currentColor"/><path d="M32 32 L17.5 22.5 L20 20 L22.5 17.5 Z" fill="#b39a6b"/></svg><span>COMPLETE<small>WEDDINGS · MALTA</small></span></a>
+<div class="links"><a href="#days">The three days</a><a href="#experiences">Experiences</a><a href="#commissions">Commissions</a><a href="#discretion">Discretion</a>
+<select class="cur" id="cur" aria-label="Currency"></select><a class="btn light" href="#book">Check your dates</a></div></nav>
 
-<header class="hero"><div class="wrap">
-<span class="eyebrow">Malta · Gozo · Comino</span>
-<h1>Say “I do” on the Mediterranean</h1>
-<p>Bespoke, all-inclusive yacht weddings — with diving, wakeboarding, big-game fishing and a five-star spa woven into your celebration. Price it in 60 seconds. Reserve your date online.</p>
-<a class="btn gold" href="#book">Get my instant price →</a>
-<div class="trust"><span>✦ One wedding per day, ever</span><span>✦ Free 72-hour date hold</span><span>✦ 30% deposit secures it</span><span>✦ Secure payments by myPOS</span></div>
-</div></header>
+<header class="hero">
+<svg class="chart" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" aria-label="Chart of Gozo, Comino and Malta with flight and sailing routes">
+ <defs><filter id="coast" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="7"/><feDisplacementMap in="SourceGraphic" scale="26"/></filter></defs>
+ <g class="grid" id="grid"></g>
+ <g transform="translate(140,30) scale(.9)">
+ <path class="contour" d="M120,200 C140,110 270,90 360,120 C430,145 450,210 420,250 C380,300 250,310 170,285 C120,268 105,235 120,200Z"/>
+ <path class="contour" d="M450,280 C520,250 600,265 680,300 C780,345 880,380 920,440 C960,510 900,575 820,575 C720,575 610,530 540,480 C470,430 420,380 430,330Z"/>
+ <path class="isl" filter="url(#coast)" d="M150,190 C170,140 260,120 330,140 C380,152 402,190 382,230 C352,270 262,282 200,262 C160,250 140,222 150,190Z"/>
+ <path class="isl" filter="url(#coast)" d="M418,266 C432,254 460,256 466,272 C464,289 440,294 425,286 C413,280 412,271 418,266Z"/>
+ <path class="isl" filter="url(#coast)" d="M480,300 C520,280 582,290 640,320 C720,355 802,380 860,430 C902,466 892,522 840,532 C780,543 700,512 640,482 C580,452 520,422 490,382 C464,350 455,320 480,300Z"/>
+ <path class="isl2" d="M500,320 C560,320 640,360 700,400 C760,440 820,470 850,500"/>
+ <path class="route r-yacht" d="M790,418 C720,330 600,250 470,262 C430,266 410,250 390,236"/>
+ <path class="route r-heli" d="M780,410 C700,190 420,90 250,180"/>
+ <path class="route r-sea" d="M960,150 C820,170 600,210 452,262"/>
+ <path class="route r-heli" style="opacity:.5" d="M700,470 C640,560 520,560 445,290"/>
+ <g class="pin"><circle class="halo" cx="442" cy="272" r="6"/><circle cx="442" cy="272" r="3.5"/></g>
+ <g class="pin"><circle class="halo" cx="782" cy="414" r="6"/><circle cx="782" cy="414" r="3.5"/></g>
+ <g class="pin"><circle cx="250" cy="182" r="3.5"/></g><g class="pin"><circle cx="700" cy="470" r="3"/></g><g class="pin"><circle cx="180" cy="210" r="3"/></g>
+ <text class="big" x="205" y="112">Gozo</text><text class="big" x="455" y="325" style="font-size:20px">Comino</text><text class="big" x="610" y="555">Malta</text>
+ <text x="455" y="258" class="sm">BLUE LAGOON · DROP ZONE</text><text x="800" y="408" class="sm">GRAND HARBOUR</text><text x="712" y="486" class="sm">FAIRWAYS</text><text x="110" y="232" class="sm">WRECKS</text><text x="262" y="176" class="sm">HELIPAD</text><text x="800" y="140" class="sm">SEAPLANE APPROACH</text>
+ <g transform="translate(905,70)"><circle r="34" fill="none" stroke="#ffffff30"/><path d="M0,-40 L5,0 L0,6 L-5,0Z" fill="#f5f0e7"/><path d="M0,40 L5,0 L0,-6 L-5,0Z" fill="#ffffff40"/><text y="-46" text-anchor="middle" class="sm">N</text></g>
+</svg>
+<div class="wrap" style="width:100%"><div class="hero-copy">
+<span class="coords">35°53′N · 14°30′E · MALTA, GOZO &amp; COMINO</span>
+<h1>Three days. Three islands. <em>Entirely yours.</em></h1>
+<p>Private destination weddings in the Mediterranean for families who expect the extraordinary. Superyachts, helicopters, seaplanes, skydiving and championship golf, all arranged by one team with total discretion.</p>
+<div class="cta"><a class="btn light" href="#book">Plan your three days</a><a class="btn ghost" href="#book" data-consult>Request a private call</a></div>
+</div></div>
+<div class="legend-h"><span><i></i>HELICOPTER</span><span><i class="s"></i>SEAPLANE</span><span><i class="y"></i>SUPERYACHT</span></div>
+</header>
 
-<section id="experiences"><div class="wrap">
-<div class="sec-head"><span class="eyebrow">More than a wedding</span><h2>A celebration your guests will talk about for decades</h2><p>Every package is built around a private charter. Add the adventures you love — we handle crews, permits, instructors and timing.</p></div>
-<div class="grid g4">
-<div class="exp e1"><div class="ic">🏄</div><h3>Wakeboarding</h3><p>Pro instructors and a tow boat in sheltered bays — first-timers up in minutes.</p></div>
-<div class="exp e2"><div class="ic">🤿</div><h3>Scuba diving</h3><p>Malta's famous wrecks, caves and 40 m visibility. PADI-guided, beginners welcome.</p></div>
-<div class="exp e3"><div class="ic">🎣</div><h3>Big-game fishing</h3><p>Chase bluefin tuna and dorado with an expert skipper — your catch, served at dinner.</p></div>
-<div class="exp e4"><div class="ic">💆</div><h3>Spa & wellness</h3><p>Hammam, massage and beauty rituals at a five-star resort for you and your party.</p></div>
+<section id="days" class="dark"><div class="wrap">
+<div class="sec-head"><span class="label">THE PASSAGE PLAN</span><h2>A wedding that unfolds over three days</h2><p>Your guests fly in from New York, Dublin, London and Sydney. They leave with a story they will tell for the rest of their lives.</p></div>
+<div class="days">
+<div class="day"><div class="n">I</div><h3>Arrival by air &amp; sea</h3><ul><li><b>11:00</b>Guests land by seaplane on the water, champagne waiting on the jetty</li><li><b>15:00</b>Helicopter tour over the islands, or a round on the fairways</li><li><b>20:00</b>Welcome dinner aboard the superyacht, anchored off Valletta</li></ul></div>
+<div class="day"><div class="n">II</div><h3>The vows</h3><ul><li><b>09:00</b>Spa takeover for the wedding party</li><li><b>17:30</b>Ceremony at sea or within fortress walls at golden hour</li><li><b>21:00</b>Dinner, headline performance &amp; fireworks over the Grand Harbour</li></ul></div>
+<div class="day"><div class="n">III</div><h3>Sky &amp; sea</h3><ul><li><b>08:00</b>Tandem skydive over the Blue Lagoon for the bold</li><li><b>11:00</b>Wakeboarding, cave diving &amp; big-game fishing from the flotilla</li><li><b>16:00</b>Farewell long-lunch on deck as you sail into the sunset</li></ul></div>
 </div></div></section>
 
-<section id="packages" class="sand"><div class="wrap">
-<div class="sec-head"><span class="eyebrow">All-inclusive</span><h2>Three ways to begin</h2><p>Transparent starting prices. Every detail is customisable, and your exact price updates live as you build it.</p></div>
-<div class="grid g3" id="pkgs"></div>
+<section id="experiences"><div class="wrap">
+<div class="sec-head"><span class="label">THE MANIFEST</span><h2>Everything on the islands, all arranged by one team</h2><p>The yacht is only the beginning. Every experience below is planned, insured, crewed and timed around you.</p></div>
+<div class="manifest" id="manifest"></div>
 </div></section>
 
-<section id="how"><div class="wrap">
-<div class="sec-head"><span class="eyebrow">Effortless</span><h2>Booked in five minutes, from anywhere</h2></div>
-<div class="grid g4 steps">
-<div class="step-card"><b>1</b><h3>Pick your date</h3><p class="muted">Live availability — we host only one wedding per day.</p></div>
-<div class="step-card"><b>2</b><h3>Design your day</h3><p class="muted">Choose a package, guests and adventures. See the price instantly.</p></div>
-<div class="step-card"><b>3</b><h3>Hold it free</h3><p class="muted">Your date is held for 72 hours with no payment.</p></div>
-<div class="step-card"><b>4</b><h3>Secure & relax</h3><p class="muted">Pay a 30% deposit securely. Your planner takes it from there.</p></div>
+<section id="commissions" class="ivory"><div class="wrap">
+<div class="sec-head"><span class="label">THE COMMISSIONS</span><h2>Three starting points, each one designed only for you</h2><p>Each commission is a complete three-day programme. Indicative investment is shown in your currency. Your exact figure updates live as you design.</p></div>
+<div class="dossiers" id="pkgs"></div>
+</div></section>
+
+<section id="discretion" class="dark"><div class="wrap">
+<div class="sec-head"><span class="label">DISCRETION</span><h2>Handled as a private office would handle it</h2></div>
+<div class="disc">
+<div><h3>NDA as standard</h3><p>Every planner, crew member and supplier signs before your name is shared.</p></div>
+<div><h3>Security liaison</h3><p>We coordinate with your security team on venues, flights and guest vetting.</p></div>
+<div><h3>Private aviation</h3><p>Arrival slots, ground handling and customs arranged for your jet and your guests' jets.</p></div>
+<div><h3>One principal</h3><p>One senior person who answers directly to you, from the first call to the last guest's departure.</p></div>
 </div></div></section>
 
 <section id="book"><div class="wrap">
-<div class="sec-head"><span class="eyebrow">Instant price · Live availability</span><h2>Build your wedding</h2></div>
-<div class="wiz">
-<div class="panel" id="wizard"></div>
-<aside class="panel summary" id="summary"></aside>
-</div></div></section>
+<div class="sec-head"><span class="label">COMMISSION YOUR WEDDING</span><h2>Design your three days</h2><p>Live availability: we host one wedding at a time. Your dates are held for 72 hours at no cost.</p></div>
+<div class="wiz"><div class="panel" id="wizard"></div><aside class="panel summary" id="summary"></aside></div>
+</div></section>
 
-<section id="faq" class="sand"><div class="wrap" style="max-width:820px">
-<div class="sec-head"><span class="eyebrow">Questions</span><h2>Good to know</h2></div>
+<section id="faq"><div class="wrap" style="max-width:900px">
+<div class="sec-head"><span class="label">QUESTIONS</span><h2>Before you commission</h2></div>
 <div class="faq">
-<details><summary>Is a wedding at sea legally recognised?</summary><p>Yes. Civil marriages in Malta are recognised internationally. We prepare and file all paperwork with the Marriage Registry; you'll just need passports and birth certificates. Symbolic ceremonies are also available.</p></details>
-<details><summary>What happens after I reserve?</summary><p>Your date is held free for 72 hours. Pay the 30% deposit on your personal booking page to secure it. A dedicated planner contacts you within one working day to start designing every detail.</p></details>
-<details><summary>When is the balance due?</summary><p>60 days before your wedding. You can pay any time from your booking page and you'll get automatic reminders.</p></details>
-<details><summary>What if the weather turns?</summary><p>Malta enjoys 300+ sunny days a year. Every booking includes a sheltered-bay and on-land backup plan at no extra cost.</p></details>
-<details><summary>Do guests need diving experience?</summary><p>No. Beginners do a supervised "discover scuba" session; certified divers explore the wrecks. Wakeboarding and fishing need no experience either.</p></details>
-<details><summary>Can I change things after booking?</summary><p>Absolutely — guest numbers, experiences and details can change up to 60 days before. Your planner updates your booking and price.</p></details>
-<details><summary>How do I pay?</summary><p>By card securely through myPOS, or by bank transfer. Prices are in euro and include VAT.</p></details>
+<details><summary>Is a wedding in Malta legally recognised in the US, UK, Ireland and Australia?</summary><p>Yes. Civil marriages registered in Malta are recognised internationally. We prepare the paperwork with the Marriage Registry, and you need only passports and birth certificates. Many families instead marry legally at home and hold a symbolic ceremony here.</p></details>
+<details><summary>What happens once I reserve?</summary><p>Your three dates are held for 72 hours at no cost, and your principal calls you within two hours. A 30% deposit secures the dates by wire transfer or card, and the design process starts that week.</p></details>
+<details><summary>How are payments made?</summary><p>Invoices are issued in euro. Amounts in USD, GBP and AUD are shown at indicative rates. The deposit and the balance, which is due 90 days before arrival, are paid by international wire or card through myPOS secure checkout.</p></details>
+<details><summary>Are the adventure experiences safe for guests of every age?</summary><p>Every operator is licensed and insured, and every activity is optional. Skydiving is tandem with certified instructors. Diving starts with a beginner session. Golf, the spa and the helicopter tours suit everyone.</p></details>
+<details><summary>What if the weather turns?</summary><p>Malta has over 300 days of sun a year. Every programme includes a sheltered-bay, fortress and palazzo alternative, so the plan changes but the day does not.</p></details>
+<details><summary>Can we change the programme after booking?</summary><p>Yes. Guest numbers, experiences and every creative detail can change until 90 days before arrival, and your principal updates the programme and the investment.</p></details>
 </div></div></section>
 
-<footer><div class="wrap"><div><div class="logo" style="color:#fff">COMPLETE<small>WEDDINGS · MALTA</small></div><p>Bespoke yacht weddings & adventures in the Maltese islands.</p></div>
-<div><p><a href="mailto:hello@complete.weddings">hello@complete.weddings</a><br><a href="#book">Check availability</a></p><p class="muted">© <span id="yr"></span> Complete Weddings</p></div></div></footer>
-<a class="wa" id="wa" aria-label="Chat on WhatsApp" target="_blank" rel="noopener">✆</a>
+<footer><div class="wrap"><div><a class="logo" href="#"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width=".8"/><path d="M8 8 L22.5 17.5 L20 20 L17.5 22.5 Z" fill="currentColor"/><path d="M32 32 L17.5 22.5 L20 20 L22.5 17.5 Z" fill="#b39a6b"/></svg><span>COMPLETE<small>WEDDINGS · MALTA</small></span></a><p style="max-width:340px;margin-top:18px">Private three-day destination weddings across Malta, Gozo &amp; Comino.</p></div>
+<div><p>hello@complete.weddings<br><a href="#book">Check your dates</a></p><p class="muted" style="color:#7f8ea4">© <span id="yr"></span> Complete Weddings</p></div></div></footer>
+<a class="wa" id="wa" target="_blank" rel="noopener"><i></i>WhatsApp a planner</a>
 <script type="module" src="app.js"></script>
 </body></html>
