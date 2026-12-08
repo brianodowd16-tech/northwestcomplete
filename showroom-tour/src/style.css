@@ -1523,3 +1523,21 @@ button {
     padding: 14px;
   }
 }
+
+/* Phones: the logo already names the shop, so the room chip gets the space. */
+@media (max-width: 640px) {
+  .brand {
+    display: none;
+  }
+
+  .roomchip {
+    min-width: 0;
+  }
+
+  #roomName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+}

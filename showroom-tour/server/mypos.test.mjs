@@ -89,3 +89,23 @@ test('checkout -> myPOS notify -> back to tour', async (t) => {
   assert.equal(escape.status, 403, 'no files outside dist/');
   assert.ok(!(await escape.text()).includes('"scripts"'));
 });
+
+test('shopping assistant: offline without a key, validates input with one', async () => {
+  const { server } = await import('./app.mjs');
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (body) => fetch(`${base}/api/consult`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const saved = process.env.ANTHROPIC_API_KEY;
+  try {
+    delete process.env.ANTHROPIC_API_KEY;
+    assert.equal((await post({ tour: 'stonemarket', messages: [{ role: 'user', content: 'hi' }] })).status, 503);
+    process.env.ANTHROPIC_API_KEY = 'test-key-not-used';
+    assert.equal((await post({ tour: 'nope', messages: [{ role: 'user', content: 'hi' }] })).status, 400);
+    assert.equal((await post({ tour: 'stonemarket', messages: [{ role: 'user', content: 'x'.repeat(900) }] })).status, 400);
+    assert.equal((await post({ tour: 'stonemarket', messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'hello' }] })).status, 400);
+  } finally {
+    if (saved === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = saved;
+    server.close();
+  }
+});

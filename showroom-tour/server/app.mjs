@@ -1,5 +1,5 @@
 // Production server for the showroom tours: serves the built site (dist/) and
-// runs the myPOS checkout. No dependencies beyond Node 20+.
+// runs the myPOS checkout and the shopping assistant. Node 20+.
 //
 //   npm run build && npm start
 //
@@ -11,6 +11,8 @@
 //   MYPOS_TEST=1            use the myPOS test checkout
 //   ORDER_WEBHOOK_URL       optional: paid orders are POSTed here as JSON
 //   ALLOW_PLACEHOLDERS=1    allow placeholder products (testing only)
+//   ANTHROPIC_API_KEY       optional: the shopping assistant answers with Claude
+//                           (without it the page uses its guided assistant)
 //   PORT (8080), DATA_DIR (./data)
 
 import { createServer } from 'node:http';
@@ -21,6 +23,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { purchaseForm, verify } from './mypos.mjs';
+import { MAX_CHARS, MAX_TURNS, cleanAnswer, instructions, parseJsonReply } from '../src/consultant-brain.js';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DIST = path.join(ROOT, 'dist');
@@ -84,9 +87,74 @@ async function loadCatalog(tour) {
   return null;
 }
 
+async function loadTour(tour) {
+  for (const base of [DIST, path.join(ROOT, 'public')]) {
+    const f = path.join(base, 'tours', tour, 'tour.json');
+    if (existsSync(f)) return JSON.parse(await readFile(f, 'utf8'));
+  }
+  return { nodes: [] };
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // ---------- API ----------
+
+// Shopping assistant. Claude answers when ANTHROPIC_API_KEY is set; otherwise
+// 503 tells the page to use its built-in guided assistant.
+let anthropic;
+const hits = new Map();
+function rateLimited(req) {
+  const ip = req.socket.remoteAddress ?? '';
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  recent.push(now);
+  hits.set(ip, recent);
+  if (hits.size > 5000) hits.clear();
+  return recent.length > 20;
+}
+
+async function consult(req, res) {
+  if (!process.env.ANTHROPIC_API_KEY) return json(res, 503, { error: 'Assistant offline' });
+  if (rateLimited(req)) return json(res, 429, { error: 'Too many messages. Please wait a moment.' });
+  const body = JSON.parse(await readBody(req, 32 * 1024));
+  const tourId = String(body.tour ?? '');
+  const catalog = await loadCatalog(tourId);
+  if (!catalog?.consultant) return json(res, 400, { error: 'Unknown tour.' });
+  const messages = Array.isArray(body.messages) ? body.messages.slice(-MAX_TURNS) : [];
+  while (messages.length && messages[0]?.role !== 'user') messages.shift();
+  const ok =
+    messages.length > 0 &&
+    messages.every((m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string' && m.content.trim() && m.content.length <= MAX_CHARS) &&
+    messages[0].role === 'user' &&
+    messages.at(-1).role === 'user';
+  if (!ok) return json(res, 400, { error: 'Bad request' });
+
+  if (!anthropic) {
+    const { default: Anthropic } = await import('@anthropic-ai/sdk');
+    anthropic = new Anthropic({ maxRetries: 1, timeout: 30_000 });
+  }
+  try {
+    const msg = await anthropic.beta.messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 2000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low' },
+      cache_control: { type: 'ephemeral' },
+      system: instructions(catalog, await loadTour(tourId)),
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+    });
+    if (msg.stop_reason === 'refusal') return json(res, 200, { reply: "I can't help with that one, but I'd love to help you find something in the shop.", products: [], chips: [] });
+    const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+    const answer = cleanAnswer(parseJsonReply(text), catalog);
+    if (!answer) return json(res, 502, { error: 'No answer' });
+    return json(res, 200, answer);
+  } catch (err) {
+    if (err?.status === 429) return json(res, 429, { error: 'The assistant is busy. Please try again in a moment.' });
+    console.error('consult:', err?.status ?? '', err?.message ?? err);
+    return json(res, 502, { error: 'Assistant unavailable' });
+  }
+}
 
 async function checkout(req, res) {
   const body = JSON.parse(await readBody(req));
@@ -216,6 +284,7 @@ function serveStatic(req, res, pathname) {
 export const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, PUBLIC_URL);
   try {
+    if (pathname === '/api/consult' && req.method === 'POST') return await consult(req, res);
     if (pathname === '/api/checkout' && req.method === 'POST') return await checkout(req, res);
     if (pathname === '/api/mypos/notify' && req.method === 'POST') return await notify(req, res);
     if (pathname === '/api/mypos/ok') return await backToTour(req, res, 'ok');

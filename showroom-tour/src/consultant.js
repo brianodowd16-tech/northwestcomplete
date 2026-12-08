@@ -31,6 +31,7 @@ export function initConsultant(app, ui) {
 
   // Inside a Claude viewer `claude.use` exists; it resolves null where AI can't run.
   const samplePromise = typeof window.claude?.use === 'function' ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
+  let sampleWait = 4000;
   const waitFor = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(undefined), ms))]);
 
   // ---------- open / close ----------
@@ -115,7 +116,9 @@ export function initConsultant(app, ui) {
   async function askAI() {
     if (aiOff) return null;
     // 1. Claude through the viewer's account (artifact previews).
-    const sample = await waitFor(samplePromise, 4000);
+    // The viewer answers use() quickly; if it hasn't after the first wait, stop delaying replies.
+    const sample = await waitFor(samplePromise, sampleWait);
+    if (sample === undefined) sampleWait = 300;
     if (sample === null && !cfg.endpoint) aiOff = true;
     if (sample) {
       ctl = new AbortController();

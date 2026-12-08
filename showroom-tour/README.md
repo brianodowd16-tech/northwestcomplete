@@ -241,3 +241,36 @@ npm run layout-room -- --tour <tour> && npm run validate -- --tour <tour> && npm
 ```
 Unblurred originals go in the git-ignored `captures/` folder and are never published. The face model is
 `face_detection_yunet_2023mar.onnx` from OpenCV (https://huggingface.co/opencv/face_detection_yunet).
+
+## Shopping assistant
+
+Tours whose `products.json` has a `consultant` block open with a shopping
+assistant. It greets the visitor and asks what they need (who it's for,
+roughly what to spend), then recommends one to three products. Each
+recommendation has **See it**, which walks the tour to the product and opens
+it, and **Add**. Once something is in the bag, a **Checkout** chip appears.
+Visitors can minimise it to look around and reopen it with the button at the
+bottom left.
+
+```json
+"consultant": {
+  "shopName": "Stone Market",
+  "about": "an independent boho clothing, gift and home decor shop in Valletta, Malta",
+  "endpoint": "/api/consult",
+  "greeting": "Hi, welcome to Stone Market! …"
+}
+```
+
+How it answers, in order:
+
+1. **Live site with `ANTHROPIC_API_KEY` set:** `POST /api/consult` asks Claude.
+   Claude sees only the catalogue and the conversation. It may only recommend
+   real SKUs, and the server checks every reply before it is shown.
+   Requests are limited to 20 a minute per visitor.
+2. **Claude artifact preview:** it asks Claude through the viewer's own
+   account, after the viewer agrees.
+3. **Otherwise:** a built-in guided assistant (need, who it's for, budget,
+   then ranked picks). It needs no key and has no running cost.
+
+The assistant is never a dead end: if Claude is unavailable, the guided
+assistant answers instead.

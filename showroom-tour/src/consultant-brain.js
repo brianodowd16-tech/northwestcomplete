@@ -101,6 +101,13 @@ const BUDGETS = [
   { chip: 'Any budget' },
 ];
 
+const WHO = [
+  { chip: 'For her', key: 'her', words: /\b(her|she|mum|mom|mother|sister|wife|girlfriend|daughter|aunt|gran)\b/i, categories: ['Jewellery & stones', 'Scarves & accessories', 'Bags & sandals', 'Clothing'] },
+  { chip: 'For him', key: 'him', words: /\b(him|he|dad|father|brother|husband|boyfriend|son|uncle|grandad)\b/i, categories: ['Incense & gifts', 'Gifts & home', 'Bags & sandals'] },
+  { chip: 'For their home', key: 'home', words: /\b(house|flat|apartment|housewarming|new home)\b/i, categories: ['Dreamcatchers & wall hangings', 'Lamps & ceiling pieces', 'Gifts & home'] },
+  { chip: 'Not sure yet', key: 'any', words: /not sure|anyone|don.?t know/i },
+];
+
 export const OPENING_CHIPS = Object.values(NEEDS).map((n) => n.chip).concat('Just browsing');
 
 function readBudget(text) {
@@ -116,6 +123,8 @@ function score(p, state, text) {
   let s = 0;
   const need = NEEDS[state.need];
   if (need?.categories?.includes(p.category)) s += 5;
+  const who = WHO.find((w) => w.key === state.who);
+  if (who?.categories?.includes(p.category)) s += 4;
   if (state.need === 'gift') s += p.price <= 40 ? 3 : 0;
   const hay = `${p.name} ${p.category} ${p.description}`.toLowerCase();
   for (const w of text.toLowerCase().split(/[^a-z]+/).filter((x) => x.length > 3)) if (hay.includes(w)) s += 2;
@@ -126,29 +135,55 @@ function inBudget(p, b) {
   return !b || ((b.min == null || p.price >= b.min) && (b.max == null || p.price <= b.max));
 }
 
+function summary(state, more) {
+  if (more) return 'A few more ideas.';
+  const what = { gift: 'gifts', wear: 'clothes', bags: 'bags and sandals', home: 'pieces for the home', calm: 'incense and wellbeing', jewellery: 'jewellery and stones' }[state.need] ?? 'ideas';
+  const who = { her: ' for her', him: ' for him', home: ' for their home' }[state.who] ?? '';
+  const b = state.budget;
+  const price = !b || (b.min == null && b.max == null) ? '' : b.min == null ? ` under €${b.max}` : b.max == null ? ` over €${b.min}` : ` from €${b.min} to €${b.max}`;
+  const s = `${what}${who}${price}`;
+  return s === 'ideas' ? 'Some of our favourites.' : `${s[0].toUpperCase()}${s.slice(1)}, got it.`;
+}
+
 // state: { need, budget, shown: [sku] } — mutated. Returns { reply, products, chips }.
 export function guidedAnswer(state, text, catalog) {
   const t = text.trim();
   if (/^(start over|something different)$/i.test(t)) {
-    Object.assign(state, { need: null, budget: null, shown: [] });
+    Object.assign(state, { need: null, who: null, budget: null, shown: [] });
     return { reply: 'Of course. What are you shopping for today?', products: [], chips: OPENING_CHIPS };
+  }
+  if (/^change budget$/i.test(t)) {
+    state.budget = null;
+    state.shown = [];
+    return { reply: 'Sure. What would you like to spend?', products: [], chips: BUDGETS.map((b) => b.chip) };
   }
   if (/^just browsing$/i.test(t)) {
     return { reply: "Lovely, enjoy the shop! Drag to look around and tap any price to see a product. I'm here if you need a hand.", products: [], chips: ['Find a gift', 'Show me bestsellers'] };
   }
+  const isChip = [...Object.values(NEEDS).map((n) => n.chip), ...WHO.map((w) => w.chip), ...BUDGETS.map((b) => b.chip), 'Show me more', 'Show me bestsellers'].some((c) => c.toLowerCase() === t.toLowerCase());
   const need = Object.entries(NEEDS).find(([, n]) => n.chip.toLowerCase() === t.toLowerCase() || n.words.test(t))?.[0];
-  if (need) state.need = need;
+  const who = WHO.find((w) => w.chip.toLowerCase() === t.toLowerCase() || w.words.test(t));
+  // A new need or recipient starts a fresh search (budget and history reset).
+  const nextNeed = need ?? (who && state.need !== 'gift' ? 'gift' : state.need);
+  const nextWho = who ? who.key : need && need !== state.need ? null : state.who;
+  if (nextNeed !== state.need || nextWho !== state.who) Object.assign(state, { budget: null, shown: [] });
+  state.need = nextNeed;
+  state.who = nextWho;
   const budget = readBudget(t);
   if (budget) state.budget = budget;
 
   const products = catalog.products.filter((p) => p.inStock !== false);
-  const keywordHits = products.filter((p) => score(p, { need: null }, t) >= 2);
+  const keywordHits = isChip ? [] : products.filter((p) => score(p, { need: null }, t) >= 2);
+  if (state.need === 'gift' && !state.who && !keywordHits.length) {
+    return { reply: 'A gift, lovely. Who is it for?', products: [], chips: WHO.map((w) => w.chip) };
+  }
   if (!state.need && !keywordHits.length && !/bestseller|popular|recommend/i.test(t)) {
     return { reply: 'Happy to help! What are you shopping for today?', products: [], chips: OPENING_CHIPS };
   }
-  if (state.need && !state.budget && !budget && !keywordHits.length) {
-    const who = state.need === 'gift' ? 'A gift, lovely.' : 'Great choice.';
-    return { reply: `${who} Roughly what would you like to spend?`, products: [], chips: BUDGETS.map((b) => b.chip) };
+  const browse = /bestseller|popular|recommend/i.test(t);
+  if (state.need && !state.budget && !budget && !keywordHits.length && !browse) {
+    const lead = !need && !who ? '' : state.need === 'gift' ? 'Perfect.' : 'Great choice.';
+    return { reply: `${lead} Roughly what would you like to spend?`.trim(), products: [], chips: BUDGETS.map((b) => b.chip) };
   }
   const more = /^show me more$/i.test(t);
   const ranked = products
@@ -164,8 +199,8 @@ export function guidedAnswer(state, text, catalog) {
   }
   state.shown = [...new Set([...(state.shown ?? []), ...picks.map((p) => p.sku)])];
   return {
-    reply: picks.length === 1 ? 'This one would be a great fit:' : `Here are ${picks.length} I think you'll love. Tap one to see it in the shop.`,
+    reply: `${summary(state, more)} ${picks.length === 1 ? 'This one would be a great fit.' : `Here are my top ${picks.length}.`}`,
     products: picks.map((p) => p.sku),
-    chips: ['Show me more', 'Something different'],
+    chips: state.budget ? ['Show me more', 'Change budget', 'Something different'] : ['Show me more', 'Something different'],
   };
 }

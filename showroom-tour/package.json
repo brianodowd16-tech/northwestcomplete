@@ -17,6 +17,7 @@
     "test": "node --test server/*.test.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@photo-sphere-viewer/core": "^5.15.1",
     "@photo-sphere-viewer/gyroscope-plugin": "^5.15.1",
     "@photo-sphere-viewer/markers-plugin": "^5.15.1",
