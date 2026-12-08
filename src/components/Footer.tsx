@@ -154,7 +154,7 @@ export function Footer({ market }: { market: Market }) {
               </li>
               <li className="flex gap-3">
                 <Icon name="clock" className="h-5 w-5 shrink-0 text-sea-300" />
-                <span>{market.luxury ? "By appointment, seven days" : <>Mon–Fri 8:00–18:00<br />Sat 9:00–13:00</>}</span>
+                <span>{market.luxury ? "By appointment" : <>Mon–Fri 8:00–18:00<br />Sat 9:00–13:00</>}</span>
               </li>
             </ul>
           </div>

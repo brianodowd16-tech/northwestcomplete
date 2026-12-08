@@ -17,7 +17,7 @@ export default async function BoatsPage({ params }: { params: Promise<{ market: 
       <PageHeader
         eyebrow="Brokerage"
         title={m.luxury ? "Yachts for sale" : "Boats for sale"}
-        intro={m.luxury ? "A discreet selection of motor yachts in Malta, each inspected by our own engineers. Reserve with a refundable deposit while you arrange a viewing and survey." : "Every boat we list is inspected by our engineers, so you know what you're buying. Reserve online with a refundable deposit."}
+        intro={m.luxury ? "Motor yachts we are instructed to sell in Malta, each inspected by our own engineers." : "Every boat we list is inspected by our engineers, so you know what you're buying. Reserve online with a refundable deposit."}
       />
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-navy-50 p-5">
@@ -28,6 +28,19 @@ export default async function BoatsPage({ params }: { params: Promise<{ market: 
             Sell your {m.luxury ? "yacht" : "boat"}
           </Link>
         </div>
+        {boats.filter((b) => b.market === m.id).length === 0 && (
+          <div className="border border-navy-100 bg-white p-10 text-center">
+            <h2 className="font-display text-3xl text-navy-900">No yachts listed at the moment</h2>
+            <p className="mx-auto mt-3 max-w-xl text-navy-600">
+              Looking for a particular yacht? Tell us what you&apos;re after and we&apos;ll search the market for you. Selling? We&apos;d be glad to
+              represent your yacht.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link href="/contact" className="rounded-full bg-sea-500 px-6 py-3 font-semibold text-navy-950 hover:bg-sea-400">Tell us what you&apos;re looking for</Link>
+              <Link href="/boats/sell" className="rounded-full border border-navy-900 px-6 py-3 font-semibold text-navy-900 hover:bg-navy-900 hover:text-white">Sell your yacht</Link>
+            </div>
+          </div>
+        )}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {boats.filter((b) => b.market === m.id).map((b) => (
             <Link key={b.slug} href={`/boats/${b.slug}`} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">

@@ -39,8 +39,8 @@ export const services: Service[] = [
       "Shaft, propeller, cutless bearing and steering work",
     ],
     options: [
-      { id: "mech-inboard-service", name: "Inboard diesel annual service", description: "Single engine. Oil & filters, fuel filters, impeller, belts, coolant check. Parts extra.", price: 32500, unit: "fixed" },
-      { id: "mech-diagnostic", name: "Diagnostic call-out (first 2 hours)", description: "On-site fault finding and written report.", price: 18000, unit: "fixed" },
+      { id: "mech-inboard-service", name: "Inboard diesel annual service", description: "Single engine. Oil & filters, fuel filters, impeller, belts, coolant check. Parts extra.", price: 97500, unit: "fixed" },
+      { id: "mech-diagnostic", name: "Diagnostic call-out (first 2 hours)", description: "On-site fault finding and written report.", price: 54000, unit: "fixed" },
     ],
   },
   {
@@ -59,10 +59,10 @@ export const services: Service[] = [
       "Stainless and brightwork polishing",
     ],
     options: [
-      { id: "polish-full", name: "Full machine polish (topsides & bottomsides)", description: "Multi-stage machine polish of the whole hull, topsides and bottomsides. Price per foot.", price: 4000, unit: "per-foot" },
-      { id: "polish-topsides", name: "Machine polish — topsides only", description: "Machine polish of the hull above the waterline. Price per foot.", price: 3000, unit: "per-foot" },
-      { id: "polish-bottomsides", name: "Machine polish — bottomsides only", description: "Machine polish of the hull below the waterline. Price per foot.", price: 3000, unit: "per-foot" },
-      { id: "polish-wash-wax", name: "Chemical machine wash & wax", description: "Chemical wash to lift dirt and staining, then a machine-applied wax. Price per foot.", price: 1500, unit: "per-foot" },
+      { id: "polish-full", name: "Full machine polish (topsides & bottomsides)", description: "Multi-stage machine polish of the whole hull, topsides and bottomsides. Price per foot.", price: 12000, unit: "per-foot" },
+      { id: "polish-topsides", name: "Machine polish — topsides only", description: "Machine polish of the hull above the waterline. Price per foot.", price: 9000, unit: "per-foot" },
+      { id: "polish-bottomsides", name: "Machine polish — bottomsides only", description: "Machine polish of the hull below the waterline. Price per foot.", price: 9000, unit: "per-foot" },
+      { id: "polish-wash-wax", name: "Chemical machine wash & wax", description: "Chemical wash to lift dirt and staining, then a machine-applied wax. Price per foot.", price: 4500, unit: "per-foot" },
     ],
   },
   {
@@ -82,9 +82,9 @@ export const services: Service[] = [
       "Non-slip deck refurbishment",
     ],
     options: [
-      { id: "grp-inspection", name: "GRP damage inspection & quote", description: "On-site inspection, moisture readings and fixed written quote. Deducted from the job if you go ahead.", price: 12000, unit: "fixed" },
-      { id: "grp-antifoul", name: "Antifouling", description: "Hull prep and antifouling. Price per foot.", price: 1500, unit: "per-foot" },
-      { id: "grp-deposit", name: "Restoration booking deposit", description: "Secures your slot in the workshop schedule.", price: 25000, unit: "deposit" },
+      { id: "grp-inspection", name: "GRP damage inspection & quote", description: "On-site inspection, moisture readings and fixed written quote. Deducted from the job if you go ahead.", price: 36000, unit: "fixed" },
+      { id: "grp-antifoul", name: "Antifouling", description: "Hull prep and antifouling. Price per foot.", price: 4500, unit: "per-foot" },
+      { id: "grp-deposit", name: "Restoration booking deposit", description: "Secures your slot in the workshop schedule.", price: 75000, unit: "deposit" },
     ],
   },
   {
@@ -122,9 +122,9 @@ export const services: Service[] = [
       "Wiring diagrams and documentation supplied",
     ],
     options: [
-      { id: "elec-survey", name: "Electrical safety survey", description: "Full inspection of DC/AC systems with written report.", price: 19500, unit: "fixed" },
-      { id: "elec-electronics", name: "Electronics install (per unit)", description: "Fit and commission a chartplotter, VHF, AIS or depth unit you supply.", price: 22000, unit: "fixed" },
-      { id: "elec-deposit", name: "Rewire booking deposit", description: "Secures a workshop slot for a full or partial rewire.", price: 30000, unit: "deposit" },
+      { id: "elec-survey", name: "Electrical safety survey", description: "Full inspection of DC/AC systems with written report.", price: 58500, unit: "fixed" },
+      { id: "elec-electronics", name: "Electronics install (per unit)", description: "Fit and commission a chartplotter, VHF, AIS or depth unit you supply.", price: 66000, unit: "fixed" },
+      { id: "elec-deposit", name: "Rewire booking deposit", description: "Secures a workshop slot for a full or partial rewire.", price: 90000, unit: "deposit" },
     ],
   },
   {
@@ -143,8 +143,8 @@ export const services: Service[] = [
       "Bespoke stainless/aluminium solar mounts (see Welding)",
     ],
     options: [
-      { id: "solar-design", name: "Solar & battery system design", description: "Energy audit, component spec, wiring diagram and fixed install quote.", price: 15000, unit: "fixed" },
-      { id: "solar-install-deposit", name: "System installation deposit", description: "Deposit to order components and book installation.", price: 50000, unit: "deposit" },
+      { id: "solar-design", name: "Solar & battery system design", description: "Energy audit, component spec, wiring diagram and fixed install quote.", price: 45000, unit: "fixed" },
+      { id: "solar-install-deposit", name: "System installation deposit", description: "Deposit to order components and book installation.", price: 150000, unit: "deposit" },
     ],
   },
   {
@@ -163,8 +163,8 @@ export const services: Service[] = [
       "Regular maintenance cleaning contracts available",
     ],
     options: [
-      { id: "clean-exterior", name: "Exterior deep clean", description: "Hull, deck, superstructure, canvas and glass. Price per foot.", price: 1200, unit: "per-foot" },
-      { id: "clean-full", name: "Full valet — inside & out", description: "Exterior plus interior, bilges, mould treatment and upholstery. Price per foot.", price: 2200, unit: "per-foot" },
+      { id: "clean-exterior", name: "Exterior deep clean", description: "Hull, deck, superstructure, canvas and glass. Price per foot.", price: 3600, unit: "per-foot" },
+      { id: "clean-full", name: "Full valet — inside & out", description: "Exterior plus interior, bilges, mould treatment and upholstery. Price per foot.", price: 6600, unit: "per-foot" },
     ],
   },
   {
@@ -182,8 +182,8 @@ export const services: Service[] = [
       "Outboard brackets, ladders and fittings",
     ],
     options: [
-      { id: "weld-callout", name: "Mobile welding call-out (first hour)", description: "On-site repair. Further time billed at the hourly rate.", price: 15000, unit: "fixed" },
-      { id: "weld-design", name: "Custom fabrication design & measure", description: "Site visit, measurements and drawings for a bespoke arch, rail or frame.", price: 17500, unit: "fixed" },
+      { id: "weld-callout", name: "Mobile welding call-out (first hour)", description: "On-site repair. Further time billed at the hourly rate.", price: 45000, unit: "fixed" },
+      { id: "weld-design", name: "Custom fabrication design & measure", description: "Site visit, measurements and drawings for a bespoke arch, rail or frame.", price: 52500, unit: "fixed" },
     ],
   },
   {
@@ -201,7 +201,7 @@ export const services: Service[] = [
       "Old engine removal and disposal",
     ],
     options: [
-      { id: "engine-sourcing-fee", name: "Engine search deposit", description: "Refundable against purchase. Covers our search and sourcing report.", price: 10000, unit: "deposit" },
+      { id: "engine-sourcing-fee", name: "Engine search deposit", description: "Refundable against purchase. Covers our search and sourcing report.", price: 30000, unit: "deposit" },
     ],
   },
   {
@@ -220,7 +220,7 @@ export const services: Service[] = [
       "Liaison with engineers, contractors and planners",
     ],
     options: [
-      { id: "marina-consultation", name: "Initial consultation & site visit", description: "On-site meeting, assessment of the site and a written summary of options and next steps.", price: 35000, unit: "fixed" },
+      { id: "marina-consultation", name: "Initial consultation & site visit", description: "On-site meeting, assessment of the site and a written summary of options and next steps.", price: 105000, unit: "fixed" },
     ],
   },
 ];

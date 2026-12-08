@@ -14,10 +14,10 @@ import { ProductCard } from "./ProductCard";
 const POPULAR = ["polish-full", "polish-wash-wax", "grp-antifoul", "clean-full", "mech-inboard-service", "elec-survey"];
 
 const TRUST = [
-  ["shield", "Fully insured"],
-  ["check", "Clear prices, no surprises"],
-  ["whatsapp", "Reply within the hour on WhatsApp"],
-  ["anchor", "We come to your berth"],
+  ["anchor", "Work carried out at your berth"],
+  ["check", "Published prices, VAT included"],
+  ["shield", "Secure card payment by myPOS"],
+  ["whatsapp", `Personally led by ${site.contactName}`],
 ];
 
 export function fromPrice(s: (typeof services)[number]) {
@@ -36,12 +36,12 @@ export function MaltaHome({ market }: { market: Market }) {
         <Image src="/images/hero-yacht.webp" alt="" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/70 to-navy-950/10" aria-hidden="true" />
         <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
-          <p className="text-xs font-semibold uppercase tracking-[0.4em] text-sea-300">Yacht care in Malta & Gozo</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.4em] text-sea-300">Northwest Yachting · Malta & Gozo</p>
           <h1 className="mt-5 max-w-3xl font-display text-5xl leading-[1.05] sm:text-7xl">
             Your yacht, <em className="text-sea-300">immaculate.</em>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-white/85">
-            Polishing, antifouling, engineering and detailing at your berth. Book online in two minutes.
+            Paint correction, antifouling, engineering and detailing for discerning owners in Malta and Gozo, carried out at your berth.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#book" className="rounded-full bg-sea-400 px-8 py-4 font-semibold text-navy-950 transition hover:bg-sea-300">
@@ -65,7 +65,7 @@ export function MaltaHome({ market }: { market: Market }) {
       </section>
 
       <section id="book" className="mx-auto max-w-7xl scroll-mt-40 px-4 py-20 sm:px-6">
-        <h2 className="font-display text-4xl text-navy-900 sm:text-5xl">Most booked</h2>
+        <h2 className="font-display text-4xl text-navy-900 sm:text-5xl">Signature services</h2>
         <p className="mt-3 text-navy-600">Prices include VAT. Per-foot prices use your yacht&apos;s length; enter it when you book.</p>
         <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {popular.map((item) => (

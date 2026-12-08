@@ -19,7 +19,7 @@ const COPY = {
       "We work alongside Mecca Marine and Granfort Yachts, and our engineering background is why buyers trust the yachts we present for sale.",
     ],
     cards: [
-      ["shield", "Fully insured", "Comprehensive liability and professional cover on every project."],
+      ["anchor", "At your berth", "We come to you, wherever your yacht is kept."],
       ["check", "Written proposals", "A clear, detailed proposal before any work begins."],
       ["pin", "Malta & Gozo", "Grand Harbour, Msida, Portomaso, Manoel Island and Mġarr."],
     ],

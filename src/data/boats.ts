@@ -20,56 +20,11 @@ export type BoatListing = {
 };
 
 /**
- * Sample listings — replace with real boats. `market` decides which site shows each one. Each listing can take a refundable
+ * Yachts we are instructed to sell. Each listing can take a refundable
  * reservation deposit through myPOS checkout.
  */
-export const boats: BoatListing[] = [
-  {
-    market: "mt",
-    slug: "example-flybridge-24m",
-    title: "24m Flybridge Motor Yacht",
-    type: "Motor",
-    year: 2019,
-    lengthFt: 79,
-    engine: "Twin MTU 12V 2000 M96L",
-    location: "Grand Harbour Marina, Birgu",
-    price: 245000000,
-    status: "For Sale",
-    summary: "Sample listing. Four-cabin flybridge yacht, Malta-flagged, maintained by our engineers since delivery, with a full service history and fresh paint correction.",
-    features: ["Four guest cabins", "Zero-speed stabilisers", "Tender garage & jet ski", "Lithium hotel bank with silent-anchor mode", "Crew quarters for three"],
-    reservationDeposit: 500000,
-  },
-  {
-    market: "mt",
-    slug: "example-sports-yacht-18m",
-    title: "18m Sports Yacht",
-    type: "Motor",
-    year: 2021,
-    lengthFt: 59,
-    engine: "Twin Volvo Penta IPS 950",
-    location: "Portomaso Marina, St Julian's",
-    price: 115000000,
-    status: "For Sale",
-    summary: "Sample listing. Sleek sports yacht with hardtop, joystick docking and a low-hours engine pair, ready for the Mediterranean season.",
-    features: ["Joystick docking", "Hydraulic swim platform", "Three cabins", "Seakeeper gyro", "Teak decks"],
-    reservationDeposit: 250000,
-  },
-  {
-    market: "mt",
-    slug: "example-coupe-12m",
-    title: "12m Luxury Coupé",
-    type: "Motor",
-    year: 2024,
-    lengthFt: 39,
-    engine: "Twin Mercury Verado V12 600",
-    location: "Msida Marina",
-    price: 64000000,
-    status: "Under Offer",
-    summary: "Sample listing. Nearly new day cruiser with an overnight cabin, ideal for Comino and Gozo runs.",
-    features: ["Electric sunroof", "Overnight cabin", "Bow and stern thrusters", "Premium audio", "Cockpit galley"],
-    reservationDeposit: 100000,
-  },
-];
+/** Real listings only. Add a yacht here when an owner instructs us to sell it. */
+export const boats: BoatListing[] = [];
 
 export function getBoat(slug: string, market?: MarketId) {
   return boats.find((b) => b.slug === slug && (!market || b.market === market));
