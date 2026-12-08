@@ -9,6 +9,8 @@ import './style.css';
 import { createCart } from './cart.js';
 import { checkout } from './checkout.js';
 import { handleReturn, openDetails } from './pay-mypos.js';
+import { initConsultant } from './consultant.js';
+import { productLocations } from './consultant-brain.js';
 import { indexNodes, indexProducts, linkYaw } from './tour-model.js';
 
 const params = new URLSearchParams(location.search);
@@ -308,6 +310,19 @@ function openProduct(sku) {
 }
 app.openProduct = openProduct;
 
+// Walk to where a product is in the tour, turn to it, and open its card.
+const locations = productLocations(app.tour);
+app.goToProduct = async (sku) => {
+  const loc = locations.get(sku);
+  try {
+    if (loc && app.vt.getCurrentNode()?.id !== loc.nodeId) await app.vt.setCurrentNode(loc.nodeId);
+    if (loc) app.viewer.animate({ yaw: `${loc.yaw}deg`, pitch: `${loc.pitch}deg`, zoom: 40, speed: '10rpm' });
+  } catch {
+    // still show the product
+  }
+  openProduct(sku);
+};
+
 $('#drawerBody').addEventListener('click', (e) => {
   const product = e.target.closest('.product');
   if (!product || !e.target.closest('[data-add]')) return;
@@ -392,13 +407,14 @@ if (app.tour.theme?.accent) document.documentElement.style.setProperty('--accent
 document.title = app.tour.name;
 
 app.cart = createCart(tourId, app.products);
-const ui = { openDrawer, closeDrawer, toast, openCart };
+const ui = { openDrawer, closeDrawer, toast, openCart, refreshBars: () => updateCheckoutBar() };
 
 // A persistent checkout bar once something is in the cart.
 function updateCheckoutBar() {
   const n = app.cart?.count() ?? 0;
   const bar = $('#checkoutBar');
-  bar.hidden = !n || !$('#drawer').hidden;
+  // The assistant offers its own Checkout button while it is open.
+  bar.hidden = !n || !$('#drawer').hidden || document.body.classList.contains('consulting');
   if (n) $('#checkoutBarLabel').textContent = `Checkout · ${app.money(app.cart.total())}`;
   $('#checkoutBarCount').textContent = n;
 }
@@ -421,6 +437,8 @@ try {
 } catch {
   // show it
 }
+// The assistant replaces the first-visit hint where a tour has one.
+if (app.catalog.consultant) hinted = true;
 if (!hinted) {
   hint.hidden = false;
   const dismiss = () => {
@@ -445,6 +463,7 @@ if (!editMode) {
 renderPlan();
 renderRoomBar();
 if (app.products.has(params.get('sku'))) openProduct(params.get('sku'));
+if (app.catalog.consultant && !editMode && !params.get('payment')) initConsultant(app, ui);
 handleReturn(app, ui);
 
 if (editMode) {

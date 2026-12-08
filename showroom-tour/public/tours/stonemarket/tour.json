@@ -1,23 +1,15 @@
 {
   "id": "stonemarket",
   "name": "Stone Market Valletta",
-  "theme": {
-    "accent": "#1f6b58"
-  },
+  "theme": { "accent": "#1f6b58" },
   "startNodeId": "s-outside",
   "floors": [
     {
       "id": "ground",
       "name": "Shop",
       "plan": "plans/ground.svg",
-      "size": [
-        639,
-        690
-      ],
-      "room": {
-        "widthFt": 19.69,
-        "depthFt": 16.4
-      }
+      "size": [639, 690],
+      "room": { "widthFt": 19.69, "depthFt": 16.4 }
     }
   ],
   "nodes": [
@@ -25,279 +17,96 @@
       "id": "s-outside",
       "name": "Shopfront",
       "floor": "ground",
-      "plan": [
-        465,
-        636
-      ],
+      "plan": [465, 636],
       "heading": 0,
       "captured": true,
       "panorama": "panos/s-outside.jpg",
       "thumbnail": "thumbs/s-outside.jpg",
-      "links": [
-        {
-          "nodeId": "s-clothing"
-        },
-        {
-          "nodeId": "s-accessories",
-          "yaw": -70
-        }
-      ],
+      "links": [{ "nodeId": "s-clothing" }, { "nodeId": "s-accessories", "yaw": -70 }],
       "hotspots": [
-        {
-          "sku": "sm-o2",
-          "yaw": -120.6,
-          "pitch": -27
-        },
-        {
-          "sku": "sm-o4",
-          "yaw": -79.2,
-          "pitch": -39.6
-        },
-        {
-          "sku": "sm-o3",
-          "yaw": -55.8,
-          "pitch": -18
-        },
-        {
-          "sku": "sm-o5",
-          "yaw": -21.6,
-          "pitch": 9
-        },
-        {
-          "sku": "sm-o7",
-          "yaw": 23.4,
-          "pitch": -18
-        },
-        {
-          "sku": "sm-o6",
-          "yaw": 59.4,
-          "pitch": -10.8
-        },
-        {
-          "sku": "sm-o1",
-          "yaw": 95.4,
-          "pitch": -36
-        }
+        { "sku": "sm-o2", "yaw": -120.6, "pitch": -27 },
+        { "sku": "sm-o4", "yaw": -79.2, "pitch": -39.6 },
+        { "sku": "sm-o3", "yaw": -55.8, "pitch": -18 },
+        { "sku": "sm-o5", "yaw": -21.6, "pitch": 9 },
+        { "sku": "sm-o7", "yaw": 23.4, "pitch": -18 },
+        { "sku": "sm-o6", "yaw": 59.4, "pitch": -10.8 },
+        { "sku": "sm-o1", "yaw": 95.4, "pitch": -36 }
       ]
     },
     {
       "id": "s-clothing",
       "name": "Clothing",
       "floor": "ground",
-      "plan": [
-        468,
-        414
-      ],
+      "plan": [468, 414],
       "heading": 110,
       "captured": true,
       "panorama": "panos/s-clothing.jpg",
       "thumbnail": "thumbs/s-clothing.jpg",
-      "links": [
-        {
-          "nodeId": "s-outside",
-          "yaw": 68
-        },
-        {
-          "nodeId": "s-incense",
-          "yaw": -110
-        }
-      ],
+      "links": [{ "nodeId": "s-outside", "yaw": 68 }, { "nodeId": "s-incense", "yaw": -110 }],
       "hotspots": [
-        {
-          "sku": "sm-c5",
-          "yaw": -138,
-          "pitch": 43
-        },
-        {
-          "sku": "sm-c1",
-          "yaw": -72,
-          "pitch": -40
-        },
-        {
-          "sku": "sm-c2",
-          "yaw": 0,
-          "pitch": -50
-        },
-        {
-          "sku": "sm-c3",
-          "yaw": 32.4,
-          "pitch": -21.6
-        },
-        {
-          "sku": "sm-c4",
-          "yaw": 45,
-          "pitch": 58
-        },
-        {
-          "sku": "sm-c6",
-          "yaw": 126,
-          "pitch": -18
-        }
+        { "sku": "sm-c5", "yaw": -138, "pitch": 43 },
+        { "sku": "sm-c1", "yaw": -72, "pitch": -40 },
+        { "sku": "sm-c2", "yaw": 0, "pitch": -50 },
+        { "sku": "sm-c3", "yaw": 32.4, "pitch": -21.6 },
+        { "sku": "sm-c4", "yaw": 45, "pitch": 58 },
+        { "sku": "sm-c6", "yaw": 126, "pitch": -18 }
       ]
     },
     {
       "id": "s-incense",
       "name": "Incense",
       "floor": "ground",
-      "plan": [
-        468,
-        174
-      ],
+      "plan": [468, 174],
       "heading": 180,
       "captured": true,
       "panorama": "panos/s-incense.jpg",
       "thumbnail": "thumbs/s-incense.jpg",
-      "links": [
-        {
-          "nodeId": "s-clothing",
-          "yaw": 0
-        },
-        {
-          "nodeId": "s-hangables",
-          "yaw": 149
-        }
-      ],
+      "links": [{ "nodeId": "s-clothing", "yaw": 0 }, { "nodeId": "s-hangables", "yaw": 149 }],
       "hotspots": [
-        {
-          "sku": "sm-i2",
-          "yaw": -138.4,
-          "pitch": 39.6
-        },
-        {
-          "sku": "sm-i1",
-          "yaw": -93.6,
-          "pitch": -27
-        },
-        {
-          "sku": "sm-i6",
-          "yaw": -34,
-          "pitch": -18
-        },
-        {
-          "sku": "sm-i4",
-          "yaw": 54,
-          "pitch": -21.6
-        },
-        {
-          "sku": "sm-i3",
-          "yaw": 57.6,
-          "pitch": 7.2
-        },
-        {
-          "sku": "sm-i5",
-          "yaw": 108,
-          "pitch": -21.6
-        }
+        { "sku": "sm-i2", "yaw": -138.4, "pitch": 39.6 },
+        { "sku": "sm-i1", "yaw": -93.6, "pitch": -27 },
+        { "sku": "sm-i6", "yaw": -34, "pitch": -18 },
+        { "sku": "sm-i4", "yaw": 54, "pitch": -21.6 },
+        { "sku": "sm-i3", "yaw": 57.6, "pitch": 7.2 },
+        { "sku": "sm-i5", "yaw": 108, "pitch": -21.6 }
       ]
     },
     {
       "id": "s-hangables",
       "name": "Hangables",
       "floor": "ground",
-      "plan": [
-        171,
-        174
-      ],
+      "plan": [171, 174],
       "heading": 36,
       "captured": true,
       "panorama": "panos/s-hangables.jpg",
       "thumbnail": "thumbs/s-hangables.jpg",
-      "links": [
-        {
-          "nodeId": "s-incense",
-          "yaw": -45
-        },
-        {
-          "nodeId": "s-accessories",
-          "yaw": 144
-        }
-      ],
+      "links": [{ "nodeId": "s-incense", "yaw": -45 }, { "nodeId": "s-accessories", "yaw": 144 }],
       "hotspots": [
-        {
-          "sku": "sm-h6",
-          "yaw": -126,
-          "pitch": -10.8
-        },
-        {
-          "sku": "sm-h2",
-          "yaw": -111.6,
-          "pitch": 28.8
-        },
-        {
-          "sku": "sm-h1",
-          "yaw": -82.8,
-          "pitch": 55.8
-        },
-        {
-          "sku": "sm-h3",
-          "yaw": -14.4,
-          "pitch": -14.4
-        },
-        {
-          "sku": "sm-h5",
-          "yaw": 41.4,
-          "pitch": -10.8
-        },
-        {
-          "sku": "sm-h4",
-          "yaw": 106,
-          "pitch": 30.6
-        }
+        { "sku": "sm-h6", "yaw": -126, "pitch": -10.8 },
+        { "sku": "sm-h2", "yaw": -111.6, "pitch": 28.8 },
+        { "sku": "sm-h1", "yaw": -82.8, "pitch": 55.8 },
+        { "sku": "sm-h3", "yaw": -14.4, "pitch": -14.4 },
+        { "sku": "sm-h5", "yaw": 41.4, "pitch": -10.8 },
+        { "sku": "sm-h4", "yaw": 106, "pitch": 30.6 }
       ]
     },
     {
       "id": "s-accessories",
       "name": "Accessories",
       "floor": "ground",
-      "plan": [
-        171,
-        414
-      ],
+      "plan": [171, 414],
       "heading": 0,
       "captured": true,
       "panorama": "panos/s-accessories.jpg",
       "thumbnail": "thumbs/s-accessories.jpg",
-      "links": [
-        {
-          "nodeId": "s-hangables",
-          "yaw": -18
-        },
-        {
-          "nodeId": "s-outside",
-          "yaw": 160
-        }
-      ],
+      "links": [{ "nodeId": "s-hangables", "yaw": -18 }, { "nodeId": "s-outside", "yaw": 160 }],
       "hotspots": [
-        {
-          "sku": "sm-a3",
-          "yaw": -140,
-          "pitch": -10.8
-        },
-        {
-          "sku": "sm-a1",
-          "yaw": -97,
-          "pitch": -36
-        },
-        {
-          "sku": "sm-a5",
-          "yaw": -64.8,
-          "pitch": 36
-        },
-        {
-          "sku": "sm-a2",
-          "yaw": 45,
-          "pitch": -36
-        },
-        {
-          "sku": "sm-a4",
-          "yaw": 48.6,
-          "pitch": 0
-        },
-        {
-          "sku": "sm-a6",
-          "yaw": 84.6,
-          "pitch": -18
-        }
+        { "sku": "sm-a3", "yaw": -140, "pitch": -10.8 },
+        { "sku": "sm-a1", "yaw": -97, "pitch": -36 },
+        { "sku": "sm-a5", "yaw": -64.8, "pitch": 36 },
+        { "sku": "sm-a2", "yaw": 45, "pitch": -36 },
+        { "sku": "sm-a4", "yaw": 48.6, "pitch": 0 },
+        { "sku": "sm-a6", "yaw": 84.6, "pitch": -18 }
       ]
     }
   ],
@@ -310,8 +119,5 @@
       "url": "https://northwestcomplete.com"
     }
   },
-  "startView": {
-    "yaw": 0,
-    "pitch": 14
-  }
+  "startView": { "yaw": 0, "pitch": 14 }
 }

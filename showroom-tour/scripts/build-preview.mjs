@@ -67,6 +67,9 @@ catalog.checkout =
   catalog.checkout?.mode === 'mypos'
     ? { ...catalog.checkout, previewOnly: true } // full checkout flow, ending on a labelled demo confirmation
     : { ...catalog.checkout, mode: 'demo', message: `Preview only. On the live tour this button opens your cart on ${shopName} with these items in it.` };
+// No shop server behind a single-file preview: the assistant asks Claude in the
+// viewer, or uses its guided mode.
+if (catalog.consultant) delete catalog.consultant.endpoint;
 
 // One JS chunk, so it can sit inside a <script> tag.
 const tmp = await mkdtemp(path.join(os.tmpdir(), 'tour-preview-'));

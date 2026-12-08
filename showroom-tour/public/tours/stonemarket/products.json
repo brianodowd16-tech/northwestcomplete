@@ -17,7 +17,7 @@
         "label": "Delivery in Malta",
         "price": 5,
         "address": true,
-        "note": "2–3 working days"
+        "note": "2\u20133 working days"
       }
     ]
   },
@@ -134,12 +134,12 @@
     },
     {
       "sku": "sm-c5",
-      "name": "Hamsa Macramé Dreamcatcher",
+      "name": "Hamsa Macram\u00e9 Dreamcatcher",
       "category": "Dreamcatchers & wall hangings",
       "price": 24,
       "image": "products/sm-c5.jpg",
       "url": "",
-      "description": "Hamsa macramé dreamcatcher with white feathers, handmade.",
+      "description": "Hamsa macram\u00e9 dreamcatcher with white feathers, handmade.",
       "placeholder": true
     },
     {
@@ -164,12 +164,12 @@
     },
     {
       "sku": "sm-i2",
-      "name": "Rainbow Macramé Dreamcatcher",
+      "name": "Rainbow Macram\u00e9 Dreamcatcher",
       "category": "Dreamcatchers & wall hangings",
       "price": 29,
       "image": "products/sm-i2.jpg",
       "url": "",
-      "description": "Rainbow macramé dreamcatcher with tassels and beads.",
+      "description": "Rainbow macram\u00e9 dreamcatcher with tassels and beads.",
       "placeholder": true
     },
     {
@@ -244,12 +244,12 @@
     },
     {
       "sku": "sm-h4",
-      "name": "Macramé Wall Curtain",
+      "name": "Macram\u00e9 Wall Curtain",
       "category": "Dreamcatchers & wall hangings",
       "price": 55,
       "image": "products/sm-h4.jpg",
       "url": "",
-      "description": "Macramé wall curtain with feather details, handmade.",
+      "description": "Macram\u00e9 wall curtain with feather details, handmade.",
       "placeholder": true
     },
     {
@@ -275,7 +275,7 @@
     {
       "sku": "sm-a1",
       "name": "Gemstone Bead Bracelet",
-      "category": "Jewellery",
+      "category": "Jewellery & stones",
       "price": 8,
       "image": "products/sm-a1.jpg",
       "url": "",
@@ -285,7 +285,7 @@
     {
       "sku": "sm-a2",
       "name": "Lucky Charm Bracelet",
-      "category": "Jewellery",
+      "category": "Jewellery & stones",
       "price": 6,
       "image": "products/sm-a2.jpg",
       "url": "",
@@ -332,5 +332,11 @@
       "description": "Polished natural stones, each one unique.",
       "placeholder": true
     }
-  ]
+  ],
+  "consultant": {
+    "shopName": "Stone Market",
+    "about": "an independent boho clothing, gift and home decor shop in Valletta, Malta",
+    "endpoint": "/api/consult",
+    "greeting": "Hi, welcome to Stone Market! I'm the shopping assistant. Tell me what you're looking for, or who it's for, and I'll find the perfect thing."
+  }
 }
