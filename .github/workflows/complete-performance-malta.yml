@@ -26,5 +26,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run build:hostinger
+      - name: PHP server end-to-end
+        run: npm run test:php
       - name: myPOS sandbox accepts signed payments
         run: npm run check:sandbox

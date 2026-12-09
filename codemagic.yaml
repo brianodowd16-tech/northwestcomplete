@@ -1,0 +1,41 @@
+# Builds the Complete Performance iOS app in the cloud (no Mac needed) and uploads it
+# to App Store Connect / TestFlight. Setup: see complete-performance-malta/app/README.md
+workflows:
+  complete-performance-ios:
+    name: Complete Performance iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Complete Performance       # the App Store Connect API key's name in Codemagic
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: mt.completeperformance.app
+      node: 24
+      xcode: latest
+      vars:
+        API_BASE: https://www.completeperformance.mt
+    triggering:
+      events: [tag]
+      tag_patterns:
+        - pattern: 'app-v*'
+    scripts:
+      - name: Install
+        working_directory: complete-performance-malta/app
+        script: npm ci
+      - name: Build the app and sync it into Xcode
+        working_directory: complete-performance-malta/app
+        script: npm run build && npx cap sync ios
+      - name: Code signing
+        script: xcode-project use-profiles
+      - name: Build number
+        working_directory: complete-performance-malta/app/ios/App
+        script: agvtool new-version -all "$BUILD_NUMBER"
+      - name: Build ipa
+        script: xcode-project build-ipa --project complete-performance-malta/app/ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

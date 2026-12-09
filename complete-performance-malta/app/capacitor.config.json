@@ -1,0 +1,16 @@
+{
+  "appId": "mt.completeperformance.app",
+  "appName": "Complete Performance",
+  "webDir": "www",
+  "backgroundColor": "#0c0c0c",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Complete Performance",
+    "backgroundColor": "#0c0c0c",
+    "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#0c0c0c", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "overlaysWebView": true }
+  }
+}
