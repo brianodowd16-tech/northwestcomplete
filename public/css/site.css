@@ -1,9 +1,9 @@
-/* VOICE  quiet, owner-run, a privately printed itinerary from Brían rather than a tech product
-   IDEA   the printed brochure and letter a small Maltese outfit would post to a client
-   PICTURE dusk over the Grand Harbour approaches: tender on the surface, freediver below
-   COLOUR deep navy ground, chart paper, one brass accent used sparingly
-   TYPE   Fraunces for headings, Manrope for text, a hand signature for Brían
-   LAYOUT  full-bleed scene with the title in its quiet corner; long editorial bands below */
+/* VOICE  quiet and assured, a private letter from Brían rather than a tech product
+   IDEA   the bound portfolio a private yacht broker sends: large photographs, few words, wide margins
+   PICTURE real photographs of the places themselves, full bleed, Fungus Rock at sundown first
+   COLOUR deep navy, warm ivory, brass used only for the signature, rules and the one button
+   TYPE   Fraunces light for headings at generous sizes, Manrope for text, a hand signature for Brían
+   LAYOUT  full-bleed photograph with the title low on the left; long editorial bands with air between them */
 :root{--navy:#0b2545;--abyss:#071a33;--navy2:#143561;--chart:#f3efe6;--paper:#fbf9f4;--brass:#b98f52;--brass2:#dcbd8a;--ink:#0b2545;--mute:#56657a;--line:#ddd6c7;--ok:#2f7d5b;--err:#b3412f;
 --display:"Fraunces",Georgia,serif;--sans:"Manrope",-apple-system,Segoe UI,Helvetica,Arial,sans-serif;--hand:"Mrs Saint Delafield",cursive;
 --sand:var(--chart);--lime:var(--chart);--gold:var(--brass);--gold2:var(--brass2);--serif:var(--display)}
@@ -208,3 +208,44 @@ h4.grp{font:400 22px var(--display);margin:34px 0 12px}
 .cs-cover{margin:10px 0 0;font-size:14.5px}.cs-cover summary{cursor:pointer;color:var(--navy);font-weight:600}.cs-cover ul{list-style:none;padding:8px 0 0;margin:0}.cs-cover li{display:flex;justify-content:space-between;gap:14px;padding:4px 0}.cs-cover li span:last-child{white-space:nowrap;color:var(--mute)}.cs-cover p{color:var(--mute);margin:8px 0 0}
 .cs-cover summary{font:600 14.5px var(--sans);padding:6px 0;list-style:revert}.cs-cover summary:after{content:none}
 .cs-head .linkbtn{white-space:nowrap}
+/* ---------- photographs and finish ---------- */
+:root{--chart:#f5f1e9;--paper:#fbf8f2;--line:#e3dccd}
+body{letter-spacing:.005em}
+h1,h2{font-weight:300;letter-spacing:-.022em}
+h2{font-size:clamp(36px,4.4vw,58px)}
+section{padding:140px 0}@media(max-width:620px){section{padding:84px 0}}
+.btn{border-radius:0;padding:17px 30px;font-weight:600;letter-spacing:.01em}
+.btn-gold{background:var(--brass2);color:#071a33}.btn-gold:hover{background:#ead3a8}
+/* hero: one photograph, full bleed */
+.hero{min-height:min(100svh,980px)}
+.hero .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 55%;transform:scale(1.04);animation:settle 2.4s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes settle{to{transform:scale(1)}}@media(prefers-reduced-motion:reduce){.hero .scene{animation:none;transform:none}}
+.hero .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,14,30,.86) 0%,rgba(4,14,30,.55) 42%,rgba(4,14,30,.05) 75%),linear-gradient(0deg,rgba(4,14,30,.75) 0%,rgba(4,14,30,0) 45%)}
+.hero h1{font-size:clamp(46px,6.2vw,88px);max-width:13ch;line-height:1.02}
+.hero .lede{color:#dfe6ee;font-size:19px}
+.hero .facts{border-top-color:rgba(243,239,230,.22)}
+@media(max-width:1100px){.hero{display:flex;min-height:92svh}.hero .scene{position:absolute;height:100%}.hero .wrap{padding-top:120px}.hero .veil{background:linear-gradient(0deg,rgba(4,14,30,.92) 0%,rgba(4,14,30,.6) 55%,rgba(4,14,30,.2) 100%)}}
+/* trip cards: photograph first */
+.packages{gap:36px}
+.pkg{background:transparent;border:0}
+.pkg .art{height:auto;aspect-ratio:4/5;background:var(--navy);overflow:hidden;position:relative}
+.pkg .art img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.pkg:hover .art img{transform:scale(1.035)}@media(prefers-reduced-motion:reduce){.pkg .art img{transition:none}}
+.pkg .body{padding:26px 0 0}
+.pkg h3{font-size:30px;font-weight:300}
+.pkg .price b{font-weight:300;font-size:36px}
+@media(max-width:980px){.pkg .art{aspect-ratio:3/2}}
+/* gallery */
+.gal-sec{background:var(--abyss);color:var(--chart);padding-bottom:110px}.gal-sec .lede{color:#b9c6d6}
+.gal{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 max(32px,calc((100vw - 1136px)/2));scrollbar-width:none;outline:none}
+.gal::-webkit-scrollbar{display:none}.gal:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+.gal figure{flex:0 0 min(72vw,760px);margin:0;scroll-snap-align:center}
+.gal img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.gal figcaption{font-size:15px;color:#b9c6d6;margin-top:14px}
+.gal-nav{display:flex;gap:10px;justify-content:flex-end;margin-top:26px}
+.gbtn{width:52px;height:52px;border:1px solid rgba(243,239,230,.35);background:transparent;color:var(--chart);font-size:22px;cursor:pointer}.gbtn:hover{border-color:var(--chart)}
+@media(max-width:620px){.gal{padding:0 20px}.gal figure{flex-basis:86vw}}
+/* letter and footer */
+.letter p{font-size:20px;line-height:1.7}
+.credits{font-size:13px;color:#8796aa;max-width:900px;margin:36px 0 0}.credits a{color:inherit}
+footer .credits a{display:inline;padding:0;text-decoration:underline;text-decoration-color:rgba(143,162,184,.4)}

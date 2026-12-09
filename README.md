@@ -20,3 +20,7 @@ Prices, add-ons, policies and contact details live in `public/js/catalog.js`, wh
     npm run deploy                              # then add complete.holiday as a custom domain
 
 With no myPOS keys set, payments run in **demo mode** (bookings confirm instantly). Before going live, test a payment end-to-end against the myPOS sandbox (`MYPOS_URL=https://www.mypos.com/vmp/checkout-test`). The IPC parameter set in `src/mypos.js` follows myPOS Checkout v1.4 but has not yet been checked against a live myPOS account. Refunds are flagged in the admin and email, then issued in the myPOS dashboard.
+
+## Photographs
+
+`public/img/` holds photographs of the real places from Wikimedia Commons (CC BY / CC BY-SA). They are credited in the site footer, as their licences require. Replace them with Brían's own photographs from the trips when available, and update `CREDITS` in `public/js/app.js` (remove a credit when its photo goes).

@@ -31,16 +31,21 @@ const logo = 'data:image/svg+xml;base64,' + Buffer.from(r('public/brand/logo.svg
 const catalog = r('public/js/catalog.js').replace(/^export /gm, '');
 const layer = r('scripts/preview-layer.js');
 const consult = `const { mountConsultant } = (() => {\n${r('public/js/consultant.js').replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nreturn { mountConsultant };\n})();`;
-const app = r('public/js/app.js').replace(/^import .*$/gm, '').replace('location.href = j.payUrl;', 'PV.startPay(j);').replaceAll('<a href="/terms">', '<a href="#" data-open="terms">');
+const app0 = r('public/js/app.js').replaceAll("'/img/", "'img/");
+const app = app0.replace(/^import .*$/gm, '').replace('location.href = j.payUrl;', 'PV.startPay(j);').replaceAll('<a href="/terms">', '<a href="#" data-open="terms">');
 if (!app.includes('PV.startPay(j);')) throw new Error('payment hook not found in app.js');
 html = html
-  .replace(/<title>[^<]*<\/title>/, '<title>complete. Malta trips</title>\n<meta name="claude:search" content="Interactive website preview where visitors first plan with Brían through his written questions (free text or quick answers), getting a day-by-day plan and one all-in price, for owner-run private dive and fishing trips in Malta and Gozo aimed at CEOs, founders and their friends or teams. One to four nights, six-figure pricing that updates as visitors choose a trip, a boat up to a 45m superyacht, an occasion and extras. Live calendar, simulated card payment, self-service booking page and an owner view of bookings and automated emails. Navy and brass styling with an illustrated dusk scene.">')
+  .replace(/<title>[^<]*<\/title>/, '<title>complete. Malta trips</title>\n<meta name="claude:search" content="Interactive website preview where visitors first plan with Brían through his written questions (free text or quick answers), getting a day-by-day plan and one all-in price, for owner-run private dive and fishing trips in Malta and Gozo aimed at CEOs, founders and their friends or teams. One to four nights, six-figure pricing that updates as visitors choose a trip, a boat up to a 45m superyacht, an occasion and extras. Live calendar, simulated card payment, self-service booking page and an owner view of bookings and automated emails. Navy, ivory and brass styling with full-bleed photographs of Gozo, Comino and Valletta.">')
   .replace('<link rel="stylesheet" href="/css/site.css">', `<style>${css}</style>`)
   .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${logo}">`)
   .replaceAll('/brand/logo.svg', logo)
+  .replaceAll('"/img/', '"img/')
   .replaceAll('href="/manage"', 'href="#" data-open="mine"').replaceAll('href="/terms"', 'href="#" data-open="terms"').replaceAll('href="/"', 'href="#"')
   .replace('<div class="legal">', '<div class="legal"><button class="linkbtn" style="color:inherit" data-open="owner">Owner view (preview)</button>')
   .replace('<script type="module" src="/js/app.js"></script>', `<button class="pv-pill" data-open="owner">Owner view</button><script>{\n${catalog}\n${layer}\n${consult}\n${app}\n}</script>`);
 fs.mkdirSync(new URL('../preview/', import.meta.url), { recursive: true });
 fs.writeFileSync(new URL('../preview/complete-preview.html', import.meta.url), html);
+fs.writeFileSync(new URL('../preview/index.html', import.meta.url), html);
+fs.mkdirSync(new URL('../preview/img/', import.meta.url), { recursive: true });
+for (const f of fs.readdirSync(new URL('../public/img/', import.meta.url))) fs.copyFileSync(new URL('../public/img/' + f, import.meta.url), new URL('../preview/img/' + f, import.meta.url));
 console.log('preview/complete-preview.html', (html.length / 1024).toFixed(0) + ' KB');

@@ -22,27 +22,33 @@ const save = () => { store.set('ch_state', S); store.set('ch_details', D); };
 $('#yr').textContent = new Date().getFullYear();
 $('#fromPrice').textContent = fmtEUR(Math.round(Math.min(...Object.values(EXPERIENCES).map((x) => x.perPersonNight)) * 0.85));
 
-const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-{ const r = rng(19); $('#school').innerHTML = Array.from({ length: 26 }, () => { const x = 640 + r() * 520, y = 520 + r() * 170, k = 0.6 + r() * 0.9; return `<use href="#fish" x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${(30 * k).toFixed(0)}" height="${(12 * k).toFixed(0)}"/>`; }).join(''); }
-
-// One small illustration per stay, in the hero's dusk palette
-const sky = (id) => `<defs><linearGradient id="k${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2a50"/><stop offset=".85" stop-color="#2d5583"/><stop offset="1" stop-color="#d7a96c"/></linearGradient></defs><rect width="400" height="140" fill="url(#k${id})"/><rect y="140" width="400" height="80" fill="#0f3a66"/><path d="M0 140h400" stroke="#dcbd8a" stroke-opacity=".5"/>`;
-const ART = {
-  harbour: `<svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sky('a')}<circle cx="300" cy="128" r="16" fill="#f3d9a8"/>
-    <path d="M0 140V96h40v-10h30v10h40V82l14-12 14 12v14h50v44z" fill="#071a33"/><path d="M118 70v-22l6-8 6 8v22" fill="#071a33"/><circle cx="124" cy="58" r="9" fill="#071a33"/>
-    <g fill="#dcbd8a" opacity=".7"><rect x="20" y="106" width="4" height="6"/><rect x="52" y="104" width="4" height="6"/><rect x="150" y="110" width="4" height="6"/><rect x="170" y="110" width="4" height="6"/></g>
-    <path d="M230 150c20 6 90 6 110 0l8-10H226z" fill="#071a33"/><path d="M256 140l8-10h44l10 10z" fill="#0b2545"/><path d="M0 170h400M40 190h300" stroke="#dcbd8a" stroke-opacity=".18"/></svg>`,
-  gozo: `<svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sky('b')}<circle cx="90" cy="126" r="18" fill="#f3d9a8"/>
-    <path d="M0 140c40-30 90-44 150-40s110 20 150 10 70-20 100-14v44z" fill="#0b2545"/><path d="M0 140c60-18 120-22 190-14s140 4 210 0v14z" fill="#071a33"/>
-    <path d="M220 112h64v28h-64zM228 112l14-14h28l14 14" fill="#122f55"/><rect x="236" y="120" width="8" height="10" fill="#dcbd8a" opacity=".8"/><rect x="262" y="120" width="8" height="10" fill="#dcbd8a" opacity=".8"/>
-    <rect x="296" y="132" width="40" height="5" fill="#5aa6c7" opacity=".8"/><path d="M0 170h400M60 192h280" stroke="#dcbd8a" stroke-opacity=".18"/></svg>`,
-  villa: `<svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sky('c')}<circle cx="200" cy="130" r="22" fill="#f3d9a8"/>
-    <path d="M90 156c50 12 190 12 230 0l18-22H76z" fill="#071a33"/><path d="M120 134l20-20h120l30 20z" fill="#0b2545"/><path d="M150 114l12-12h80l12 12z" fill="#122f55"/>
-    <g fill="#dcbd8a" opacity=".75"><rect x="150" y="120" width="14" height="5"/><rect x="172" y="120" width="14" height="5"/><rect x="194" y="120" width="14" height="5"/><rect x="216" y="120" width="14" height="5"/></g>
-    <path d="M204 102V76M204 80l26 22" stroke="#071a33" stroke-width="2" fill="none"/><path d="M0 176h400M50 196h300" stroke="#dcbd8a" stroke-opacity=".18"/></svg>`,
+// Photographs: real places, from Wikimedia Commons, credited as their licences require.
+const PHOTOS = {
+  harbour: { src: '/img/harbour.jpg', alt: 'Valletta’s skyline and the Carmelite dome at golden hour' },
+  gozo: { src: '/img/gozo.jpg', alt: 'Xlendi Bay on Gozo at dusk, with sandstone cliffs' },
+  villa: { src: '/img/villa.jpg', alt: 'Motor yachts moored at Manoel Island marina' },
 };
+const CREDITS = [
+  ['Fungus Rock, Dwejra Bay', 'JosephAmodio', 'CC BY-SA 4.0', 'Fungus_Rock,_Dwejra_Bay,_Gozo_2.jpg'],
+  ['Valletta skyline', 'Marika Caruana', 'CC BY-SA 4.0', 'Valletta_skyline_view_from_Gzira.jpg'],
+  ['Xlendi Bay', 'Diego Delso', 'CC BY-SA 4.0', 'Bahía_de_Xlendi,_isla_de_Gozo,_Malta,_2021-08-22,_DD_95-97_HDR.jpg'],
+  ['Manoel Island marina', 'Frank Vincentz', 'CC BY-SA 3.0', 'Malta_-_Gzira_-_Manoel_Island_-_Yacht_Marina_09_ies.jpg'],
+  ['Blue Lagoon, Comino', 'Frank Vincentz', 'CC BY-SA 3.0', 'Malta_-_Ghajnsielem_-_Comino_+_Large_Blue_Lagoon_Rock_+_Small_Blue_Lagoon_Rock_+_Cominotto_+_Blue_Lagoon_02_ies.jpg'],
+  ['Inland Sea, Dwejra', 'Bellina 09', 'CC BY-SA 4.0', 'Inland_sea_at_Dwejra,_Gozo.jpg'],
+  ['Marsaskala', 'Frank Vincentz', 'CC BY-SA 3.0', 'Malta_-_Marsaskala_-_Triq_is-Salini_-_Marsaskala_Bay_01_ies.jpg'],
+  ['Marsaxlokk', 'Adrian Farwell', 'CC BY 3.0', 'Marsaxlokk_Boats_-_Vivid_-_panoramio.jpg'],
+  ['Grand Harbour', 'allen watkin', 'CC BY 2.0', 'Sundown_in_the_harbour_(9963498255).jpg'],
+];
+$('#credits').innerHTML = 'Photographs from Wikimedia Commons: ' + CREDITS.map(([what, who, lic, file]) => `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" rel="noopener">${esc(what)}</a> by ${esc(who)}, ${lic}`).join('; ') + '.';
+
+// gallery: a native sideways scroller with buttons and arrow keys
+const gal = $('#gal');
+const galGo = (d) => { const f = gal.querySelector('figure'); gal.scrollBy({ left: d * (f.getBoundingClientRect().width + 20), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-gal]'); if (b) galGo(+b.dataset.gal); });
+gal.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); galGo(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); galGo(-1); } });
+
 $('#xcards').innerHTML = Object.values(EXPERIENCES).map((x) => `
-  <article class="pkg"><div class="art">${ART[x.id]}</div><div class="body">
+  <article class="pkg"><div class="art"><img src="${PHOTOS[x.id].src}" alt="${PHOTOS[x.id].alt}" loading="lazy"></div><div class="body">
     <div class="meta">${x.nightsLabel}, ${x.minGuests} to ${x.maxGuests} guests</div>
     <h3>${x.name}</h3><p style="color:var(--mute);font-size:16px">${x.blurb}</p>
     <div class="price"><b>${fmtEUR(Math.round(x.perPersonNight * 0.85))}</b>per person a night, all in</div>
