@@ -33,6 +33,7 @@ const desc = `Walk through ${tour.name} in 360°.${b.tickets?.url ? ' Get your t
 const image = b.emblem ? `tours/${tourId}/${b.emblem}` : '';
 
 let html = readFileSync(join(root, 'dist/index.html'), 'utf8');
+if (tour.theme?.accent) html = html.replace(/<meta name="theme-color" content="[^"]*"/, `<meta name="theme-color" content="${esc(tour.theme.accent)}"`);
 html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`);
 const head = [
   `<meta name="description" content="${esc(desc)}">`,
@@ -41,6 +42,8 @@ const head = [
   `<meta property="og:type" content="website">`,
   image && `<meta property="og:image" content="${esc(image)}">`,
   image && `<link rel="icon" href="${esc(image)}">`,
+  image && `<link rel="apple-touch-icon" href="${esc(image)}">`,
+  `<meta name="twitter:card" content="summary_large_image">`,
   `<script>window.__TOUR_ID__=${JSON.stringify(tourId)}</script>`,
 ].filter(Boolean).join('\n    ');
 html = html.replace('</head>', `    ${head}\n  </head>`);

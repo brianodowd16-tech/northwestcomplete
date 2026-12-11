@@ -2448,3 +2448,18 @@ button {
     padding: 16px 24px;
   }
 }
+
+/* Final stop: the Next button turns into a pulsing Tickets button. */
+.step-next.step-tickets {
+  background: linear-gradient(90deg, #6a2cff, #ff4fd8);
+  animation: tickets-glow 1.6s ease-in-out infinite;
+}
+
+/* Longer stop names wrap rather than being cut off. */
+#stepName {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.1;
+  text-align: center;
+}

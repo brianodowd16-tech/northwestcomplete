@@ -321,7 +321,14 @@ function renderSteps() {
   const i = nodes.findIndex((n) => n.id === app.vt.getCurrentNode()?.id);
   steps.hidden = false;
   $('#stepPrev').disabled = i <= 0;
-  $('#stepNext').disabled = i >= nodes.length - 1;
+  // Last stop: Next becomes the ticket call-to-action when the tour sells tickets.
+  const tix = app.tour.branding?.tickets?.url?.startsWith('https://') ? app.tour.branding.tickets.url : '';
+  const atEnd = i >= nodes.length - 1;
+  $('#stepNext').disabled = atEnd && !tix;
+  $('#stepNext').classList.toggle('step-tickets', atEnd && !!tix);
+  $('#stepNext').setAttribute('aria-label', atEnd && tix ? 'Get tickets' : 'Next stop');
+  const label = $('#stepNext span');
+  if (label) label.textContent = atEnd && tix ? 'Tickets' : 'Next';
   $('#stepName').textContent = nodes[i]?.name ?? '';
   $('#stepCount').textContent = `${i + 1} / ${nodes.length}`;
   $('#stepList').innerHTML = nodes
@@ -333,6 +340,7 @@ const stepBy = (d) => {
   const i = nodes.findIndex((n) => n.id === app.vt.getCurrentNode()?.id);
   const next = nodes[i + d];
   if (next) app.vt.setCurrentNode(next.id);
+  else if (d > 0 && app.tour.branding?.tickets?.url?.startsWith('https://')) open(app.tour.branding.tickets.url, '_blank', 'noopener');
 };
 $('#stepPrev').addEventListener('click', () => stepBy(-1));
 $('#stepNext').addEventListener('click', () => stepBy(1));
