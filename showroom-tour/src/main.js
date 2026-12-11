@@ -480,6 +480,13 @@ app.toast = toast;
 // ---------- boot ----------
 
 $('#brandName').textContent = app.tour.name;
+// A big event wordmark: "branding": {"title": "EUPHORIA", "subtitle": "…"}.
+if (app.tour.branding?.title) {
+  const t = Object.assign(document.createElement('strong'), { className: 'brand-title', textContent: app.tour.branding.title });
+  const sub = Object.assign(document.createElement('small'), { className: 'brand-sub', textContent: app.tour.branding.subtitle ?? '' });
+  $('#brandName').replaceChildren(t, sub);
+  document.body.classList.add('big-brand');
+}
 const branding = app.tour.branding ?? {};
 if (branding.logo) {
   $('#logo').src = asset(branding.logo);
