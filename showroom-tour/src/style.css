@@ -2199,3 +2199,207 @@ button {
     animation: none;
   }
 }
+
+/* Trip mode (src/trippy.js): colour wash, kaleidoscope, light trails, warp. */
+.trip-wash,
+.trip-kaleido,
+.trip-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+}
+
+.trip-canvas {
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+
+[data-trip='on'] .trip-wash,
+[data-trip='max'] .trip-wash,
+[data-trip='on'] .trip-kaleido,
+[data-trip='max'] .trip-kaleido,
+[data-trip='on'] .trip-canvas,
+[data-trip='max'] .trip-canvas {
+  display: block;
+}
+
+.trip-wash {
+  z-index: 2;
+  background:
+    radial-gradient(circle at 20% 30%, hsla(300, 100%, 60%, 0.5), transparent 45%),
+    radial-gradient(circle at 80% 70%, hsla(190, 100%, 55%, 0.45), transparent 50%),
+    radial-gradient(circle at 60% 10%, hsla(50, 100%, 60%, 0.35), transparent 40%),
+    linear-gradient(120deg, hsla(270, 100%, 50%, 0.35), hsla(330, 100%, 55%, 0.3), hsla(200, 100%, 50%, 0.3));
+  background-size: 200% 200%;
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+  animation: trip-drift 14s ease-in-out infinite alternate, trip-hue 18s linear infinite;
+}
+
+.trip-kaleido {
+  z-index: 2;
+  inset: -25%;
+  background: repeating-conic-gradient(from 0deg, hsla(280, 100%, 60%, 0.16) 0 10deg, transparent 10deg 20deg, hsla(180, 100%, 60%, 0.12) 20deg 30deg, transparent 30deg 40deg);
+  mix-blend-mode: soft-light;
+  opacity: 0.5;
+  animation: trip-spin 60s linear infinite, trip-breathe 7s ease-in-out infinite;
+}
+
+[data-trip='on'] #viewer {
+  filter: saturate(1.5) contrast(1.08);
+}
+
+[data-trip='max'] #viewer {
+  animation: trip-view-max 9s ease-in-out infinite;
+}
+
+[data-trip='max'] .trip-wash {
+  opacity: 0.85;
+  animation-duration: 6s, 7s;
+}
+
+[data-trip='max'] .trip-kaleido {
+  opacity: 0.9;
+  animation-duration: 18s, 3s;
+}
+
+@keyframes trip-drift {
+  to {
+    background-position: 100% 100%;
+  }
+}
+
+@keyframes trip-hue {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+
+@keyframes trip-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes trip-breathe {
+  50% {
+    scale: 1.15;
+  }
+}
+
+@keyframes trip-view {
+  0%,
+  100% {
+    filter: saturate(1.4) contrast(1.08) hue-rotate(0deg);
+  }
+  50% {
+    filter: saturate(1.9) contrast(1.12) hue-rotate(40deg);
+  }
+}
+
+@keyframes trip-view-max {
+  0% {
+    filter: saturate(2) contrast(1.15) hue-rotate(0deg);
+  }
+  100% {
+    filter: saturate(2) contrast(1.15) hue-rotate(360deg);
+  }
+}
+
+/* Walking warp: the scene zooms and smears into a chromatic tunnel. */
+.trip-warping #viewer {
+  animation: trip-warp 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) !important;
+}
+
+.trip-warping .trip-kaleido {
+  opacity: 1;
+  animation: trip-spin 1.1s cubic-bezier(0.3, 0, 0.2, 1), trip-breathe 0.5s ease-in-out infinite;
+}
+
+@keyframes trip-warp {
+  0% {
+    filter: saturate(2) hue-rotate(0deg);
+    transform: scale(1);
+  }
+  35% {
+    filter: saturate(3) hue-rotate(180deg);
+    transform: scale(1.18) rotate(var(--trip-tilt, 2deg));
+  }
+  100% {
+    filter: saturate(1.5) hue-rotate(360deg);
+    transform: scale(1);
+  }
+}
+
+.trip-btn {
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  padding: 9px 16px;
+  color: #fff;
+  font: 700 14px/1 var(--brand-font, Georgia, serif);
+  letter-spacing: 0.06em;
+  background: linear-gradient(90deg, hsl(var(--trip-hue, 280deg) 100% 45%), hsl(calc(var(--trip-hue, 280deg) + 120deg) 100% 45%));
+  cursor: pointer;
+  text-transform: uppercase;
+}
+
+[data-trip='off'] .trip-btn {
+  background: rgba(30, 10, 60, 0.7);
+}
+
+/* Hallucinogenic brand text: the wordmark shimmers through the spectrum. */
+[data-trip='on'] .brand-title,
+[data-trip='max'] .brand-title {
+  background: linear-gradient(90deg, #fff, #ff7cf5, #7cf0ff, #fff27c, #fff);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: trip-text 6s linear infinite;
+}
+
+[data-trip='on'] .logo-arrow > *,
+[data-trip='max'] .logo-arrow > * {
+  filter: hue-rotate(var(--trip-hue, 0deg)) drop-shadow(0 0 12px hsl(var(--trip-hue, 280deg) 100% 60%));
+}
+
+@keyframes trip-text {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trip-wash,
+  .trip-kaleido,
+  [data-trip] #viewer,
+  [data-trip] .brand-title {
+    animation: none !important;
+  }
+}
+
+[data-trip='on'] .brand-title,
+[data-trip='max'] .brand-title {
+  text-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(200, 120, 255, 0.9));
+}
+
+.brand-actions > * {
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .brand-actions {
+    gap: 6px;
+  }
+
+  .brand-actions .tickets-btn,
+  .brand-actions .lineup-btn,
+  .brand-actions .trip-btn {
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+}

@@ -334,6 +334,7 @@
   "fx": {
     "wave": "brand/wave.jpg",
     "flash": "brand/tunnel.jpg",
-    "lineup": "brand/lineup.jpg"
+    "lineup": "brand/lineup.jpg",
+    "trippy": true
   }
 }

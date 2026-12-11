@@ -13,6 +13,7 @@ import { handleReturn, openDetails } from './pay-mypos.js';
 import { initConsultant } from './consultant.js';
 import { productLocations } from './consultant-brain.js';
 import { indexNodes, indexProducts, linkYaw } from './tour-model.js';
+import { initTrippy } from './trippy.js';
 
 const params = new URLSearchParams(location.search);
 // ?tour= picks a tour; a single-file preview names its own tour in window.__TOUR_ID__.
@@ -683,6 +684,7 @@ if (app.catalog.consultant && !editMode && !params.get('payment')) initConsultan
 handleReturn(app, ui);
 renderSteps();
 initLayoutFix(app, ui);
+initTrippy(app);
 
 if (editMode) {
   const { initEditor } = await import('./editor.js');
