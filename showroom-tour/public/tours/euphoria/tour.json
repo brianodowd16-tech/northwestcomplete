@@ -1,8 +1,9 @@
 {
   "id": "euphoria",
-  "name": "Euphoria · The Vault, Gianpula Village",
+  "name": "Euphoria \u00b7 The Vault, Gianpula Village",
   "theme": {
-    "accent": "#a855f7"
+    "accent": "#a855f7",
+    "transition": "glitch"
   },
   "startNodeId": "e-outside",
   "branding": {
@@ -201,5 +202,11 @@
       ],
       "hotspots": []
     }
-  ]
+  ],
+  "nav": "steps",
+  "view": {
+    "zoom": 0,
+    "maxFov": 120
+  },
+  "layoutFix": true
 }

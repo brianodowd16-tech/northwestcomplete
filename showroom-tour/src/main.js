@@ -1,6 +1,7 @@
 import { Viewer } from '@photo-sphere-viewer/core';
 import { MarkersPlugin } from '@photo-sphere-viewer/markers-plugin';
 import { VirtualTourPlugin } from '@photo-sphere-viewer/virtual-tour-plugin';
+import { initLayoutFix } from './layout-fix.js';
 import '@photo-sphere-viewer/core/index.css';
 import '@photo-sphere-viewer/markers-plugin/index.css';
 import '@photo-sphere-viewer/virtual-tour-plugin/index.css';
@@ -113,7 +114,9 @@ const startNodeId = app.nodesById.has(requested) ? requested : app.tour.startNod
 try {
 app.viewer = new Viewer({
   container: $('#viewer'),
-  defaultZoomLvl: 30,
+  // A tour can open wide ("view": {"zoom": 0, "maxFov": 120}) to feel like standing in the room.
+  defaultZoomLvl: app.tour.view?.zoom ?? 30,
+  maxFov: app.tour.view?.maxFov ?? 90,
   // A tour can choose where the first photo opens (e.g. tilted up to the shop sign).
   defaultYaw: `${app.tour.startView?.yaw ?? 0}deg`,
   defaultPitch: `${app.tour.startView?.pitch ?? 0}deg`,
@@ -131,7 +134,7 @@ app.viewer = new Viewer({
         nodes: app.tour.nodes.map(toPsvNode),
         startNodeId,
         preload: true,
-        transitionOptions: { showLoader: false, effect: 'fade', speed: 1200, rotation: true },
+        transitionOptions: { showLoader: false, effect: 'fade', speed: app.tour.theme?.transition === 'glitch' ? 650 : 1200, rotation: true },
       },
     ],
   ],
@@ -145,6 +148,23 @@ app.vt = app.viewer.getPlugin(VirtualTourPlugin);
 app.markers = app.viewer.getPlugin(MarkersPlugin);
 app.currentNode = () => app.nodesById.get(app.vt.getCurrentNode()?.id);
 
+// Walking: an optional glitch effect during the move, and arrival facing the
+// direction of travel (the way back is behind you) instead of the camera's own front.
+const glitch = app.tour.theme?.transition === 'glitch' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const moveTo = app.vt.setCurrentNode.bind(app.vt);
+app.vt.setCurrentNode = async (id, ...rest) => {
+  const from = app.vt.getCurrentNode()?.id;
+  if (glitch) document.body.classList.add('glitching');
+  try {
+    const done = await moveTo(id, ...rest);
+    const back = app.nodesById.get(id)?.links?.find((l) => l.nodeId === from);
+    if (from && from !== id && Number.isFinite(back?.yaw)) app.viewer.rotate({ yaw: `${back.yaw + 180}deg`, pitch: '0deg' });
+    return done;
+  } finally {
+    setTimeout(() => document.body.classList.remove('glitching'), glitch ? 180 : 0);
+  }
+};
+
 app.vt.addEventListener('node-changed', ({ node }) => {
   try {
     const url = new URL(location.href);
@@ -157,10 +177,50 @@ app.vt.addEventListener('node-changed', ({ node }) => {
   renderPlan();
   renderRoomBar();
   app.onNodeChanged?.(node.id);
+  app.onLayoutNode?.();
+  renderSteps();
 });
 
 app.markers.addEventListener('select-marker', ({ marker }) => {
   if (marker.data?.sku) openProduct(marker.data.sku);
+});
+
+// ---------- step-by-step navigation ----------
+// "nav": "steps" in tour.json adds a simple Back / Next bar that walks the stops
+// in tour order, with the stop name opening a list to jump anywhere.
+const steps = $('#steps');
+function renderSteps() {
+  if (app.tour.nav !== 'steps' || !app.vt) return;
+  const nodes = app.tour.nodes;
+  const i = nodes.findIndex((n) => n.id === app.vt.getCurrentNode()?.id);
+  steps.hidden = false;
+  $('#stepPrev').disabled = i <= 0;
+  $('#stepNext').disabled = i >= nodes.length - 1;
+  $('#stepName').textContent = nodes[i]?.name ?? '';
+  $('#stepCount').textContent = `${i + 1} / ${nodes.length}`;
+  $('#stepList').innerHTML = nodes
+    .map((n, k) => `<li><button type="button" data-node="${esc(n.id)}"${k === i ? ' aria-current="true"' : ''}><span>${k + 1}</span>${esc(n.name)}</button></li>`)
+    .join('');
+}
+const stepBy = (d) => {
+  const nodes = app.tour.nodes;
+  const i = nodes.findIndex((n) => n.id === app.vt.getCurrentNode()?.id);
+  const next = nodes[i + d];
+  if (next) app.vt.setCurrentNode(next.id);
+};
+$('#stepPrev').addEventListener('click', () => stepBy(-1));
+$('#stepNext').addEventListener('click', () => stepBy(1));
+$('#stepWhere').addEventListener('click', () => {
+  const list = $('#stepList');
+  list.hidden = !list.hidden;
+  $('#stepWhere').setAttribute('aria-expanded', String(!list.hidden));
+});
+$('#stepList').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-node]');
+  if (!b) return;
+  $('#stepList').hidden = true;
+  $('#stepWhere').setAttribute('aria-expanded', 'false');
+  app.vt.setCurrentNode(b.dataset.node);
 });
 
 // ---------- floor plan ----------
@@ -480,6 +540,8 @@ renderRoomBar();
 if (app.products.has(params.get('sku'))) openProduct(params.get('sku'));
 if (app.catalog.consultant && !editMode && !params.get('payment')) initConsultant(app, ui);
 handleReturn(app, ui);
+renderSteps();
+initLayoutFix(app, ui);
 
 if (editMode) {
   const { initEditor } = await import('./editor.js');
