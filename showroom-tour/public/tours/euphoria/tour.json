@@ -150,6 +150,29 @@
       }
     },
     {
+      "id": "e-decks",
+      "name": "DJ booth",
+      "captured": true,
+      "panorama": "panos/e-decks.jpg",
+      "thumbnail": "thumbs/e-decks.jpg",
+      "links": [
+        {
+          "nodeId": "e-floor",
+          "yaw": -150
+        },
+        {
+          "nodeId": "e-bar",
+          "yaw": -160
+        }
+      ],
+      "hotspots": [],
+      "view": {
+        "yaw": 65,
+        "span": 290,
+        "minPitch": -68
+      }
+    },
+    {
       "id": "e-lounge",
       "name": "Vaulted lounge",
       "captured": true,
@@ -238,29 +261,6 @@
       "view": {
         "yaw": -2,
         "span": 282,
-        "minPitch": -68
-      }
-    },
-    {
-      "id": "e-decks",
-      "name": "DJ booth",
-      "captured": true,
-      "panorama": "panos/e-decks.jpg",
-      "thumbnail": "thumbs/e-decks.jpg",
-      "links": [
-        {
-          "nodeId": "e-floor",
-          "yaw": -150
-        },
-        {
-          "nodeId": "e-bar",
-          "yaw": -160
-        }
-      ],
-      "hotspots": [],
-      "view": {
-        "yaw": 65,
-        "span": 290,
         "minPitch": -68
       }
     }
