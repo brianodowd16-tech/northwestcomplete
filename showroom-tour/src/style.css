@@ -1562,3 +1562,26 @@ button {
 .social[hidden] {
   display: none;
 }
+
+/* Without a logo in the corner, keep the tour name visible on phones too. */
+@media (max-width: 640px) {
+  .no-logo .brand {
+    display: flex;
+    min-width: 0;
+  }
+
+  .no-logo #brandName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .no-logo .roomchip {
+    flex: none;
+  }
+}
+
+#cartBtn[hidden],
+#plan[hidden] {
+  display: none;
+}

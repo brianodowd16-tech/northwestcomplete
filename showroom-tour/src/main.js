@@ -414,6 +414,14 @@ if (app.tour.theme?.accent) document.documentElement.style.setProperty('--accent
 document.title = app.tour.name;
 
 app.cart = createCart(tourId, app.products);
+// Tours with nothing for sale (e.g. an event venue) drop the shop controls,
+// and tours without a floor plan drop the map button.
+if (!app.products.size) {
+  $('#cartBtn').hidden = true;
+  $('#hint').textContent = 'Drag to look around · Tap the arrows to walk through';
+}
+if (!(app.tour.floors ?? []).length) $('#plan').hidden = true;
+if (!branding.logo) document.body.classList.add('no-logo');
 const ui = { openDrawer, closeDrawer, toast, openCart, refreshBars: () => updateCheckoutBar() };
 
 // A persistent checkout bar once something is in the cart.

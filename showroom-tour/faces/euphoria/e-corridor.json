@@ -1,0 +1,46 @@
+[
+ {
+  "yaw": -173.61,
+  "pitch": -9.4,
+  "radius": 17.73,
+  "score": 0.903,
+  "id": 0,
+  "keep": true,
+  "note": "photographer"
+ },
+ {
+  "yaw": -158.2,
+  "pitch": 2.13,
+  "radius": 1.77,
+  "score": 0.667,
+  "id": 1,
+  "keep": true,
+  "note": "not a face"
+ },
+ {
+  "yaw": -132.52,
+  "pitch": -1.83,
+  "radius": 2.49,
+  "score": 0.876,
+  "id": 2,
+  "keep": false,
+  "note": "guest"
+ },
+ {
+  "yaw": -121.46,
+  "pitch": -1.26,
+  "radius": 3.48,
+  "score": 0.849,
+  "id": 3,
+  "keep": false,
+  "note": "guest"
+ },
+ {
+  "yaw": -127,
+  "pitch": -3,
+  "radius": 3.5,
+  "id": 99,
+  "keep": false,
+  "note": "guest, manual"
+ }
+]

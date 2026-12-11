@@ -1,0 +1,29 @@
+[
+ {
+  "yaw": -166.06,
+  "pitch": 36.11,
+  "radius": 13.23,
+  "score": 0.911,
+  "id": 0,
+  "keep": true,
+  "note": "photographer"
+ },
+ {
+  "yaw": 11.36,
+  "pitch": 5.69,
+  "radius": 21.39,
+  "score": 0.604,
+  "id": 1,
+  "keep": true,
+  "note": "not a face"
+ },
+ {
+  "yaw": 128.35,
+  "pitch": -24.93,
+  "radius": 19.15,
+  "score": 0.614,
+  "id": 2,
+  "keep": true,
+  "note": "not a face"
+ }
+]

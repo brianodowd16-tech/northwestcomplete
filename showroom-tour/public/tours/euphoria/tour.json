@@ -1,0 +1,205 @@
+{
+  "id": "euphoria",
+  "name": "Euphoria · The Vault, Gianpula Village",
+  "theme": {
+    "accent": "#a855f7"
+  },
+  "startNodeId": "e-outside",
+  "branding": {
+    "social": {
+      "label": "@euphoria.mlt",
+      "url": "https://www.instagram.com/euphoria.mlt/"
+    },
+    "credit": {
+      "logo": "brand/northwest-complete-mark.png",
+      "name": "Northwest Complete",
+      "url": "https://northwestcomplete.com"
+    }
+  },
+  "startView": {
+    "yaw": -95,
+    "pitch": 4
+  },
+  "nodes": [
+    {
+      "id": "e-outside",
+      "name": "Entrance",
+      "captured": true,
+      "panorama": "panos/e-outside.jpg",
+      "thumbnail": "thumbs/e-outside.jpg",
+      "links": [
+        {
+          "nodeId": "e-stairs",
+          "yaw": -112
+        }
+      ],
+      "hotspots": []
+    },
+    {
+      "id": "e-stairs",
+      "name": "Stairs down",
+      "captured": true,
+      "panorama": "panos/e-stairs.jpg",
+      "thumbnail": "thumbs/e-stairs.jpg",
+      "links": [
+        {
+          "nodeId": "e-outside",
+          "yaw": -75
+        },
+        {
+          "nodeId": "e-lounge",
+          "yaw": -22
+        }
+      ],
+      "hotspots": []
+    },
+    {
+      "id": "e-lounge",
+      "name": "Vaulted lounge",
+      "captured": true,
+      "panorama": "panos/e-lounge.jpg",
+      "thumbnail": "thumbs/e-lounge.jpg",
+      "links": [
+        {
+          "nodeId": "e-stairs",
+          "yaw": 38
+        },
+        {
+          "nodeId": "e-hall",
+          "yaw": -152
+        }
+      ],
+      "hotspots": []
+    },
+    {
+      "id": "e-hall",
+      "name": "Cloakroom",
+      "captured": true,
+      "panorama": "panos/e-hall.jpg",
+      "thumbnail": "thumbs/e-hall.jpg",
+      "links": [
+        {
+          "nodeId": "e-lounge",
+          "yaw": -153
+        },
+        {
+          "nodeId": "e-corridor",
+          "yaw": 126
+        }
+      ],
+      "hotspots": []
+    },
+    {
+      "id": "e-corridor",
+      "name": "Crossroads",
+      "captured": true,
+      "panorama": "panos/e-corridor.jpg",
+      "thumbnail": "thumbs/e-corridor.jpg",
+      "links": [
+        {
+          "nodeId": "e-hall",
+          "yaw": 45
+        },
+        {
+          "nodeId": "e-junction",
+          "yaw": 105
+        }
+      ],
+      "hotspots": []
+    },
+    {
+      "id": "e-junction",
+      "name": "Cave lounge",
+      "captured": true,
+      "panorama": "panos/e-junction.jpg",
+      "thumbnail": "thumbs/e-junction.jpg",
+      "links": [
+        {
+          "nodeId": "e-corridor",
+          "yaw": -62
+        },
+        {
+          "nodeId": "e-cave",
+          "yaw": 40
+        }
+      ],
+      "hotspots": []
+    },
+    {
+      "id": "e-cave",
+      "name": "Cave passage",
+      "captured": true,
+      "panorama": "panos/e-cave.jpg",
+      "thumbnail": "thumbs/e-cave.jpg",
+      "links": [
+        {
+          "nodeId": "e-junction",
+          "yaw": -117
+        },
+        {
+          "nodeId": "e-floor",
+          "yaw": 100
+        }
+      ],
+      "hotspots": []
+    },
+    {
+      "id": "e-floor",
+      "name": "Main floor",
+      "captured": true,
+      "panorama": "panos/e-floor.jpg",
+      "thumbnail": "thumbs/e-floor.jpg",
+      "links": [
+        {
+          "nodeId": "e-cave",
+          "yaw": 10
+        },
+        {
+          "nodeId": "e-decks",
+          "yaw": -68
+        },
+        {
+          "nodeId": "e-bar",
+          "yaw": 117
+        }
+      ],
+      "hotspots": []
+    },
+    {
+      "id": "e-bar",
+      "name": "Bar",
+      "captured": true,
+      "panorama": "panos/e-bar.jpg",
+      "thumbnail": "thumbs/e-bar.jpg",
+      "links": [
+        {
+          "nodeId": "e-floor",
+          "yaw": -8
+        },
+        {
+          "nodeId": "e-decks",
+          "yaw": -30
+        }
+      ],
+      "hotspots": []
+    },
+    {
+      "id": "e-decks",
+      "name": "DJ booth",
+      "captured": true,
+      "panorama": "panos/e-decks.jpg",
+      "thumbnail": "thumbs/e-decks.jpg",
+      "links": [
+        {
+          "nodeId": "e-floor",
+          "yaw": -160
+        },
+        {
+          "nodeId": "e-bar",
+          "yaw": -175
+        }
+      ],
+      "hotspots": []
+    }
+  ]
+}
