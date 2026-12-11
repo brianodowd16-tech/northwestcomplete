@@ -2423,3 +2423,28 @@ button {
     filter: brightness(1);
   }
 }
+
+/* Euphoria: big Get tickets button on its own row, and a 2x Instagram tag. */
+.brand-actions {
+  flex-wrap: wrap;
+}
+
+.brand-actions .tickets-btn {
+  flex-basis: 100%;
+  justify-content: center;
+  font-size: 28px;
+  padding: 18px 40px;
+  gap: 12px;
+}
+
+.social {
+  transform: scale(2);
+  transform-origin: bottom right;
+}
+
+@media (max-width: 480px) {
+  .brand-actions .tickets-btn {
+    font-size: 24px;
+    padding: 16px 24px;
+  }
+}
