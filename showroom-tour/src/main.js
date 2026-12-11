@@ -78,8 +78,19 @@ function nodeLinksAndMarkers(node) {
     links: (node.links ?? [])
       .map((l) => ({ l, yaw: linkYaw(node, l, app.nodesById) }))
       .filter(({ yaw }) => yaw !== null)
-      .map(({ l, yaw }) => ({ nodeId: l.nodeId, position: { yaw: `${yaw}deg`, pitch: 0 } })),
-    markers: (node.hotspots ?? []).map((h, i) => hotspotMarker(node, h, i)).filter(Boolean),
+      .map(({ l, yaw }) => ({ nodeId: l.nodeId, position: { yaw: `${yaw}deg`, pitch: `${app.tour.arrowPitch ?? 0}deg` } })),
+    markers: [
+      ...(node.hotspots ?? []).map((h, i) => hotspotMarker(node, h, i)).filter(Boolean),
+      // Posters / artwork hung in the scene; tap to see them full size.
+      ...(node.posters ?? []).map((p, i) => ({
+        id: `poster:${node.id}:${i}`,
+        position: { yaw: `${p.yaw}deg`, pitch: `${p.pitch}deg` },
+        html: `<div class="poster" style="width:${Number(p.width) || 120}px"><img src="${esc(asset(p.image))}" alt="${esc(p.title ?? '')}"></div>`,
+        anchor: 'center center',
+        tooltip: p.title ? { content: esc(p.title), position: 'top center' } : undefined,
+        data: { poster: asset(p.image), title: p.title ?? '' },
+      })),
+    ],
   };
 }
 
@@ -130,7 +141,21 @@ app.viewer = new Viewer({
       VirtualTourPlugin,
       {
         positionMode: 'manual',
-        renderMode: '3d',
+        renderMode: app.tour.arrows === 'logo' ? '2d' : '3d',
+        // "arrows": "logo" walks with the tour's emblem and an arrow instead of plain chevrons.
+        ...(app.tour.arrows === 'logo' && app.tour.branding?.emblem
+          ? {
+              arrowStyle: {
+                element: (link) => {
+                  const el = document.createElement('div');
+                  el.className = 'logo-arrow';
+                  el.innerHTML = `<img src="${esc(asset(app.tour.branding.emblem))}" alt=""><span class="logo-arrow-chev" aria-hidden="true"></span><span class="logo-arrow-name">${esc(app.nodesById.get(link.nodeId)?.name ?? '')}</span>`;
+                  return el;
+                },
+                size: { width: 96, height: 132 },
+              },
+            }
+          : {}),
         nodes: app.tour.nodes.map(toPsvNode),
         startNodeId,
         preload: true,
@@ -213,8 +238,40 @@ app.viewer.addEventListener('zoom-updated', clampView);
 app.vt.addEventListener('node-changed', () => setTimeout(clampView, 0));
 
 app.markers.addEventListener('select-marker', ({ marker }) => {
+  if (marker.data?.poster) openPoster(marker.data.poster, marker.data.title);
   if (marker.data?.sku) openProduct(marker.data.sku);
 });
+
+// ---------- brand effects ----------
+// "fx": {"wave": img, "flash": img, "lineup": img} adds a drifting light overlay,
+// an image flash in the glitch transition, and a Line-up button.
+const fx = app.tour.fx ?? {};
+if (fx.wave) {
+  document.body.classList.add('has-fx');
+  document.documentElement.style.setProperty('--fx-wave', `url("${asset(fx.wave)}")`);
+}
+if (fx.flash) document.documentElement.style.setProperty('--fx-flash', `url("${asset(fx.flash)}")`);
+function openPoster(src, title) {
+  const box = $('#lightbox');
+  $('#lightboxImg').src = src;
+  $('#lightboxImg').alt = title ?? '';
+  box.hidden = false;
+  $('#lightboxClose').focus();
+}
+$('#lightbox').addEventListener('click', (e) => {
+  if (e.target.id === 'lightbox' || e.target.closest('#lightboxClose')) $('#lightbox').hidden = true;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('#lightbox').hidden = true;
+});
+if (fx.lineup) {
+  $('#lineupBtn').hidden = false;
+  $('#lineupBtn').addEventListener('click', () => openPoster(asset(fx.lineup), 'Line-up'));
+}
+if (app.tour.branding?.emblem) {
+  $('#stepNext').innerHTML = `<img src="${esc(asset(app.tour.branding.emblem))}" alt=""><span>Next</span><b aria-hidden="true">›</b>`;
+  $('#stepNext').classList.add('step-logo');
+}
 
 // ---------- step-by-step navigation ----------
 // "nav": "steps" in tour.json adds a simple Back / Next bar that walks the stops

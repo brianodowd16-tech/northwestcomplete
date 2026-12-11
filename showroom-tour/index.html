@@ -16,6 +16,7 @@
           <span id="roomName"></span>
           <button type="button" id="roomProducts"></button>
         </div>
+        <button type="button" id="lineupBtn" class="lineup-btn glass" hidden>Line-up</button>
       </div>
       <div class="topbar-right">
         <button type="button" id="cartBtn" class="cart-btn glass" aria-label="Cart">
@@ -85,7 +86,12 @@
         <button type="button" id="stepNext" class="step-btn step-next" aria-label="Next stop">Next ›</button>
       </div>
     </nav>
+    <div class="fx-wave" aria-hidden="true"></div>
     <div class="glitch-fx" aria-hidden="true"></div>
+    <div id="lightbox" class="lightbox" role="dialog" aria-label="Poster" hidden>
+      <button type="button" id="lightboxClose" class="lightbox-close" aria-label="Close">✕</button>
+      <img id="lightboxImg" alt="">
+    </div>
     <p id="hint" class="hint glass" hidden>Drag to look around · Tap a price to shop</p>
 
     <div id="toast" class="toast" role="status" hidden></div>

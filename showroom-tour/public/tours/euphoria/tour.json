@@ -48,7 +48,16 @@
       "face": {
         "yaw": -100,
         "pitch": 2
-      }
+      },
+      "posters": [
+        {
+          "yaw": -78,
+          "pitch": 6,
+          "image": "brand/lineup.jpg",
+          "width": 110,
+          "title": "Euphoria Vol.4 line-up"
+        }
+      ]
     },
     {
       "id": "e-stairs",
@@ -133,7 +142,16 @@
       "face": {
         "yaw": -68,
         "pitch": -4
-      }
+      },
+      "posters": [
+        {
+          "yaw": -68,
+          "pitch": 16,
+          "image": "brand/euphoria-logo.png",
+          "width": 120,
+          "title": "Euphoria"
+        }
+      ]
     },
     {
       "id": "e-bar",
@@ -160,7 +178,16 @@
       "face": {
         "yaw": -9,
         "pitch": -4
-      }
+      },
+      "posters": [
+        {
+          "yaw": -9,
+          "pitch": 18,
+          "image": "brand/euphoria-logo.png",
+          "width": 110,
+          "title": "Euphoria"
+        }
+      ]
     },
     {
       "id": "e-decks",
@@ -201,7 +228,16 @@
         "yaw": -12,
         "span": 290,
         "minPitch": -68
-      }
+      },
+      "posters": [
+        {
+          "yaw": -90,
+          "pitch": 4,
+          "image": "brand/lineup.jpg",
+          "width": 120,
+          "title": "Euphoria Vol.4 line-up"
+        }
+      ]
     },
     {
       "id": "e-hall",
@@ -278,5 +314,12 @@
     "zoom": 0,
     "maxFov": 120
   },
-  "layoutFix": true
+  "layoutFix": true,
+  "arrows": "logo",
+  "arrowPitch": -16,
+  "fx": {
+    "wave": "brand/wave.jpg",
+    "flash": "brand/tunnel.jpg",
+    "lineup": "brand/lineup.jpg"
+  }
 }

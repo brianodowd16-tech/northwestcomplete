@@ -1940,3 +1940,216 @@ button {
     padding: 8px 14px 10px 10px;
   }
 }
+
+/* ---------- Euphoria-style brand effects ---------- */
+
+/* Drifting LED-wave light across the bottom of the view, plus a violet vignette. */
+.fx-wave {
+  display: none;
+}
+
+.has-fx .fx-wave {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgba(60, 10, 120, 0.55) 100%),
+    var(--fx-wave) center bottom / 140% auto no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.38;
+  animation: fx-drift 14s ease-in-out infinite alternate, fx-hue 9s linear infinite;
+}
+
+@keyframes fx-drift {
+  from {
+    background-position: center, 30% 115%;
+  }
+  to {
+    background-position: center, 70% 100%;
+  }
+}
+
+@keyframes fx-hue {
+  from {
+    filter: hue-rotate(0deg) saturate(1.3);
+  }
+  to {
+    filter: hue-rotate(360deg) saturate(1.3);
+  }
+}
+
+.has-fx #viewer {
+  filter: saturate(1.18) contrast(1.05);
+}
+
+/* Glitch flash: the mirrored neon tunnel strobes through the transition. */
+.glitching .glitch-fx {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 4px),
+    var(--fx-flash, none) center / cover,
+    linear-gradient(90deg, rgba(255, 0, 200, 0.2), rgba(60, 80, 255, 0.25));
+}
+
+/* Walk arrows: the Euphoria emblem with a glowing arrow and the stop name. */
+.logo-arrow {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.logo-arrow > * {
+  animation: logo-float 2.6s ease-in-out infinite;
+}
+
+.logo-arrow img {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(190, 140, 255, 0.9), 0 0 22px 6px rgba(139, 61, 255, 0.75);
+  transition: transform 0.2s;
+}
+
+.logo-arrow:hover img {
+  transform: scale(1.12);
+}
+
+.logo-arrow-chev {
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  border-left: 4px solid #e6d2ff;
+  border-top: 4px solid #e6d2ff;
+  rotate: 45deg;
+  filter: drop-shadow(0 0 6px #8b3dff);
+  order: -1;
+  margin-bottom: 2px;
+}
+
+.logo-arrow-name {
+  font-family: var(--brand-font, Georgia, serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff;
+  text-shadow: 0 0 8px #6a3cff, 0 1px 3px #000;
+  white-space: nowrap;
+}
+
+@keyframes logo-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+/* Posters hung in the scene. */
+.poster {
+  cursor: zoom-in;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(190, 140, 255, 0.8), 0 0 26px 6px rgba(139, 61, 255, 0.6);
+  animation: poster-pulse 3.2s ease-in-out infinite;
+}
+
+.poster img {
+  display: block;
+  width: 100%;
+}
+
+@keyframes poster-pulse {
+  50% {
+    box-shadow: 0 0 0 2px rgba(220, 180, 255, 1), 0 0 40px 12px rgba(139, 61, 255, 0.8);
+  }
+}
+
+.lineup-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 16px;
+  color: #fff;
+  font-family: var(--brand-font, Georgia, serif);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 16px rgba(139, 61, 255, 0.6);
+}
+
+.lineup-btn[hidden] {
+  display: none;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(5, 2, 12, 0.92);
+}
+
+.lightbox[hidden] {
+  display: none;
+}
+
+.lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+  box-shadow: 0 0 50px rgba(139, 61, 255, 0.6);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 18px;
+}
+
+/* Next button with the emblem. */
+.step-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 4px;
+  height: 56px;
+  box-shadow: 0 0 22px rgba(139, 61, 255, 0.8);
+  font-family: var(--brand-font, Georgia, serif);
+  letter-spacing: 0.06em;
+}
+
+.step-logo img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.step-logo b {
+  font-size: 22px;
+}
+
+.has-fx .step-bar {
+  background: rgba(10, 4, 24, 0.75);
+  box-shadow: 0 0 24px rgba(139, 61, 255, 0.45);
+  border: 1px solid rgba(180, 130, 255, 0.35);
+}
+
+.has-fx .step-where span {
+  font-family: var(--brand-font, Georgia, serif);
+  letter-spacing: 0.05em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .has-fx .fx-wave,
+  .logo-arrow > *,
+  .poster {
+    animation: none;
+  }
+}
