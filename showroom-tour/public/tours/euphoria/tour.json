@@ -104,8 +104,12 @@
           "yaw": -5
         },
         {
+          "nodeId": "e-floor",
+          "yaw": 85
+        },
+        {
           "nodeId": "e-decks",
-          "yaw": 100
+          "yaw": 115
         }
       ],
       "hotspots": [],
@@ -115,7 +119,7 @@
         "minPitch": -68
       },
       "face": {
-        "yaw": 60,
+        "yaw": 70,
         "pitch": -4
       }
     },
@@ -127,8 +131,8 @@
       "thumbnail": "thumbs/e-floor.jpg",
       "links": [
         {
-          "nodeId": "e-junction",
-          "yaw": 10
+          "nodeId": "e-cave",
+          "yaw": 15
         },
         {
           "nodeId": "e-decks",
@@ -141,8 +145,8 @@
       ],
       "hotspots": [],
       "view": {
-        "yaw": -68,
-        "span": 160,
+        "yaw": -50,
+        "span": 180,
         "minPitch": -60
       },
       "face": {
@@ -305,10 +309,6 @@
         {
           "nodeId": "e-corridor",
           "yaw": -62
-        },
-        {
-          "nodeId": "e-floor",
-          "yaw": 40
         }
       ],
       "hotspots": [],
