@@ -2,13 +2,13 @@
   "id": "euphoria",
   "name": "Euphoria \u00b7 The Vault, Gianpula Village",
   "theme": {
-    "accent": "#a855f7",
+    "accent": "#8b3dff",
     "transition": "glitch"
   },
   "startNodeId": "e-outside",
   "branding": {
     "social": {
-      "label": "@euphoria.mlt",
+      "label": "Tickets \u00b7 @euphoria.mlt",
       "url": "https://www.instagram.com/euphoria.mlt/"
     },
     "credit": {
@@ -17,7 +17,10 @@
       "url": "https://northwestcomplete.com"
     },
     "title": "EUPHORIA",
-    "subtitle": "The Vault \u00b7 Gianpula Village, Malta"
+    "subtitle": "Vol.4 \u00b7 12.12.26 \u00b7 The Vault, Gianpula Village",
+    "emblem": "brand/euphoria-logo.png",
+    "fontCss": "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap",
+    "font": "'Cinzel', Georgia, serif"
   },
   "startView": {
     "yaw": -100,

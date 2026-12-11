@@ -484,8 +484,17 @@ $('#brandName').textContent = app.tour.name;
 if (app.tour.branding?.title) {
   const t = Object.assign(document.createElement('strong'), { className: 'brand-title', textContent: app.tour.branding.title });
   const sub = Object.assign(document.createElement('small'), { className: 'brand-sub', textContent: app.tour.branding.subtitle ?? '' });
+  const emblem = app.tour.branding.emblem
+    ? Object.assign(document.createElement('img'), { className: 'brand-emblem', src: asset(app.tour.branding.emblem), alt: '' })
+    : null;
   $('#brandName').replaceChildren(t, sub);
+  if (emblem) $('#brand').prepend(emblem);
   document.body.classList.add('big-brand');
+  // Optional display font (Google Fonts stylesheet), e.g. the event's serif.
+  if (app.tour.branding.fontCss?.startsWith('https://fonts.googleapis.com/')) {
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: app.tour.branding.fontCss }));
+    document.documentElement.style.setProperty('--brand-font', app.tour.branding.font ?? 'serif');
+  }
 }
 const branding = app.tour.branding ?? {};
 if (branding.logo) {
