@@ -2153,3 +2153,49 @@ button {
     animation: none;
   }
 }
+
+/* Ticket sales button, next to Line-up under the wordmark. */
+.brand-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tickets-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 9px 20px;
+  background: linear-gradient(90deg, #6a3cff, #b14dff);
+  color: #fff;
+  text-decoration: none;
+  font-family: var(--brand-font, Georgia, serif);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 14px;
+  box-shadow: 0 0 0 1px rgba(230, 210, 255, 0.6), 0 0 22px rgba(139, 61, 255, 0.85);
+  animation: tickets-glow 2.4s ease-in-out infinite;
+}
+
+.tickets-btn::after {
+  content: '↗';
+  font-family: system-ui, sans-serif;
+}
+
+.tickets-btn[hidden] {
+  display: none;
+}
+
+@keyframes tickets-glow {
+  50% {
+    box-shadow: 0 0 0 1px rgba(240, 225, 255, 0.9), 0 0 34px rgba(170, 90, 255, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tickets-btn {
+    animation: none;
+  }
+}

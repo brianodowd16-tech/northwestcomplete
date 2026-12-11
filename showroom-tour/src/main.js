@@ -278,9 +278,9 @@ app.markers.addEventListener('select-marker', ({ marker }) => {
 const fx = app.tour.fx ?? {};
 if (fx.wave) {
   document.body.classList.add('has-fx');
-  document.documentElement.style.setProperty('--fx-wave', `url("${asset(fx.wave)}")`);
+  document.documentElement.style.setProperty('--fx-wave', `url("${new URL(asset(fx.wave), location.href).href}")`);
 }
-if (fx.flash) document.documentElement.style.setProperty('--fx-flash', `url("${asset(fx.flash)}")`);
+if (fx.flash) document.documentElement.style.setProperty('--fx-flash', `url("${new URL(asset(fx.flash), location.href).href}")`);
 function openPoster(src, title) {
   const box = $('#lightbox');
   $('#lightboxImg').src = src;
@@ -294,6 +294,13 @@ $('#lightbox').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') $('#lightbox').hidden = true;
 });
+// Ticket sales: "branding": {"tickets": {"url": "https://…", "label": "Get tickets"}}.
+const tickets = app.tour.branding?.tickets;
+if (tickets?.url?.startsWith('https://')) {
+  $('#ticketsBtn').href = tickets.url;
+  $('#ticketsBtn').textContent = tickets.label ?? 'Get tickets';
+  $('#ticketsBtn').hidden = false;
+}
 if (fx.lineup) {
   $('#lineupBtn').hidden = false;
   $('#lineupBtn').addEventListener('click', () => openPoster(asset(fx.lineup), 'Line-up'));
