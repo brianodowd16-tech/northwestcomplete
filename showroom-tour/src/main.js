@@ -78,7 +78,7 @@ function nodeLinksAndMarkers(node) {
     links: (node.links ?? [])
       .map((l) => ({ l, yaw: linkYaw(node, l, app.nodesById) }))
       .filter(({ yaw }) => yaw !== null)
-      .map(({ l, yaw }) => ({ nodeId: l.nodeId, position: { yaw: `${yaw}deg`, pitch: `${app.tour.arrowPitch ?? 0}deg` } })),
+      .map(({ l, yaw }) => ({ nodeId: l.nodeId, position: { yaw: `${yaw}deg`, pitch: `${l.pitch ?? app.tour.arrowPitch ?? 0}deg` } })),
     markers: [
       ...(node.hotspots ?? []).map((h, i) => hotspotMarker(node, h, i)).filter(Boolean),
       // Posters / artwork hung in the scene; tap to see them full size.
@@ -226,7 +226,18 @@ function clampView() {
   let ny = yaw;
   if (Math.abs(off) > half) ny = v.yaw + Math.sign(off) * half;
   const minP = Number.isFinite(v.minPitch) ? Math.min(v.minPitch + vf / 2, 0) : -90;
-  const np = Math.max(pitch, minP);
+  // "pitch" fixes the tilt too, for a stop that should not pan at all.
+  const np = Number.isFinite(v.pitch) ? v.pitch : Math.max(pitch, minP);
+  // "maxHFov" keeps the view narrow enough on any screen shape.
+  if (Number.isFinite(v.maxHFov) && hf > v.maxHFov + 0.5) {
+    const aspect = app.viewer.state.aspect || innerWidth / innerHeight;
+    const vWant = (2 * Math.atan(Math.tan((v.maxHFov * Math.PI) / 360) / aspect) * 180) / Math.PI;
+    const maxFov = app.tour.view?.maxFov ?? 90;
+    const level = Math.max(0, Math.min(100, ((maxFov - vWant) / (maxFov - 30)) * 100));
+    clamping = true;
+    app.viewer.zoom(level);
+    clamping = false;
+  }
   if (ny !== yaw || np !== pitch) {
     clamping = true;
     app.viewer.rotate({ yaw: `${ny}deg`, pitch: `${np}deg` });
@@ -235,7 +246,24 @@ function clampView() {
 }
 app.viewer.addEventListener('position-updated', clampView);
 app.viewer.addEventListener('zoom-updated', clampView);
-app.vt.addEventListener('node-changed', () => setTimeout(clampView, 0));
+// A stop with "span": 0 is a fixed shot: no dragging at all.
+function applyPanLock() {
+  const v = app.currentNode()?.view;
+  try {
+    app.viewer.setOption('mousemove', !(v && v.span === 0));
+    app.viewer.setOption('mousewheel', !(v && v.span === 0));
+  } catch {
+    // older viewer: clampView still holds the shot
+  }
+}
+app.vt.addEventListener('node-changed', () => {
+  applyPanLock();
+  setTimeout(clampView, 0);
+});
+app.viewer.addEventListener('ready', () => {
+  applyPanLock();
+  clampView();
+}, { once: true });
 
 app.markers.addEventListener('select-marker', ({ marker }) => {
   if (marker.data?.poster) openPoster(marker.data.poster, marker.data.title);
@@ -582,7 +610,7 @@ app.cart = createCart(tourId, app.products);
 // and tours without a floor plan drop the map button.
 if (!app.products.size) {
   $('#cartBtn').hidden = true;
-  $('#hint').textContent = 'Drag to look around · Tap the arrows to walk through';
+  $('#hint').textContent = app.tour.arrows === 'logo' ? 'Tap the Euphoria emblem or Next to walk through' : 'Drag to look around · Tap the arrows to walk through';
 }
 if (!(app.tour.floors ?? []).length) $('#plan').hidden = true;
 if (!branding.logo) document.body.classList.add('no-logo');

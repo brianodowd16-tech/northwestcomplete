@@ -36,14 +36,16 @@
       "links": [
         {
           "nodeId": "e-stairs",
-          "yaw": -112
+          "yaw": -108,
+          "pitch": -3
         }
       ],
       "hotspots": [],
       "view": {
         "yaw": -100,
-        "span": 130,
-        "minPitch": -60
+        "span": 0,
+        "pitch": 2,
+        "maxHFov": 72
       },
       "face": {
         "yaw": -100,
