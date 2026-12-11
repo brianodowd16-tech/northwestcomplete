@@ -261,6 +261,8 @@ app.vt.addEventListener('node-changed', () => {
   setTimeout(clampView, 0);
 });
 app.viewer.addEventListener('ready', () => {
+  const face = app.currentNode()?.face;
+  if (face) app.viewer.rotate({ yaw: `${face.yaw}deg`, pitch: `${face.pitch ?? 0}deg` });
   applyPanLock();
   clampView();
 }, { once: true });

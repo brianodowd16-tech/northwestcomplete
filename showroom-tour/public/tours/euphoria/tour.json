@@ -104,15 +104,19 @@
           "yaw": -5
         },
         {
-          "nodeId": "e-floor",
+          "nodeId": "e-decks",
           "yaw": 100
         }
       ],
       "hotspots": [],
       "view": {
-        "yaw": -17,
-        "span": 266,
+        "yaw": 0,
+        "span": 252,
         "minPitch": -68
+      },
+      "face": {
+        "yaw": 60,
+        "pitch": -4
       }
     },
     {
@@ -205,6 +209,10 @@
         {
           "nodeId": "e-bar",
           "yaw": -160
+        },
+        {
+          "nodeId": "e-cave",
+          "yaw": 20
         }
       ],
       "hotspots": []
