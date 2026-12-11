@@ -158,7 +158,9 @@ app.vt.setCurrentNode = async (id, ...rest) => {
   try {
     const done = await moveTo(id, ...rest);
     const back = app.nodesById.get(id)?.links?.find((l) => l.nodeId === from);
-    if (from && from !== id && Number.isFinite(back?.yaw)) app.viewer.rotate({ yaw: `${back.yaw + 180}deg`, pitch: '0deg' });
+    const face = app.nodesById.get(id)?.face;
+    if (face) app.viewer.rotate({ yaw: `${face.yaw}deg`, pitch: `${face.pitch ?? 0}deg` });
+    else if (from && from !== id && Number.isFinite(back?.yaw)) app.viewer.rotate({ yaw: `${back.yaw + 180}deg`, pitch: '0deg' });
     return done;
   } finally {
     setTimeout(() => document.body.classList.remove('glitching'), glitch ? 180 : 0);
@@ -180,6 +182,35 @@ app.vt.addEventListener('node-changed', ({ node }) => {
   app.onLayoutNode?.();
   renderSteps();
 });
+
+// A stop can limit where you can look ("view": {"yaw", "span", "minPitch"}),
+// e.g. to keep whoever held the camera out of sight.
+let clamping = false;
+function clampView() {
+  const v = app.currentNode()?.view;
+  if (!v || clamping) return;
+  const pos = app.viewer.getPosition();
+  const D = 180 / Math.PI;
+  const hf = app.viewer.state.hFov ?? 90;
+  const vf = app.viewer.state.vFov ?? 60;
+  let yaw = pos.yaw * D;
+  let pitch = pos.pitch * D;
+  pitch = pitch > 180 ? pitch - 360 : pitch;
+  const half = Math.max(0, v.span / 2 - hf / 2);
+  const off = ((((yaw - v.yaw) % 360) + 540) % 360) - 180;
+  let ny = yaw;
+  if (Math.abs(off) > half) ny = v.yaw + Math.sign(off) * half;
+  const minP = Number.isFinite(v.minPitch) ? Math.min(v.minPitch + vf / 2, 0) : -90;
+  const np = Math.max(pitch, minP);
+  if (ny !== yaw || np !== pitch) {
+    clamping = true;
+    app.viewer.rotate({ yaw: `${ny}deg`, pitch: `${np}deg` });
+    clamping = false;
+  }
+}
+app.viewer.addEventListener('position-updated', clampView);
+app.viewer.addEventListener('zoom-updated', clampView);
+app.vt.addEventListener('node-changed', () => setTimeout(clampView, 0));
 
 app.markers.addEventListener('select-marker', ({ marker }) => {
   if (marker.data?.sku) openProduct(marker.data.sku);

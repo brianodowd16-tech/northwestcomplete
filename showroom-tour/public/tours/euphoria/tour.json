@@ -34,7 +34,12 @@
           "yaw": -112
         }
       ],
-      "hotspots": []
+      "hotspots": [],
+      "view": {
+        "yaw": 0,
+        "span": 270,
+        "minPitch": -68
+      }
     },
     {
       "id": "e-stairs",
@@ -45,14 +50,46 @@
       "links": [
         {
           "nodeId": "e-outside",
-          "yaw": -75
+          "yaw": -60
         },
         {
-          "nodeId": "e-lounge",
+          "nodeId": "e-cave",
           "yaw": -22
         }
       ],
-      "hotspots": []
+      "hotspots": [],
+      "view": {
+        "yaw": -22,
+        "span": 160,
+        "minPitch": -60
+      },
+      "face": {
+        "yaw": -22,
+        "pitch": -14
+      }
+    },
+    {
+      "id": "e-cave",
+      "name": "Cave passage",
+      "captured": true,
+      "panorama": "panos/e-cave.jpg",
+      "thumbnail": "thumbs/e-cave.jpg",
+      "links": [
+        {
+          "nodeId": "e-stairs",
+          "yaw": -117
+        },
+        {
+          "nodeId": "e-lounge",
+          "yaw": -5
+        }
+      ],
+      "hotspots": [],
+      "view": {
+        "yaw": -17,
+        "span": 266,
+        "minPitch": -68
+      }
     },
     {
       "id": "e-lounge",
@@ -62,15 +99,20 @@
       "thumbnail": "thumbs/e-lounge.jpg",
       "links": [
         {
-          "nodeId": "e-stairs",
+          "nodeId": "e-cave",
           "yaw": 38
         },
         {
           "nodeId": "e-hall",
-          "yaw": -152
+          "yaw": -140
         }
       ],
-      "hotspots": []
+      "hotspots": [],
+      "view": {
+        "yaw": -12,
+        "span": 290,
+        "minPitch": -68
+      }
     },
     {
       "id": "e-hall",
@@ -81,14 +123,19 @@
       "links": [
         {
           "nodeId": "e-lounge",
-          "yaw": -153
+          "yaw": -140
         },
         {
           "nodeId": "e-corridor",
           "yaw": 126
         }
       ],
-      "hotspots": []
+      "hotspots": [],
+      "view": {
+        "yaw": 16,
+        "span": 278,
+        "minPitch": -68
+      }
     },
     {
       "id": "e-corridor",
@@ -103,10 +150,15 @@
         },
         {
           "nodeId": "e-junction",
-          "yaw": 105
+          "yaw": 95
         }
       ],
-      "hotspots": []
+      "hotspots": [],
+      "view": {
+        "yaw": -22,
+        "span": 227,
+        "minPitch": -68
+      }
     },
     {
       "id": "e-junction",
@@ -120,29 +172,16 @@
           "yaw": -62
         },
         {
-          "nodeId": "e-cave",
+          "nodeId": "e-floor",
           "yaw": 40
         }
       ],
-      "hotspots": []
-    },
-    {
-      "id": "e-cave",
-      "name": "Cave passage",
-      "captured": true,
-      "panorama": "panos/e-cave.jpg",
-      "thumbnail": "thumbs/e-cave.jpg",
-      "links": [
-        {
-          "nodeId": "e-junction",
-          "yaw": -117
-        },
-        {
-          "nodeId": "e-floor",
-          "yaw": 100
-        }
-      ],
-      "hotspots": []
+      "hotspots": [],
+      "view": {
+        "yaw": -2,
+        "span": 282,
+        "minPitch": -68
+      }
     },
     {
       "id": "e-floor",
@@ -152,7 +191,7 @@
       "thumbnail": "thumbs/e-floor.jpg",
       "links": [
         {
-          "nodeId": "e-cave",
+          "nodeId": "e-junction",
           "yaw": 10
         },
         {
@@ -164,7 +203,12 @@
           "yaw": 117
         }
       ],
-      "hotspots": []
+      "hotspots": [],
+      "view": {
+        "yaw": -3,
+        "span": 261,
+        "minPitch": -68
+      }
     },
     {
       "id": "e-bar",
@@ -182,7 +226,12 @@
           "yaw": -30
         }
       ],
-      "hotspots": []
+      "hotspots": [],
+      "view": {
+        "yaw": 90,
+        "span": 296,
+        "minPitch": -68
+      }
     },
     {
       "id": "e-decks",
@@ -193,14 +242,19 @@
       "links": [
         {
           "nodeId": "e-floor",
-          "yaw": -160
+          "yaw": -150
         },
         {
           "nodeId": "e-bar",
-          "yaw": -175
+          "yaw": -160
         }
       ],
-      "hotspots": []
+      "hotspots": [],
+      "view": {
+        "yaw": 65,
+        "span": 290,
+        "minPitch": -68
+      }
     }
   ],
   "nav": "steps",
