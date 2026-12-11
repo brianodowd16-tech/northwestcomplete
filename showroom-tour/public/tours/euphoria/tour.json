@@ -104,7 +104,7 @@
           "yaw": -117
         },
         {
-          "nodeId": "e-lounge",
+          "nodeId": "e-corridor",
           "yaw": -5
         },
         {
@@ -226,36 +226,31 @@
       "hotspots": []
     },
     {
-      "id": "e-lounge",
-      "name": "Vaulted lounge",
+      "id": "e-corridor",
+      "name": "Crossroads",
       "captured": true,
-      "panorama": "panos/e-lounge.jpg",
-      "thumbnail": "thumbs/e-lounge.jpg",
+      "panorama": "panos/e-corridor.jpg",
+      "thumbnail": "thumbs/e-corridor.jpg",
       "links": [
         {
           "nodeId": "e-cave",
-          "yaw": 38
+          "yaw": -152
         },
         {
           "nodeId": "e-hall",
-          "yaw": -140
+          "yaw": 45
+        },
+        {
+          "nodeId": "e-junction",
+          "yaw": 95
         }
       ],
       "hotspots": [],
       "view": {
-        "yaw": -12,
-        "span": 290,
+        "yaw": -29,
+        "span": 258,
         "minPitch": -68
-      },
-      "posters": [
-        {
-          "yaw": -90,
-          "pitch": 4,
-          "image": "brand/lineup.jpg",
-          "width": 120,
-          "title": "Euphoria Vol.4 line-up"
-        }
-      ]
+      }
     },
     {
       "id": "e-hall",
@@ -281,27 +276,32 @@
       }
     },
     {
-      "id": "e-corridor",
-      "name": "Crossroads",
+      "id": "e-lounge",
+      "name": "Vaulted lounge",
       "captured": true,
-      "panorama": "panos/e-corridor.jpg",
-      "thumbnail": "thumbs/e-corridor.jpg",
+      "panorama": "panos/e-lounge.jpg",
+      "thumbnail": "thumbs/e-lounge.jpg",
       "links": [
         {
           "nodeId": "e-hall",
-          "yaw": 45
-        },
-        {
-          "nodeId": "e-junction",
-          "yaw": 95
+          "yaw": 38
         }
       ],
       "hotspots": [],
       "view": {
-        "yaw": -22,
-        "span": 227,
+        "yaw": -12,
+        "span": 290,
         "minPitch": -68
-      }
+      },
+      "posters": [
+        {
+          "yaw": -90,
+          "pitch": 4,
+          "image": "brand/lineup.jpg",
+          "width": 120,
+          "title": "Euphoria Vol.4 line-up"
+        }
+      ]
     },
     {
       "id": "e-junction",
