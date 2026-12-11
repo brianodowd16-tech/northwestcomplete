@@ -7,6 +7,10 @@
 //  - Walking: a tunnel warp burst whenever the body gets the "glitching" class.
 //  - A Trip button cycles off / on / max; respects prefers-reduced-motion.
 const LEVELS = ['off', 'on', 'max'];
+// Euphoria palette hues: violet (265) through purple to neon magenta (320).
+const BRAND = [262, 275, 288, 300, 312, 322];
+const brandHue = (t) => 290 + 30 * Math.sin(t);
+const pick = () => BRAND[(Math.random() * BRAND.length) | 0];
 
 export function initTrippy(app) {
   if (!app.tour.fx?.trippy) return;
@@ -59,16 +63,21 @@ export function initTrippy(app) {
     r: 40 + Math.random() * 120,
     vx: (Math.random() - 0.5) * 0.00012,
     vy: (Math.random() - 0.5) * 0.00012,
-    hue: (i * 47) % 360,
+    hue: BRAND[i % BRAND.length],
   }));
-  let hue = 260;
+  let hue = 290;
+  let clock = 0;
+  // The emblem itself flies through the warp.
+  const emblem = new Image();
+  const logo = document.querySelector('.brand-emblem');
+  if (logo?.src) emblem.src = logo.src;
   let warp = 0;
 
   const spawn = (x, y, n, speed) => {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = Math.random() * speed;
-      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, size: 2 + Math.random() * 5, hue: hue + Math.random() * 90 });
+      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, size: 2 + Math.random() * 5, hue: pick(), white: Math.random() < 0.18 });
     }
     if (parts.length > 600) parts.splice(0, parts.length - 600);
   };
@@ -89,7 +98,7 @@ export function initTrippy(app) {
     'pointerdown',
     (e) => {
       if (level === 'off') return;
-      rings.push({ x: e.clientX, y: e.clientY, r: 4, life: 1, hue });
+      rings.push({ x: e.clientX, y: e.clientY, r: 4, life: 1, hue: pick() });
       spawn(e.clientX, e.clientY, level === 'max' ? 70 : 35, 6);
     },
     { passive: true },
@@ -106,14 +115,15 @@ export function initTrippy(app) {
       warp = 1;
       document.body.classList.add('trip-warping');
       setTimeout(() => document.body.classList.remove('trip-warping'), 1100);
-      for (let i = 0; i < 4; i++) rings.push({ x: w / 2, y: h / 2, r: 10 + i * 40, life: 1, hue: hue + i * 60 });
+      for (let i = 0; i < 4; i++) rings.push({ x: w / 2, y: h / 2, r: 10 + i * 40, life: 1, hue: BRAND[i * 2 % BRAND.length] });
     }
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   let raf = 0;
   const frame = (t) => {
     raf = requestAnimationFrame(frame);
-    hue = (hue + 0.6) % 360;
+    clock += 0.012;
+    hue = brandHue(clock);
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'lighter';
     const max = level === 'max';
@@ -122,7 +132,7 @@ export function initTrippy(app) {
       o.y = (o.y + o.vy * 16 + 1) % 1;
       const r = o.r * (1 + 0.25 * Math.sin(t / 900 + o.hue));
       const g = ctx.createRadialGradient(o.x * w, o.y * h, 0, o.x * w, o.y * h, r);
-      g.addColorStop(0, `hsla(${(o.hue + hue) % 360},100%,65%,${max ? 0.28 : 0.14})`);
+      g.addColorStop(0, `hsla(${o.hue + 12 * Math.sin(clock + o.hue)},100%,62%,${max ? 0.3 : 0.16})`);
       g.addColorStop(1, 'hsla(0,0%,0%,0)');
       ctx.fillStyle = g;
       ctx.fillRect(o.x * w - r, o.y * h - r, r * 2, r * 2);
@@ -138,7 +148,7 @@ export function initTrippy(app) {
         parts.splice(i, 1);
         continue;
       }
-      ctx.fillStyle = `hsla(${p.hue % 360},100%,70%,${p.life})`;
+      ctx.fillStyle = p.white ? `rgba(255,240,255,${p.life})` : `hsla(${p.hue},100%,68%,${p.life})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size * p.life + 0.5, 0, Math.PI * 2);
       ctx.fill();
@@ -151,11 +161,14 @@ export function initTrippy(app) {
         rings.splice(i, 1);
         continue;
       }
-      ctx.strokeStyle = `hsla(${r.hue % 360},100%,70%,${r.life})`;
+      ctx.strokeStyle = `hsla(${r.hue},100%,66%,${r.life})`;
+      ctx.shadowColor = `hsla(${r.hue},100%,60%,${r.life})`;
+      ctx.shadowBlur = 18;
       ctx.lineWidth = 3 + 6 * r.life;
       ctx.beginPath();
       ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.shadowBlur = 0;
     }
     if (warp > 0) {
       // Tunnel streaks rushing out from the centre while walking.
@@ -163,12 +176,28 @@ export function initTrippy(app) {
         const a = (i / 40) * Math.PI * 2 + t / 300;
         const r0 = (1 - warp) * Math.max(w, h) * 0.6;
         const r1 = r0 + 80 * warp;
-        ctx.strokeStyle = `hsla(${(hue + i * 9) % 360},100%,70%,${warp * 0.8})`;
+        ctx.strokeStyle = i % 5 === 0 ? `rgba(255,235,255,${warp})` : `hsla(${BRAND[i % BRAND.length]},100%,66%,${warp * 0.85})`;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(w / 2 + Math.cos(a) * r0, h / 2 + Math.sin(a) * r0);
         ctx.lineTo(w / 2 + Math.cos(a) * r1, h / 2 + Math.sin(a) * r1);
         ctx.stroke();
+      }
+      // Emblem echoes: the logo bursts out of the tunnel, trailing violet ghosts.
+      if (emblem.complete && emblem.naturalWidth) {
+        const k = 1 - warp;
+        for (let j = 3; j >= 0; j--) {
+          const s = Math.min(w, h) * (0.35 + (k + j * 0.15) * 1.4);
+          ctx.globalCompositeOperation = j === 0 ? 'source-over' : 'lighter';
+          ctx.globalAlpha = Math.max(0, Math.min(1, warp * 1.6) * (j === 0 ? 1 : 0.4 / j));
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate((k + j * 0.1) * 0.6);
+          ctx.drawImage(emblem, -s / 2, -s / 2, s, s);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'lighter';
       }
       warp = Math.max(0, warp - 0.03);
     }
