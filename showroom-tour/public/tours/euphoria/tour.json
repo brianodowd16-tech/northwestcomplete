@@ -82,6 +82,10 @@
         {
           "nodeId": "e-lounge",
           "yaw": -5
+        },
+        {
+          "nodeId": "e-floor",
+          "yaw": 100
         }
       ],
       "hotspots": [],
@@ -89,6 +93,60 @@
         "yaw": -17,
         "span": 266,
         "minPitch": -68
+      }
+    },
+    {
+      "id": "e-floor",
+      "name": "Main floor",
+      "captured": true,
+      "panorama": "panos/e-floor.jpg",
+      "thumbnail": "thumbs/e-floor.jpg",
+      "links": [
+        {
+          "nodeId": "e-junction",
+          "yaw": 10
+        },
+        {
+          "nodeId": "e-decks",
+          "yaw": -68
+        },
+        {
+          "nodeId": "e-bar",
+          "yaw": 117
+        }
+      ],
+      "hotspots": [],
+      "view": {
+        "yaw": -3,
+        "span": 261,
+        "minPitch": -68
+      }
+    },
+    {
+      "id": "e-bar",
+      "name": "Bar",
+      "captured": true,
+      "panorama": "panos/e-bar.jpg",
+      "thumbnail": "thumbs/e-bar.jpg",
+      "links": [
+        {
+          "nodeId": "e-floor",
+          "yaw": -8
+        },
+        {
+          "nodeId": "e-decks",
+          "yaw": -30
+        }
+      ],
+      "hotspots": [],
+      "view": {
+        "yaw": -9,
+        "span": 160,
+        "minPitch": -60
+      },
+      "face": {
+        "yaw": -9,
+        "pitch": -4
       }
     },
     {
@@ -181,60 +239,6 @@
         "yaw": -2,
         "span": 282,
         "minPitch": -68
-      }
-    },
-    {
-      "id": "e-floor",
-      "name": "Main floor",
-      "captured": true,
-      "panorama": "panos/e-floor.jpg",
-      "thumbnail": "thumbs/e-floor.jpg",
-      "links": [
-        {
-          "nodeId": "e-junction",
-          "yaw": 10
-        },
-        {
-          "nodeId": "e-decks",
-          "yaw": -68
-        },
-        {
-          "nodeId": "e-bar",
-          "yaw": 117
-        }
-      ],
-      "hotspots": [],
-      "view": {
-        "yaw": -3,
-        "span": 261,
-        "minPitch": -68
-      }
-    },
-    {
-      "id": "e-bar",
-      "name": "Bar",
-      "captured": true,
-      "panorama": "panos/e-bar.jpg",
-      "thumbnail": "thumbs/e-bar.jpg",
-      "links": [
-        {
-          "nodeId": "e-floor",
-          "yaw": -8
-        },
-        {
-          "nodeId": "e-decks",
-          "yaw": -30
-        }
-      ],
-      "hotspots": [],
-      "view": {
-        "yaw": -9,
-        "span": 160,
-        "minPitch": -60
-      },
-      "face": {
-        "yaw": -9,
-        "pitch": -4
       }
     },
     {
