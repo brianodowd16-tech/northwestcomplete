@@ -117,9 +117,13 @@
       ],
       "hotspots": [],
       "view": {
-        "yaw": -3,
-        "span": 261,
-        "minPitch": -68
+        "yaw": -68,
+        "span": 160,
+        "minPitch": -60
+      },
+      "face": {
+        "yaw": -68,
+        "pitch": -4
       }
     },
     {
