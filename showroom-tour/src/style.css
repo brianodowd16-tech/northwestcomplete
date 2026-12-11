@@ -1541,3 +1541,24 @@ button {
     min-width: 0;
   }
 }
+
+/* Social tag (e.g. the event's Instagram), bottom right above the credit. */
+.social {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(62px, calc(env(safe-area-inset-bottom) + 54px));
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.social[hidden] {
+  display: none;
+}

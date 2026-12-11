@@ -396,6 +396,13 @@ if (branding.logo) {
   $('#logo').hidden = false;
   $('#brand').hidden = true;
 }
+// Optional social tag, e.g. { "label": "@euphoria.mlt", "url": "https://www.instagram.com/euphoria.mlt/" }
+if (branding.social?.url?.startsWith('https://')) {
+  $('#social').href = branding.social.url;
+  $('#socialName').textContent = branding.social.label ?? '';
+  $('#social').setAttribute('aria-label', `${branding.social.label ?? ''} on Instagram`);
+  $('#social').hidden = false;
+}
 if (branding.credit) {
   $('#credit').href = branding.credit.url ?? '#';
   $('#creditLogo').src = asset(branding.credit.logo);
