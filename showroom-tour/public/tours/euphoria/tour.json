@@ -18,8 +18,8 @@
     }
   },
   "startView": {
-    "yaw": -95,
-    "pitch": 4
+    "yaw": -100,
+    "pitch": 2
   },
   "nodes": [
     {
@@ -36,9 +36,13 @@
       ],
       "hotspots": [],
       "view": {
-        "yaw": -27,
-        "span": 324,
-        "minPitch": -68
+        "yaw": -100,
+        "span": 130,
+        "minPitch": -60
+      },
+      "face": {
+        "yaw": -100,
+        "pitch": 2
       }
     },
     {
