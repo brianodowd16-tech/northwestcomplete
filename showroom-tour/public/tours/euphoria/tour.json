@@ -228,9 +228,13 @@
       ],
       "hotspots": [],
       "view": {
-        "yaw": 90,
-        "span": 296,
-        "minPitch": -68
+        "yaw": -9,
+        "span": 160,
+        "minPitch": -60
+      },
+      "face": {
+        "yaw": -9,
+        "pitch": -4
       }
     },
     {
