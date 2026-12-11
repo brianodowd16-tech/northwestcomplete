@@ -36,8 +36,8 @@
       ],
       "hotspots": [],
       "view": {
-        "yaw": 0,
-        "span": 270,
+        "yaw": -27,
+        "span": 324,
         "minPitch": -68
       }
     },
@@ -169,12 +169,7 @@
           "yaw": -160
         }
       ],
-      "hotspots": [],
-      "view": {
-        "yaw": 65,
-        "span": 290,
-        "minPitch": -68
-      }
+      "hotspots": []
     },
     {
       "id": "e-lounge",
