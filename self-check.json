@@ -1,0 +1,71 @@
+{
+ "questions": [
+  {
+   "q": "Is every sale, booking and payment recorded once, without anyone typing it into a second system?",
+   "area": "Re-typing",
+   "fix": "Connect your booking system or tills to your accounts so each sale is recorded once (for example Mews, Shopify or your POS into Xero)."
+  },
+  {
+   "q": "Can you see today's sales, bookings and cash position without asking anyone or opening a spreadsheet?",
+   "area": "Visibility",
+   "fix": "Build one live dashboard that pulls sales, bookings and cash from the systems you already use."
+  },
+  {
+   "q": "Does month-end take less than one working day?",
+   "area": "Month-end",
+   "fix": "Automate bank feeds, payment matching and invoices in your accounts software. Most month-ends drop from days to hours."
+  },
+  {
+   "q": "Could the business run normally for two weeks if the person who knows the systems was away?",
+   "area": "Key-person risk",
+   "fix": "Write down how each system works and give at least two people admin access."
+  },
+  {
+   "q": "Do you have a list of every software subscription you pay for, and who uses each one?",
+   "area": "Subscriptions",
+   "fix": "List every subscription, its owner and its cost. Most businesses find at least one they pay for twice."
+  },
+  {
+   "q": "Does every account (email, Microsoft 365, banking, booking system) use two-step sign-in?",
+   "area": "Sign-in security",
+   "fix": "Turn on two-step sign-in for email, Microsoft 365 and banking today. It takes about 10 minutes per account and stops most account takeovers."
+  },
+  {
+   "q": "Is your data backed up automatically, and has someone tested a restore in the last 6 months?",
+   "area": "Backup",
+   "fix": "Automate your backups and test a restore this month. An untested backup is a guess."
+  },
+  {
+   "q": "When someone leaves, is all their access removed on their last day?",
+   "area": "Leavers",
+   "fix": "Use a leavers checklist and single sign-on so all access is removed in one step."
+  },
+  {
+   "q": "Is every enquiry logged in one place and answered within 24 hours?",
+   "area": "Enquiries",
+   "fix": "Send every enquiry into one CRM with an automatic acknowledgement and a follow-up reminder."
+  },
+  {
+   "q": "Do your tills, online shop or booking system, and stock levels update each other automatically?",
+   "area": "Stock and sales",
+   "fix": "Connect tills, online shop and stock so levels update on their own and reorders are prompted."
+  }
+ ],
+ "bands": [
+  {
+   "min": 9,
+   "title": "Your systems are in good shape.",
+   "next": "Keep it that way: review subscriptions and test your backup every 6 months."
+  },
+  {
+   "min": 6,
+   "title": "A few leaks are costing you hours each week.",
+   "next": "A free 20-minute call with Brían usually finds the biggest one."
+  },
+  {
+   "min": 0,
+   "title": "Your systems are costing you time and money every day.",
+   "next": "Book a free 20-minute call, then a €1,000 systems audit for a full, fixed-price plan."
+  }
+ ]
+}
