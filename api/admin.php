@@ -95,6 +95,69 @@ foreach ($ev as $name => $bySrc) {
         }
     }
 }
+
+/* ---- Mission: founding sprint ---- */
+$foundingTotal = (int) ($c['founding_total'] ?? 35);
+$foundingStart = (string) ($c['founding_start'] ?? '2026-12-16');
+$foundingDeadline = (string) ($c['founding_deadline'] ?? '2027-01-15');
+$foundingOffset = (int) ($c['founding_taken_offset'] ?? 0);
+$sprintDeadline = substr($foundingStart, 0, 4) . '-12-31';
+$paidAt = fn (array $o) => (string) ($o['paid_at'] ?? '');
+$paidSinceStart = array_values(array_filter($paid, fn ($o) => $paidAt($o) >= $foundingStart));
+$paidByYearEnd = count(array_filter($paidSinceStart, fn ($o) => substr($paidAt($o), 0, 10) <= $sprintDeadline)) + $foundingOffset;
+$paidByDeadline = count(array_filter($paidSinceStart, fn ($o) => substr($paidAt($o), 0, 10) <= $foundingDeadline)) + $foundingOffset;
+$placesLeft = max(0, $foundingTotal - $paidByDeadline);
+$daysLeft = fn (string $date) => max(0, (int) floor((strtotime($date . ' 23:59:59 UTC') - time()) / 86400) + 1);
+$goals = [
+    ['12 paid audits by ' . date('j M Y', strtotime($sprintDeadline)), $paidByYearEnd, 12, $daysLeft($sprintDeadline)],
+    [$foundingTotal . ' founding clients by ' . date('j M Y', strtotime($foundingDeadline)), $paidByDeadline, $foundingTotal, $daysLeft($foundingDeadline)],
+];
+$today = gmdate('Y-m-d');
+$weekStart = gmdate('Y-m-d', strtotime('monday this week', time()));
+$selfChecks = array_values(array_filter($leads, fn ($l) => ($l['type'] ?? '') === 'self-check'));
+$enquiries = array_values(array_filter($leads, fn ($l) => ($l['type'] ?? '') !== 'self-check'));
+$isHot = fn (array $l) => isset($l['score']) && (int) $l['score'] <= 5;
+$periodCounts = function (string $from) use ($selfChecks, $paid, $isHot, $paidAt) {
+    $checks = array_filter($selfChecks, fn ($l) => (string) ($l['created_at'] ?? '') >= $from);
+    return [
+        'Self-checks completed' => count($checks),
+        'HOT leads (score 0-5)' => count(array_filter($checks, $isHot)),
+        'Audits paid' => count(array_filter($paid, fn ($o) => $paidAt($o) >= $from)),
+    ];
+};
+$periods = ['Today' => $periodCounts($today), 'This week (from Monday)' => $periodCounts($weekStart)];
+$gapsOf = function (array $l): string {
+    return preg_match('/Gaps: (.*?)\. Country:/', (string) ($l['message'] ?? ''), $m) ? $m[1] : '';
+};
+
+/* ---- CSV exports: ?export=leads or ?export=orders ---- */
+$export = (string) ($_GET['export'] ?? '');
+if ($export === 'leads' || $export === 'orders') {
+    $cols = $export === 'leads'
+        ? ['created_at', 'ref', 'type', 'name', 'business', 'email', 'phone', 'country', 'lang', 'score', 'hot', 'gaps', 'service', 'source', 'message']
+        : ['created_at', 'ref', 'status', 'paid_at', 'amount', 'currency', 'name', 'business', 'email', 'phone', 'source', 'notes'];
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="nwc-' . $export . '-' . $today . '.csv"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, $cols, ',', '"', '');
+    foreach ($export === 'leads' ? $leads : $orders as $row) {
+        $row['hot'] = $export === 'leads' && ($row['type'] ?? '') === 'self-check' ? ($isHot($row) ? 'yes' : 'no') : '';
+        $row['gaps'] = $export === 'leads' ? $gapsOf($row) : '';
+        if ($export === 'orders') {
+            $row['amount'] = number_format(((int) ($row['amount'] ?? 0)) / 100, 2, '.', '');
+        }
+        $line = [];
+        foreach ($cols as $col) {
+            $v = $row[$col] ?? '';
+            $v = is_scalar($v) ? (string) $v : json_encode($v, JSON_UNESCAPED_UNICODE);
+            // Stop spreadsheet formula injection from visitor-typed fields.
+            $line[] = preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;
+        }
+        fputcsv($out, $line, ',', '"', '');
+    }
+    exit;
+}
 ?>
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">

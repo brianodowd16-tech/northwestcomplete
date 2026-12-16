@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "sections": [
+    {
+      "id": "basics",
+      "title": "Your business",
+      "intro": "The basics, so we can plan the day around how you work.",
+      "fields": [
+        { "id": "contact_name", "label": "Main contact for the audit", "type": "text", "required": true, "max": 120 },
+        { "id": "contact_email", "label": "Their email", "type": "email", "required": true, "max": 200 },
+        { "id": "contact_phone", "label": "Their phone", "type": "tel", "max": 40 },
+        { "id": "business", "label": "Business name", "type": "text", "required": true, "max": 160 },
+        { "id": "country", "label": "Country", "type": "text", "required": true, "max": 80 },
+        { "id": "what_you_do", "label": "What does the business do?", "type": "textarea", "max": 600, "hint": "One or two sentences is plenty." },
+        { "id": "sites", "label": "Number of sites or locations", "type": "number", "required": true, "max": 6 },
+        { "id": "staff", "label": "Number of staff, roughly", "type": "number", "required": true, "max": 6 },
+        { "id": "hours", "label": "Opening hours and busy seasons", "type": "textarea", "max": 600, "hint": "For example: 7am to 11pm, busiest June to August." }
+      ]
+    },
+    {
+      "id": "software",
+      "title": "Software and subscriptions",
+      "intro": "List everything you pay for or rely on. Guesses are fine. A copy of your bank statement helps if you're unsure.",
+      "fields": [
+        {
+          "id": "software_list",
+          "label": "Software and subscriptions",
+          "type": "list",
+          "rows": 4,
+          "max_rows": 40,
+          "add_label": "Add another",
+          "columns": [
+            { "id": "name", "label": "Name", "max": 80, "placeholder": "e.g. Xero" },
+            { "id": "use", "label": "What it's used for", "max": 160, "placeholder": "e.g. accounts" },
+            { "id": "cost", "label": "Monthly cost", "max": 30, "placeholder": "e.g. €45" },
+            { "id": "users", "label": "Users", "max": 10, "placeholder": "e.g. 3" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sharing",
+      "title": "How your systems share information",
+      "intro": "Where the same information gets typed in twice, or moved by hand.",
+      "fields": [
+        { "id": "retyping", "label": "Where does someone re-type or copy information from one system to another?", "type": "textarea", "max": 1200, "hint": "For example: sales from the till typed into the accounts each week." },
+        { "id": "month_end", "label": "How long does month-end take, and who does it?", "type": "text", "max": 200, "hint": "For example: two days, the owner and the bookkeeper." }
+      ]
+    },
+    {
+      "id": "equipment",
+      "title": "Equipment and network",
+      "intro": "Rough numbers are fine.",
+      "fields": [
+        { "id": "computers", "label": "Computers, laptops and tablets", "type": "text", "max": 200, "hint": "How many, and Windows, Mac or iPad." },
+        { "id": "tills", "label": "Tills and card machines", "type": "text", "max": 200 },
+        { "id": "door_access", "label": "Door access, alarms or key cards", "type": "text", "max": 200 },
+        { "id": "cameras", "label": "Cameras (CCTV)", "type": "text", "max": 200 },
+        { "id": "internet", "label": "Internet provider and any backup connection", "type": "text", "max": 200 }
+      ]
+    },
+    {
+      "id": "security",
+      "title": "Security and backup",
+      "fields": [
+        { "id": "two_step", "label": "Do you use 2-step sign-in (a code on your phone) for email and banking?", "type": "select", "required": true, "options": ["Yes, everywhere", "Some accounts", "No", "Not sure"] },
+        { "id": "backups", "label": "Are your files and data backed up?", "type": "select", "required": true, "options": ["Yes, and we have tested a restore", "Yes, but never tested", "No", "Not sure"] },
+        { "id": "admin", "label": "Who holds the admin passwords for your systems?", "type": "text", "max": 200, "hint": "For example: the owner, a former IT contractor, nobody knows." }
+      ]
+    },
+    {
+      "id": "costs",
+      "title": "Costs",
+      "fields": [
+        { "id": "monthly_spend", "label": "Roughly what do you spend on technology each month?", "type": "text", "max": 60, "hint": "Software, IT support, phones and internet together. A guess is fine." },
+        { "id": "it_support", "label": "Who looks after your IT today?", "type": "text", "max": 200, "hint": "For example: an outside company, a staff member, nobody." }
+      ]
+    },
+    {
+      "id": "problems",
+      "title": "Your top 3 problems",
+      "intro": "In your own words. This is the most useful part of the form.",
+      "fields": [
+        { "id": "problem_1", "label": "Problem 1", "type": "textarea", "required": true, "max": 800 },
+        { "id": "problem_2", "label": "Problem 2", "type": "textarea", "max": 800 },
+        { "id": "problem_3", "label": "Problem 3", "type": "textarea", "max": 800 }
+      ]
+    },
+    {
+      "id": "dates",
+      "title": "Audit dates",
+      "intro": "The audit is done remotely in one working day. Give us a few dates that suit you.",
+      "fields": [
+        { "id": "preferred_dates", "label": "Preferred dates", "type": "textarea", "required": true, "max": 400, "hint": "For example: any weekday from 12 January, not Fridays." },
+        { "id": "timezone", "label": "Your time zone", "type": "text", "required": true, "max": 60, "hint": "Filled in from your device. Change it if it's wrong." },
+        { "id": "anything_else", "label": "Anything else we should know?", "type": "textarea", "max": 1200 }
+      ]
+    }
+  ]
+}
