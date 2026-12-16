@@ -46,6 +46,7 @@ return [
     // --- Revenue goal shown in api/mission.php: paid audits plus won Odoo deals since founding_start ---
     'revenue_target'   => 1000000,        // in euros
     'revenue_deadline' => '2027-02-28',
+    'platinum_min'     => 20000,          // a won Odoo deal of at least this many euros counts as a Platinum client
 
     // Follow-up emails (api/cron.php, every 15 minutes) need no settings: abandoned checkout,
     // enquiry nudge, referral ask 1-7 days after payment, feedback after 10 days, and self-check

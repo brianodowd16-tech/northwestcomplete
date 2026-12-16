@@ -105,6 +105,7 @@ if (odoo_enabled()) {
         $wonDom = [['type', '=', 'opportunity'], ['stage_id.is_won', '=', true], ['date_closed', '>=', $start]];
         $won = odoo_call('crm.lead', 'search_read', ['domain' => $wonDom, 'fields' => ['expected_revenue'], 'limit' => 2000], [$wonDom, ['expected_revenue'], 0, 2000]);
         $m['won_revenue'] = array_sum(array_map(fn ($r) => (float) ($r['expected_revenue'] ?? 0), (array) $won));
+        $m['platinum_won'] = count(array_filter((array) $won, fn ($r) => (float) ($r['expected_revenue'] ?? 0) >= (float) $c['platinum_min']));
     } catch (Throwable $e) {
         $m['pipeline_error'] = 'Odoo could not be reached.';
     }
@@ -113,6 +114,8 @@ if (odoo_enabled()) {
 // Revenue goal: paid audits plus won Odoo deals since the start.
 $revDeadline = (string) $c['revenue_deadline'];
 $m['revenue_goal'] = ['label' => 'Revenue by ' . date('j M', strtotime($revDeadline)), 'done' => round($m['revenue'] + ($m['won_revenue'] ?? 0)), 'target' => (int) $c['revenue_target'], 'days' => $daysTo($revDeadline)];
+$platMin = max(1, (int) $c['platinum_min']);
+$m['platinum_goal'] = ['label' => 'Platinum clients (€' . number_format($platMin / 1000) . 'k+) by ' . date('j M', strtotime($revDeadline)), 'done' => (int) ($m['platinum_won'] ?? 0), 'target' => (int) ceil($c['revenue_target'] / $platMin), 'days' => $daysTo($revDeadline)];
 
 // Setup: each item ticks itself from the live configuration.
 $cronLast = nwc_state()['cron_last'] ?? null;
@@ -162,6 +165,8 @@ h1{font:700 28px/1.1 "Space Grotesk",Inter,system-ui,sans-serif;margin:0;letter-
   <?php foreach ($m['goals'] as $g): $pct = $g['target'] ? min(100, round($g['done'] / $g['target'] * 100)) : 0; ?>
   <div class="goal"><p><span><?= $h($g['label']) ?></span><span class="mute"><?= (int) $g['done'] ?> / <?= (int) $g['target'] ?> · <?= (int) $g['days'] ?> days left</span></p><div class="bar"><i style="width:<?= $pct ?>%"></i></div></div>
   <?php endforeach; $rg = $m['revenue_goal']; $rp = $rg['target'] ? min(100, round($rg['done'] / $rg['target'] * 100)) : 0; ?>
+  <?php $pg = $m['platinum_goal']; $pp = $pg['target'] ? min(100, round($pg['done'] / $pg['target'] * 100)) : 0; ?>
+  <div class="goal"><p><span><?= $h($pg['label']) ?></span><span class="mute"><?= (int) $pg['done'] ?> / <?= (int) $pg['target'] ?> · <?= (int) $pg['days'] ?> days left</span></p><div class="bar"><i style="width:<?= $pp ?>%"></i></div></div>
   <div class="goal"><p><span><?= $h($rg['label']) ?></span><span class="mute"><?= $h($eur($rg['done'])) ?> / <?= $h($eur($rg['target'])) ?> · <?= (int) $rg['days'] ?> days left</span></p><div class="bar"><i style="width:<?= $rp ?>%"></i></div></div>
   <div class="stats">
     <div><b><?= (int) $m['places_left'] ?></b><small class="mute">places left</small></div>

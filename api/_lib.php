@@ -47,6 +47,7 @@ function nwc_config(): array
         'founding_taken_offset'     => 0,
         'revenue_target'            => 1000000,
         'revenue_deadline'          => '2027-02-28',
+        'platinum_min'              => 20000,
         'xero_client_id'            => '',
         'xero_client_secret'        => '',
         'xero_scopes'               => 'offline_access accounting.transactions accounting.contacts',
