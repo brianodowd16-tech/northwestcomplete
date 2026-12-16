@@ -22,6 +22,7 @@
   <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="founding.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -68,6 +69,7 @@
     <section class="section section--tight">
       <div class="wrap"><div class="fq fq--slim reveal" style="margin-bottom:28px"><img class="fq__photo" src="assets/team/brian.jpg" alt="Brían O'Dowd" width="84" height="84"><blockquote><p>“Once you've booked, I'll contact you personally to arrange a time that suits you. There's nothing technical you need to prepare.”</p><div class="fq__sign"><strong>Brían O'Dowd</strong><span>Founder &amp; CEO</span></div></blockquote></div></div>
       <div class="wrap"><div class="checkout-plan" id="plan-banner" hidden></div></div>
+      <div data-founding="checkout"></div>
       <div class="wrap checkout">
         <form class="form checkout__form" id="checkout-form" action="api/checkout.php" method="post" novalidate>
           <div class="form__hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -105,6 +107,7 @@
           </ul>
           <div class="checkout__line checkout__total"><span>Total</span><strong>€1,000</strong></div>
           <p class="checkout__note">Questions first? <a href="book-audit.html">Send us a message</a>.</p>
+          <p class="checkout__note"><a href="self-check.html">Not sure yet? Take the free 3-minute self-check</a></p>
         </aside>
       </div>
     </section>
@@ -138,5 +141,6 @@
   </footer>
 
   <script src="script.js" defer></script>
+  <script src="founding.js" defer></script>
 </body>
 </html>

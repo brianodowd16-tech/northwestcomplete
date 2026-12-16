@@ -171,9 +171,29 @@ table{width:100%;border-collapse:collapse;background:#111623;border-radius:12px;
 .ok{color:#5eead4}.no{color:#f87171}.muted{color:#9aa3b5}.notice{background:#161d2d;border:1px solid #5eead4;border-radius:12px;padding:12px 16px;margin:16px 0}
 button{background:#5eead4;color:#07090f;border:0;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;margin:0 8px 8px 0}
 .scroll{overflow-x:auto}
+.goal{margin:0 0 14px}.goal p{margin:0 0 6px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bar{height:14px;background:#1d2435;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:#5eead4;border-radius:999px}
+.hot{display:inline-block;background:#f87171;color:#07090f;font-weight:700;font-size:.72rem;padding:1px 7px;border-radius:999px;margin-left:6px}
+h3{margin:18px 0 8px;font-size:.95rem;color:#9aa3b5;font-weight:600}a{color:#5eead4}
+@media(max-width:600px){body{padding:14px}.card b{font-size:1.4rem}th,td{padding:7px 8px}}
 </style></head><body><main>
 <h1>Northwest Complete</h1><p class="muted">Private dashboard · all times UTC</p>
 <?php if ($notice): ?><div class="notice"><?= $h($notice) ?></div><?php endif; ?>
+
+<h2>Mission</h2>
+<div class="card">
+<?php foreach ($goals as [$label, $done, $target, $days]): $pct = $target > 0 ? min(100, (int) round($done * 100 / $target)) : 0; ?>
+<div class="goal"><p><strong><?= $h($label) ?></strong><span><?= (int) $done ?> of <?= (int) $target ?> · <?= (int) $days ?> days left<?= $done < $target && $days > 0 ? ' · need ' . $h(number_format(($target - $done) / $days, 1)) . ' a day' : '' ?></span></p>
+<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="<?= (int) $target ?>" aria-valuenow="<?= (int) $done ?>" aria-label="<?= $h($label) ?>"><i style="width:<?= $pct ?>%"></i></div></div>
+<?php endforeach; ?>
+<p class="muted" style="margin:0">Audits paid since <?= $h($foundingStart) ?><?= $foundingOffset ? ', including ' . $foundingOffset . ' recorded offline' : '' ?>. Founding offer on the site: <?= !empty($c['founding_enabled']) ? 'live' : 'off' ?>.</p>
+</div>
+<div class="cards" style="margin-top:12px"><div class="card"><b><?= $placesLeft ?></b><span>founding places left of <?= $foundingTotal ?></span></div></div>
+<?php foreach ($periods as $label => $nums): ?>
+<h3><?= $h($label) ?></h3>
+<div class="cards"><?php foreach ($nums as $k => $n): ?><div class="card"><b><?= (int) $n ?></b><span><?= $h($k) ?></span></div><?php endforeach; ?></div>
+<?php endforeach; ?>
+<p class="muted">Download: <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=leads">leads CSV</a> · <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=orders">orders CSV</a></p>
 
 <h2>Setup</h2>
 <table><?php foreach ($checks as [$label, $ok, $fix]): ?>
@@ -192,7 +212,8 @@ button{background:#5eead4;color:#07090f;border:0;border-radius:999px;padding:8px
 <div class="card"><b><?= $n7 ?></b><span>paid audits, last 7 days (<?= $h(format_amount($r7, $c['currency'])) ?>)</span></div>
 <div class="card"><b><?= $n30 ?></b><span>paid audits, last 30 days (<?= $h(format_amount($r30, $c['currency'])) ?>)</span></div>
 <div class="card"><b><?= count($paid) ?></b><span>paid audits, all time</span></div>
-<div class="card"><b><?= count($leads) ?></b><span>enquiries, all time</span></div>
+<div class="card"><b><?= count($enquiries) ?></b><span>enquiries, all time</span></div>
+<div class="card"><b><?= count($selfChecks) ?></b><span>self-checks, all time</span></div>
 </div>
 
 <h2>Funnel, last 14 days</h2>
@@ -212,9 +233,20 @@ button{background:#5eead4;color:#07090f;border:0;border-radius:999px;padding:8px
 <td class="muted"><?= $h(implode(', ', array_map(fn ($k, $v) => "$k: " . (is_array($v) ? 'ok' : $v), array_keys($o['automation'] ?? []), $o['automation'] ?? []))) ?></td></tr>
 <?php endforeach; ?><?php if (!$orders): ?><tr><td colspan="6" class="muted">No orders yet.</td></tr><?php endif; ?></table></div>
 
+<h2>Self-check leads</h2>
+<div class="scroll"><table><tr><th>When</th><th>Who</th><th>Country</th><th>Score</th><th>Source</th><th>Gaps</th><th>Phone</th></tr>
+<?php foreach (array_slice($selfChecks, 0, 50) as $l): $mail = 'mailto:' . rawurlencode((string) ($l['email'] ?? '')) . '?subject=' . rawurlencode('Your systems self-check'); ?>
+<tr><td><?= $h(substr((string) ($l['created_at'] ?? ''), 0, 16)) ?></td>
+<td><?= $h($l['name'] ?? '') ?><br><span class="muted"><?= $h($l['business'] ?? '') ?></span><br><a href="<?= $h($mail) ?>"><?= $h($l['email'] ?? '') ?></a></td>
+<td><?= $h($l['country'] ?? '') ?><?= !empty($l['lang']) ? '<br><span class="muted">' . $h($l['lang']) . '</span>' : '' ?></td>
+<td><?= isset($l['score']) ? (int) $l['score'] . '/10' : '-' ?><?= $isHot($l) ? '<span class="hot">HOT</span>' : '' ?></td>
+<td><?= $h(($l['source'] ?? '') ?: 'direct') ?></td><td class="muted"><?= $h($gapsOf($l) ?: '-') ?></td>
+<td><?= !empty($l['phone']) ? '<a href="tel:' . $h(preg_replace('/[^0-9+]/', '', (string) $l['phone'])) . '">' . $h($l['phone']) . '</a>' : '-' ?></td></tr>
+<?php endforeach; ?><?php if (!$selfChecks): ?><tr><td colspan="7" class="muted">No self-checks yet.</td></tr><?php endif; ?></table></div>
+
 <h2>Recent enquiries</h2>
 <div class="scroll"><table><tr><th>When</th><th>Who</th><th>Service</th><th>Source</th><th>Message</th></tr>
-<?php foreach (array_slice($leads, 0, 20) as $l): ?>
+<?php foreach (array_slice($enquiries, 0, 20) as $l): ?>
 <tr><td><?= $h(substr($l['created_at'], 0, 16)) ?></td><td><?= $h($l['name']) ?><br><span class="muted"><?= $h($l['email']) ?></span></td><td><?= $h($l['service'] ?: '-') ?></td><td><?= $h($l['source'] ?: 'direct') ?></td><td class="muted"><?= $h(mb_substr($l['message'], 0, 140)) ?></td></tr>
-<?php endforeach; ?><?php if (!$leads): ?><tr><td colspan="5" class="muted">No enquiries yet.</td></tr><?php endif; ?></table></div>
+<?php endforeach; ?><?php if (!$enquiries): ?><tr><td colspan="5" class="muted">No enquiries yet.</td></tr><?php endif; ?></table></div>
 </main></body></html>

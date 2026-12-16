@@ -1,0 +1,20 @@
+/* Founding-client offer banner (founding.js). Empty slots take no space. */
+[data-founding]:empty { display: none; }
+[data-founding] { padding: 24px 0; }
+.founding {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px;
+  padding: 20px 24px; border: 1px solid rgba(94, 234, 212, 0.35); border-radius: var(--radius);
+  background: radial-gradient(120% 160% at 0% 0%, rgba(94, 234, 212, 0.12), transparent 60%), var(--surface);
+}
+.founding__body { flex: 1 1 420px; display: grid; gap: 8px; }
+.founding__tag { font: 600 0.75rem/1 var(--font-body); text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); }
+.founding__text { font-size: 0.98rem; max-width: 72ch; }
+.founding__meta { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.founding__meta strong { color: var(--text); }
+.founding__cta { flex: none; }
+.founding__note { flex: 0 1 240px; color: var(--accent); font-size: 0.9rem; font-weight: 600; }
+@media (max-width: 560px) { .founding { padding: 18px; } .founding__cta { width: 100%; } }
+
+/* "Not sure yet?" link under a hero call to action */
+.cta-alt { margin-top: 16px; font-size: 0.92rem; color: var(--muted); }
+.cta-alt a { color: var(--accent); }

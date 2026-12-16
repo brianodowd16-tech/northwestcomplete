@@ -39,6 +39,12 @@ function nwc_config(): array
         'from_name'                 => 'Northwest Complete',
         'booking_url'               => '',
         'admin_key'                 => '',
+        'link_secret'               => '',
+        'founding_enabled'          => false,
+        'founding_total'            => 35,
+        'founding_deadline'         => '2027-01-15',
+        'founding_start'            => '2026-12-16',
+        'founding_taken_offset'     => 0,
         'xero_client_id'            => '',
         'xero_client_secret'        => '',
         'xero_scopes'               => 'offline_access accounting.transactions accounting.contacts',
@@ -294,21 +300,52 @@ function send_mail(string $to, string $subject, string $body, ?string $replyTo =
     return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, '-f' . $c['from_email']);
 }
 
+/** The secret that signs client links: link_secret, or admin_key if that isn't set. */
+function link_secret(): string
+{
+    $c = nwc_config();
+    return (string) ($c['link_secret'] !== '' ? $c['link_secret'] : $c['admin_key']);
+}
+
+/** Token proving a pre-audit link was sent by us: first 20 hex chars of HMAC-SHA256(ref). */
+function preaudit_token(string $ref): string
+{
+    return substr(hash_hmac('sha256', $ref, link_secret()), 0, 20);
+}
+
+/** The client's personal pre-audit questionnaire link, or '' if no secret is configured. */
+function preaudit_url(string $ref): string
+{
+    if (link_secret() === '') {
+        return '';
+    }
+    return rtrim(nwc_config()['site_url'], '/') . '/pre-audit.html?ref=' . rawurlencode($ref) . '&t=' . preaudit_token($ref);
+}
+
 function send_client_confirmation(array $r): string
 {
     $c = nwc_config();
     $amount = format_amount((int) $r['amount'], $r['currency']);
     $firstName = explode(' ', $r['name'])[0];
+    $steps = [];
+    $preaudit = preaudit_url($r['ref']);
+    if ($preaudit !== '') {
+        $steps[] = "Fill in the short pre-audit questionnaire (about 10 minutes), so the audit time goes on answers rather than questions: $preaudit";
+    }
+    $steps[] = $c['booking_url'] !== ''
+        ? "Choose a time for your audit here: {$c['booking_url']}"
+        : "We'll contact you within one working day to schedule the audit.";
+    $steps[] = 'We review your software, integrations, hardware, security and costs.';
+    $steps[] = 'We walk you through the findings and a prioritised plan with costs.';
+    $list = '';
+    foreach ($steps as $i => $step) {
+        $list .= ($i + 1) . ". $step\n";
+    }
     $body = "Hi $firstName,\n\n"
           . "Thanks for booking your systems audit with Northwest Complete. "
           . "We've received your payment of $amount.\n\n"
           . "Reference: {$r['ref']}\n\n"
-          . "What happens next:\n"
-          . ($c['booking_url'] !== ''
-                ? "1. Choose a time for your audit here: {$c['booking_url']}\n"
-                : "1. We'll contact you within one working day to schedule the audit.\n")
-          . "2. We review your software, integrations, hardware, security and costs.\n"
-          . "3. We walk you through the findings and a prioritised plan with costs.\n\n"
+          . "What happens next:\n" . $list . "\n"
           . "If you have any questions, just reply to this email.\n\n"
           . "Northwest Complete\n{$c['site_url']}\n";
     return send_mail($r['email'], "Your systems audit is booked ({$r['ref']})", $body, $c['notify_email']) ? 'sent' : 'failed';
@@ -736,7 +773,7 @@ function nwc_state_set(array $changes): void
 /** First-party, anonymous event counters: no cookies, no personal data. */
 const TRACK_EVENTS = ['consult_done', 'view_home', 'view_malta', 'view_booking', 'click_audit',
     'pick_connect', 'pick_see', 'pick_admin', 'pick_legacy', 'pick_customers', 'pick_safe',
-    'lead_created', 'checkout_created', 'paid'];
+    'lead_created', 'checkout_created', 'paid', 'selfcheck_done'];
 
 function clean_source(string $source): string
 {
@@ -834,6 +871,76 @@ function email_audit_feedback(array $o): bool
         "Hi $first,\n\nIt's been a little while since your systems audit, so I wanted to check in. Two quick questions. Just reply with a line or two:\n\n"
         . "1. What's the one thing the audit changed or made clearer for you?\n2. Would you be happy for us to quote you on our website?\n\n"
         . "And if the audit turned up something you'd like help fixing, I'd be glad to talk it through whenever suits you.\n" . followup_footer());
+}
+
+function email_referral_ask(array $o): bool
+{
+    $link = rtrim(nwc_config()['site_url'], '/') . '/self-check.html?utm_source=referral';
+    return send_personal($o['email'], 'Thank you, and a small favour',
+        "Hi " . first_name($o['name']) . ",\n\nThank you for booking your systems audit. I'm looking forward to it.\n\n"
+        . "A small favour, only if someone comes to mind: do you know two business owners who'd benefit from the same look at their systems? "
+        . "The easiest start for them is our free 2-minute self-check, which emails them their score and what to fix first:\n\n$link\n\n"
+        . "Feel free to forward this email, or just reply with their names and I'll take it gently from there. No pressure at all.\n" . followup_footer());
+}
+
+/** One practical first step for each self-check area, used in the day-3 email. */
+const SELFCHECK_TIPS = [
+    'Re-typing'        => "Pick the one figure your team types in twice most often (usually sales or bookings) and write down every place it gets entered. That list is the map for the first connection to build.",
+    'Visibility'       => "Choose the three numbers you'd want on your phone at 8am (for example today's sales, bookings and money in the bank) and note where each one lives today. Building a live view gets much simpler once that's clear.",
+    'Month-end'        => "At your next month-end, note each task and how long it takes. The longest two are almost always the ones to automate first.",
+    'Key-person risk'  => "Ask the person who knows your systems best to spend 30 minutes listing every system, its login owner and who else has admin access. Anything with only one admin is the place to start.",
+    'Subscriptions'    => "Download the last three months of card and bank statements and highlight every software charge. Then ask who uses each one.",
+    'Sign-in security' => "Turn on two-step sign-in for your main email account today. Email is the key that resets every other password, so it matters most.",
+    'Backup'           => "Pick one important file, delete a copy of it, and try to restore it from your backup. How long that takes tells you how ready you are.",
+    'Leavers'          => "Think of the last person who left and check whether they can still sign in to email, your booking system and any shared passwords. Then write those checks down as your leavers list.",
+    'Enquiries'        => "Send yourself an enquiry through your website, email and social pages, and time how long each takes to get a reply. The slowest channel is where leads are slipping away.",
+    'Stock and sales'  => "Compare what your system says you have in stock with a quick count of your ten best sellers. Any gap shows where stock and sales aren't talking to each other.",
+];
+
+/** The self-check questions a lead answered "no" to, in the order they were asked. */
+function selfcheck_gaps(array $lead): array
+{
+    static $questions = null;
+    $questions ??= json_decode((string) @file_get_contents(dirname(__DIR__) . '/self-check.json'), true)['questions'] ?? [];
+    $answers = (string) ($lead['answers'] ?? '');
+    $gaps = [];
+    foreach ($questions as $i => $q) {
+        if (($answers[$i] ?? '') === 'n') {
+            $gaps[] = $q;
+        }
+    }
+    return $gaps;
+}
+
+function email_selfcheck_tip(array $l): bool
+{
+    $gap = selfcheck_gaps($l)[0] ?? null;
+    if ($gap === null) {
+        $intro = "Your self-check showed your systems are in good shape, which is rare. One thing worth doing this month to keep it that way:\n\n";
+        $tip = SELFCHECK_TIPS['Backup'];
+        $subject = 'One small check worth doing this month';
+    } else {
+        $intro = "A few days ago your self-check flagged {$gap['area']} as the first place to look. Here's one small step you could take this week:\n\n";
+        $tip = SELFCHECK_TIPS[$gap['area']] ?? $gap['fix'];
+        $subject = "One small step for {$gap['area']}";
+    }
+    return send_personal($l['email'], $subject,
+        "Hi " . first_name($l['name']) . ",\n\n$intro$tip\n\n"
+        . "If you try it and want a second opinion, just reply and I'll take a look.\n" . followup_footer());
+}
+
+function email_selfcheck_offer(array $l): bool
+{
+    $c = nwc_config();
+    $book = rtrim($c['site_url'], '/') . '/book-audit.html?utm_source=selfcheck&utm_medium=email&utm_campaign=day8';
+    $call = $c['booking_url'] !== ''
+        ? "1. A free 20-minute call with me, to talk through your answers and the one fix that would save the most time: {$c['booking_url']}"
+        : "1. A free 20-minute call with me, to talk through your answers and the one fix that would save the most time. Just reply with a couple of times that suit you.";
+    return send_personal($l['email'], 'Want a hand with your self-check results?',
+        "Hi " . first_name($l['name']) . ",\n\nIt's been about a week since your systems self-check ("
+        . (int) ($l['score'] ?? 0) . " out of 10), so I wanted to offer two ways I can help:\n\n$call\n\n"
+        . "2. The €1,000 systems audit: a fixed-price review of your software, integrations, security and costs, with a prioritised plan in plain English: $book\n\n"
+        . "And if now isn't the time, that's completely fine. This is the last follow-up about your self-check.\n" . followup_footer());
 }
 
 function weekly_digest(): string
