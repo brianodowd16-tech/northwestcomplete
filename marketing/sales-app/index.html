@@ -27,7 +27,7 @@ dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);colo
 .score{font:700 64px/1 "Space Grotesk",Inter,sans-serif;color:var(--acc)}.gap{padding:10px 14px;border-left:3px solid var(--acc);background:var(--soft);border-radius:0 10px 10px 0;margin-top:8px}
 .task{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.task input{width:22px;height:22px;min-height:0;margin-top:2px;accent-color:var(--acc);flex:none}.task.done span:first-of-type{text-decoration:line-through;color:var(--mute)}.task .meta{margin-left:auto;text-align:right;flex:none}
 blockquote{margin:8px 0 0;padding:12px 14px;background:var(--soft);border-radius:10px;font-size:14px}.copy{min-height:32px;padding:6px 12px;font-size:12px;margin-top:6px}
-.empty{padding:22px 0;color:var(--mute)}#status{min-height:1.4em}
+main p a{color:var(--acc);font-weight:600}.empty{padding:22px 0;color:var(--mute)}#status{min-height:1.4em}
 @media(max-width:560px){.big{font-size:44px}.f{grid-template-columns:110px minmax(0,1fr) 54px}.q{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
@@ -179,6 +179,7 @@ function vOffer() {
   <h2>3. The tiers (the audit places the client; ${TERM}-month minimum)</h2><div class="list">
   ${TIERS.map((t) => `<div class="row"><span><b>${esc(t.name)}</b><br><small class="mute">${esc(t.gets)}</small></span><span><b>${eur(t.monthly)}/mo</b><br><small class="mute">${eur(t.setup)} setup · ${eur(yearOne(t))} year 1</small></span></div>`).join("")}</div>
   <p class="mute"><small>Pay the year in full: ${Math.round(PAY_IN_FULL_OFF * 100)}% off. The first 35 clients keep founding prices for life; list prices rise ${Math.round(PRICE_RISE * 100)}% from ${RISE_DATE}. Delivered by Ibrahim's team from a checklist.</small></p>
+  <p><a href="https://claude.ai/artifact/3eGFYodyokXSBnZBStu1zB" target="_blank" rel="noopener">Service plan agreement</a> <span class="mute"><small>· send with every quote; both sides sign before setup starts</small></span></p>
   <h2>Scripts</h2>${SCRIPTS.map(([t, x], i) => `<div style="margin-bottom:16px"><b>${esc(t)}</b><blockquote>${esc(x)}</blockquote><button class="copy" data-copy="${i}">Copy</button></div>`).join("")}`;
 }
 
@@ -193,7 +194,8 @@ function vQuote() {
   <h2>Recommended</h2><div class="big" style="margin-top:0">${esc(t.name)}</div>
   <div class="stats" style="margin-top:16px"><div><b>${eur(t.monthly)}</b><small class="mute">a month</small></div><div><b>${eur(Math.max(0, t.setup - 1000))}</b><small class="mute">setup after audit credit</small></div><div><b>${eur(yearOne(t))}</b><small class="mute">year 1 value</small></div><div><b>${eur(Math.round(yearOne(t) * (1 - PAY_IN_FULL_OFF)))}</b><small class="mute">paid in full</small></div></div>
   <h2>Quote</h2><blockquote style="white-space:pre-wrap" id="q-text">${esc(quoteText(t))}</blockquote>
-  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="pri" id="q-copy">Copy quote</button><button id="q-deal">Add as deal</button></div>`;
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="pri" id="q-copy">Copy quote</button><button id="q-deal">Add as deal</button></div>
+  <p style="margin-top:14px"><a href="https://claude.ai/artifact/3eGFYodyokXSBnZBStu1zB" target="_blank" rel="noopener">Service plan agreement</a> <span class="mute"><small>· fill in the plan details and send it with the quote</small></span></p>`;
 }
 
 function vActions() {
