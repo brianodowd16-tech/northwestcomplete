@@ -13,7 +13,8 @@ header('X-Robots-Tag: noindex, nofollow');
 header('Referrer-Policy: no-referrer');
 
 $c = nwc_config();
-$key = (string) ($_GET['key'] ?? '');
+// Browsers pass ?key=; automated readers send the X-NWC-Key header (survives Apache, unlike Authorization).
+$key = (string) ($_GET['key'] ?? $_SERVER['HTTP_X_NWC_KEY'] ?? '');
 if ($c['admin_key'] === '' || !hash_equals($c['admin_key'], $key)) {
     http_response_code(403);
     exit('Forbidden');
@@ -101,10 +102,17 @@ if (odoo_enabled()) {
             $stages[$name]['value'] = ($stages[$name]['value'] ?? 0) + (float) ($r['expected_revenue'] ?? 0);
         }
         $m['pipeline'] = $stages;
+        $wonDom = [['type', '=', 'opportunity'], ['stage_id.is_won', '=', true], ['date_closed', '>=', $start]];
+        $won = odoo_call('crm.lead', 'search_read', ['domain' => $wonDom, 'fields' => ['expected_revenue'], 'limit' => 2000], [$wonDom, ['expected_revenue'], 0, 2000]);
+        $m['won_revenue'] = array_sum(array_map(fn ($r) => (float) ($r['expected_revenue'] ?? 0), (array) $won));
     } catch (Throwable $e) {
         $m['pipeline_error'] = 'Odoo could not be reached.';
     }
 }
+
+// Revenue goal: paid audits plus won Odoo deals since the start.
+$revDeadline = (string) $c['revenue_deadline'];
+$m['revenue_goal'] = ['label' => 'Revenue by ' . date('j M', strtotime($revDeadline)), 'done' => round($m['revenue'] + ($m['won_revenue'] ?? 0)), 'target' => (int) $c['revenue_target'], 'days' => $daysTo($revDeadline)];
 
 // Setup: each item ticks itself from the live configuration.
 $cronLast = nwc_state()['cron_last'] ?? null;
@@ -153,11 +161,13 @@ h1{font:700 28px/1.1 "Space Grotesk",Inter,system-ui,sans-serif;margin:0;letter-
   <div class="big"><?= (int) $m['goals'][1]['done'] ?><span> of <?= (int) $total ?> founding clients</span></div>
   <?php foreach ($m['goals'] as $g): $pct = $g['target'] ? min(100, round($g['done'] / $g['target'] * 100)) : 0; ?>
   <div class="goal"><p><span><?= $h($g['label']) ?></span><span class="mute"><?= (int) $g['done'] ?> / <?= (int) $g['target'] ?> · <?= (int) $g['days'] ?> days left</span></p><div class="bar"><i style="width:<?= $pct ?>%"></i></div></div>
-  <?php endforeach; ?>
+  <?php endforeach; $rg = $m['revenue_goal']; $rp = $rg['target'] ? min(100, round($rg['done'] / $rg['target'] * 100)) : 0; ?>
+  <div class="goal"><p><span><?= $h($rg['label']) ?></span><span class="mute"><?= $h($eur($rg['done'])) ?> / <?= $h($eur($rg['target'])) ?> · <?= (int) $rg['days'] ?> days left</span></p><div class="bar"><i style="width:<?= $rp ?>%"></i></div></div>
   <div class="stats">
     <div><b><?= (int) $m['places_left'] ?></b><small class="mute">places left</small></div>
     <div><b><?= $h($m['per_day']) ?></b><small class="mute">audits needed a day</small></div>
     <div><b><?= $h($eur($m['revenue'])) ?></b><small class="mute">audit revenue</small></div>
+    <div><b><?= $h($eur($m['won_revenue'] ?? 0)) ?></b><small class="mute">projects won (Odoo)</small></div>
   </div>
 </section>
 

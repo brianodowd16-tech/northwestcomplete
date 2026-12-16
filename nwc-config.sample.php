@@ -43,6 +43,10 @@ return [
     'founding_start'        => '2026-12-16', // paid audits from this date count as places taken
     'founding_taken_offset' => 0,         // add places taken offline (invoiced, not paid on the site)
 
+    // --- Revenue goal shown in api/mission.php: paid audits plus won Odoo deals since founding_start ---
+    'revenue_target'   => 1000000,        // in euros
+    'revenue_deadline' => '2027-02-28',
+
     // Follow-up emails (api/cron.php, every 15 minutes) need no settings: abandoned checkout,
     // enquiry nudge, referral ask 1-7 days after payment, feedback after 10 days, and self-check
     // day 3 tip and day 8 offer. booking_url, if set, is used for the free call link.
