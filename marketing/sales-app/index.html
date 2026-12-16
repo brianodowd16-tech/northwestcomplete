@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwest Complete sales system</title>
+<meta name="claude:search" content="A minimal team sales app for a consultancy: mission goals with progress bars, a shared deal pipeline with stages and packages, a 10-question systems self-check to run on calls, the offer and scripts, and a team action list. Similar to a lightweight CRM or sales tracker.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07090f);--ink:light-dark(#0b1220,#eef1f7);--mute:light-dark(#667085,#9aa3b5);--line:light-dark(#eaecf0,#1d2435);--acc:light-dark(#0f766e,#5eead4);--accink:light-dark(#fff,#07090f);--track:light-dark(#f2f4f7,#151b28);--hot:light-dark(#b42318,#f87171);--soft:light-dark(#f9fafb,#0d121d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:880px;margin:0 auto;padding:28px 20px 80px}
+h1{font:700 22px/1.1 "Space Grotesk",Inter,system-ui,sans-serif;margin:0;letter-spacing:-.02em}h2{font-size:13px;font-weight:600;color:var(--mute);margin:40px 0 12px}
+nav{display:flex;gap:4px;margin:18px 0 8px;overflow-x:auto;border-bottom:1px solid var(--line)}nav a{padding:10px 12px;color:var(--mute);text-decoration:none;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}nav a[aria-current]{color:var(--ink);border-color:var(--acc)}
+.mute{color:var(--mute)}small{font-size:13px}.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big{font:700 56px/1 "Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.04em;margin-top:28px}.big span{font-size:22px;color:var(--mute);font-weight:500;letter-spacing:0}
+.goals{display:grid;gap:18px;margin-top:22px}.goal p{margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.bar{height:8px;background:var(--track);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:22px;margin-top:26px}.stats b{display:block;font:700 26px/1.1 "Space Grotesk",Inter,system-ui,sans-serif}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.list .row:last-child{border-bottom:1px solid var(--line)}.row>:last-child{text-align:right;flex:none}
+.f{display:grid;grid-template-columns:170px minmax(0,1fr) 64px;gap:12px;align-items:center;padding:6px 0}.f b{text-align:right}
+.hot{color:var(--hot);font-weight:600}.pill{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--track);color:var(--mute);white-space:nowrap}.pill.won{background:var(--acc);color:var(--accink)}.pill.plat{border:1px solid var(--acc);background:none;color:var(--acc)}
+button,.btn{font:600 14px/1 Inter,system-ui,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:11px 16px;min-height:44px;cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}textarea{min-height:70px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}label{display:grid;gap:5px;font-size:13px;color:var(--mute)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.filters button{min-height:36px;padding:8px 12px;font-weight:500}.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.deal{cursor:pointer}.deal:hover b{color:var(--acc)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:24px;width:min(560px,94vw)}dialog::backdrop{background:rgb(0 0 0/.45)}dialog h3{margin:0 0 16px;font:700 20px "Space Grotesk",Inter,sans-serif}.acts{display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.yn{display:flex;gap:6px}.yn button{min-width:64px}.yn button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.score{font:700 64px/1 "Space Grotesk",Inter,sans-serif;color:var(--acc)}.gap{padding:10px 14px;border-left:3px solid var(--acc);background:var(--soft);border-radius:0 10px 10px 0;margin-top:8px}
+.task{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.task input{width:22px;height:22px;min-height:0;margin-top:2px;accent-color:var(--acc);flex:none}.task.done span:first-of-type{text-decoration:line-through;color:var(--mute)}.task .meta{margin-left:auto;text-align:right;flex:none}
+blockquote{margin:8px 0 0;padding:12px 14px;background:var(--soft);border-radius:10px;font-size:14px}.copy{min-height:32px;padding:6px 12px;font-size:12px;margin-top:6px}
+.empty{padding:22px 0;color:var(--mute)}#status{min-height:1.4em}
+@media(max-width:560px){.big{font-size:44px}.f{grid-template-columns:110px minmax(0,1fr) 54px}.q{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<div class="top"><h1>Northwest Complete sales</h1><small class="mute" id="status">Loading…</small></div>
+<nav id="nav"></nav>
+<section id="view"></section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dealform">
+<h3 id="dlgtitle">New deal</h3>
+<div class="grid">
+<label>Name<input id="d-name" required></label><label>Business<input id="d-business"></label>
+<label>Country<input id="d-country" list="countries"></label><label>Phone or email<input id="d-contact"></label>
+<label>Package<select id="d-package"></select></label><label>Value (€)<input id="d-value" type="number" min="0" step="100"></label>
+<label>Stage<select id="d-stage"></select></label><label>Lead source<select id="d-engine"></select></label>
+<label>Owner<select id="d-owner"></select></label><label>Self-check score<input id="d-score" type="number" min="0" max="10"></label>
+<label>Next action<input id="d-next"></label><label>Due<input id="d-due" type="date"></label>
+</div>
+<label style="margin-top:12px">Notes<textarea id="d-notes"></textarea></label>
+<datalist id="countries"><option>Ireland</option><option>Malta</option><option>United Kingdom</option><option>Germany</option><option>France</option><option>Spain</option><option>Italy</option><option>Netherlands</option><option>United States</option></datalist>
+<div class="acts"><button type="button" id="d-del">Delete</button><span style="display:flex;gap:8px"><button type="button" id="d-cancel">Cancel</button><button class="pri" id="d-save" value="save">Save</button></span></div>
+</form></dialog>
+
+<script>
+{
+const START = "2026-12-16", YEAR_END = "2026-12-31", FOUNDING_END = "2027-01-15", PLAT_END = "2027-02-28";
+const FOUNDING_TOTAL = 35, PLAT_MIN = 20000, REVENUE_TARGET = 1000000;
+const STAGES = ["Contacted", "Replied", "Call booked", "Call held", "Proposal sent", "Won", "Lost"];
+const PACKAGES = { "Systems audit": 1000, "Platinum": 20000, "Other project": 0 };
+const ENGINES = ["Warm network", "Accountant introducer", "Buyer referral", "LinkedIn", "Borrowed audience", "Website"];
+const ENGINE_TARGET = { "Warm network": 12, "Accountant introducer": 8, "Buyer referral": 6, "LinkedIn": 6, "Borrowed audience": 3, "Website": 0 };
+const OWNERS = ["Brían", "Dina", "Ibrahim"];
+const SC = {"questions":[{"q":"Is every sale, booking and payment recorded once, without anyone typing it into a second system?","area":"Re-typing","fix":"Connect your booking system or tills to your accounts so each sale is recorded once (for example Mews, Shopify or your POS into Xero)."},{"q":"Can you see today's sales, bookings and cash position without asking anyone or opening a spreadsheet?","area":"Visibility","fix":"Build one live dashboard that pulls sales, bookings and cash from the systems you already use."},{"q":"Does month-end take less than one working day?","area":"Month-end","fix":"Automate bank feeds, payment matching and invoices in your accounts software. Most month-ends drop from days to hours."},{"q":"Could the business run normally for two weeks if the person who knows the systems was away?","area":"Key-person risk","fix":"Write down how each system works and give at least two people admin access."},{"q":"Do you have a list of every software subscription you pay for, and who uses each one?","area":"Subscriptions","fix":"List every subscription, its owner and its cost. Most businesses find at least one they pay for twice."},{"q":"Does every account (email, Microsoft 365, banking, booking system) use two-step sign-in?","area":"Sign-in security","fix":"Turn on two-step sign-in for email, Microsoft 365 and banking today. It takes about 10 minutes per account and stops most account takeovers."},{"q":"Is your data backed up automatically, and has someone tested a restore in the last 6 months?","area":"Backup","fix":"Automate your backups and test a restore this month. An untested backup is a guess."},{"q":"When someone leaves, is all their access removed on their last day?","area":"Leavers","fix":"Use a leavers checklist and single sign-on so all access is removed in one step."},{"q":"Is every enquiry logged in one place and answered within 24 hours?","area":"Enquiries","fix":"Send every enquiry into one CRM with an automatic acknowledgement and a follow-up reminder."},{"q":"Do your tills, online shop or booking system, and stock levels update each other automatically?","area":"Stock and sales","fix":"Connect tills, online shop and stock so levels update on their own and reorders are prompted."}],"bands":[{"min":9,"title":"Systems in good shape.","next":"Keep it that way: review subscriptions and test the backup every 6 months."},{"min":6,"title":"A few leaks are costing hours each week.","next":"Offer the €1,000 systems audit to find and price every fix."},{"min":0,"title":"Their systems cost them time and money every day.","next":"Hot lead: offer the €1,000 systems audit now, with the founding credit."}]};
+const SCRIPTS = [
+  ["Warm network", "Hi {Name}, I've launched Northwest Complete. We connect the booking, payments and accounts systems businesses run on, so nothing is typed twice. I'm taking 35 founding clients: a €1,000 systems audit, credited in full against any project. Do you know a business owner who'd want this, or is it something for {Business}?"],
+  ["Accountant", "Hi {Name}, we're taking 35 founding clients for our systems audit: €1,000, credited in full against any project, and we send you a 1-page findings summary for each client you refer. Any clients who still retype figures into Xero every month?"],
+  ["Referral ask (day they pay)", "Thanks for booking, {Name}. Founding places are limited to 35. Who are 2 business owners you'd like to give one to? I'll mention you sent me."],
+  ["Platinum (on the findings call)", "You've seen what the audit found and what it costs you each month. Platinum fixes all of it as one fixed-price project, and your €1,000 audit is credited against it. Shall I send the scope and price this week?"],
+  ["LinkedIn, on acceptance", "Thanks for connecting, {Name}. One question I'm asking owners: what takes your team the most time between a booking coming in and it reaching the accounts?"],
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const eur = (v) => "€" + Math.round(Number(v) || 0).toLocaleString("en-IE");
+const num = (v) => Number(v) || 0;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const daysTo = (d) => Math.max(0, Math.ceil((new Date(d + "T23:59:59") - new Date()) / 864e5));
+const pct = (d, t) => (t ? Math.min(100, Math.round((d / t) * 100)) : 0);
+const opts = (list, sel) => list.map((o) => `<option${o === sel ? " selected" : ""}>${esc(o)}</option>`).join("");
+
+let db = null, deals = [], tasks = [], ready = { deals: false, tasks: false };
+let view = "mission", stageFilter = "Open", editing = null, answers = Array(10).fill(null);
+const VIEWS = { mission: "Mission", pipeline: "Pipeline", selfcheck: "Self-check", offer: "Offer", actions: "Actions" };
+
+function stats() {
+  const won = deals.filter((d) => d.stage === "Won");
+  const wonBy = (end) => won.filter((d) => (d.wonAt || "") >= START && (d.wonAt || "") <= end);
+  const audits = (end) => wonBy(end).filter((d) => d.package === "Systems audit").length;
+  const plat = wonBy(PLAT_END).filter((d) => num(d.value) >= PLAT_MIN).length;
+  const revenue = wonBy(PLAT_END).reduce((s, d) => s + num(d.value), 0);
+  const founding = audits(FOUNDING_END);
+  return { audits31: audits(YEAR_END), founding, plat, revenue, places: Math.max(0, FOUNDING_TOTAL - founding),
+    perDay: daysTo(FOUNDING_END) ? Math.round((Math.max(0, FOUNDING_TOTAL - founding) / daysTo(FOUNDING_END)) * 10) / 10 : 0,
+    pipeValue: deals.filter((d) => !["Won", "Lost"].includes(d.stage)).reduce((s, d) => s + num(d.value), 0) };
+}
+const goal = (label, done, target, end, money) => `<div class="goal"><p><span>${esc(label)}</span><span class="mute">${money ? eur(done) + " / " + eur(target) : done + " / " + target} · ${daysTo(end)} days left</span></p><div class="bar"><i style="width:${pct(done, target)}%"></i></div></div>`;
+
+function vMission() {
+  const s = stats();
+  const hot = deals.filter((d) => d.score !== "" && d.score != null && num(d.score) <= 5 && !["Won", "Lost"].includes(d.stage)).slice(0, 8);
+  const byEngine = ENGINES.map((e) => { const ds = deals.filter((d) => d.engine === e); return [e, ds.length, ds.filter((d) => d.stage === "Won").length]; });
+  const emax = Math.max(1, ...byEngine.map((r) => r[1]));
+  return `
+  <div class="big">${s.plat}<span> of 50 Platinum clients</span></div>
+  <div class="goals">
+    ${goal("Platinum clients (€20k+) by 28 Feb", s.plat, 50, PLAT_END)}
+    ${goal("Revenue by 28 Feb", s.revenue, REVENUE_TARGET, PLAT_END, true)}
+    ${goal("Founding audits by 15 Jan", s.founding, FOUNDING_TOTAL, FOUNDING_END)}
+    ${goal("Paid audits by 31 Dec", s.audits31, 12, YEAR_END)}
+  </div>
+  <div class="stats">
+    <div><b>${s.places}</b><small class="mute">founding places left</small></div>
+    <div><b>${s.perDay}</b><small class="mute">audits needed a day</small></div>
+    <div><b>${eur(s.pipeValue)}</b><small class="mute">open pipeline</small></div>
+    <div><b>${eur(s.revenue)}</b><small class="mute">won since 16 Dec</small></div>
+  </div>
+  <h2>Call now</h2>
+  <div class="list">${hot.length ? hot.map(dealRow).join("") : '<p class="empty">No hot leads. Deals with a self-check score of 0 to 5 show here.</p>'}</div>
+  <h2>By lead source</h2>
+  ${byEngine.map(([e, n, w]) => `<div class="f"><span class="mute">${esc(e)}</span><div class="bar"><i style="width:${Math.round((n / emax) * 100)}%"></i></div><b>${w} won</b></div>`).join("")}
+  <h2>By stage</h2>
+  <div class="list">${STAGES.map((st) => { const ds = deals.filter((d) => d.stage === st); return `<div class="row"><span>${esc(st)}</span><span><b>${ds.length}</b> <span class="mute">· ${eur(ds.reduce((a, d) => a + num(d.value), 0))}</span></span></div>`; }).join("")}</div>`;
+}
+
+function dealRow(d) {
+  const plat = num(d.value) >= PLAT_MIN;
+  return `<div class="row deal" data-id="${esc(d.id)}" tabindex="0" role="button"><span><b>${esc(d.name)}</b> <span class="mute">· ${esc(d.business)}${d.country ? " · " + esc(d.country) : ""}</span><br><small class="mute">${esc(d.next || "No next action")}${d.due ? " · " + esc(d.due) : ""}${d.owner ? " · " + esc(d.owner) : ""}</small></span>
+  <span>${d.score !== "" && d.score != null ? `<span class="${num(d.score) <= 5 ? "hot" : "mute"}">${num(d.score)}/10</span> ` : ""}<span class="pill ${d.stage === "Won" ? "won" : plat ? "plat" : ""}">${esc(d.stage)}</span><br><small class="mute">${esc(d.package || "")} ${num(d.value) ? eur(d.value) : ""}</small></span></div>`;
+}
+
+function vPipeline() {
+  const groups = ["Open", ...STAGES];
+  const shown = deals.filter((d) => stageFilter === "Open" ? !["Won", "Lost"].includes(d.stage) : d.stage === stageFilter);
+  return `<div class="filters">${groups.map((g) => `<button data-filter="${esc(g)}" aria-pressed="${g === stageFilter}">${esc(g)} ${g === "Open" ? deals.filter((d) => !["Won", "Lost"].includes(d.stage)).length : deals.filter((d) => d.stage === g).length}</button>`).join("")}</div>
+  <button class="pri" id="add">Add deal</button>
+  <div class="list" style="margin-top:14px">${shown.length ? shown.map(dealRow).join("") : '<p class="empty">No deals here yet.</p>'}</div>`;
+}
+
+function vSelfcheck() {
+  const done = answers.every((a) => a !== null), score = answers.filter((a) => a === true).length;
+  const band = SC.bands.find((b) => score >= b.min);
+  const gaps = SC.questions.filter((_, i) => answers[i] === false);
+  return `<p class="mute" style="margin-top:20px">Run this with the prospect on the call. Ask each question, tap their answer, then save the score to the pipeline.</p>
+  ${SC.questions.map((q, i) => `<div class="q"><span><b>${i + 1}.</b> ${esc(q.q)}</span><span class="yn"><button data-a="${i}:1" aria-pressed="${answers[i] === true}">Yes</button><button data-a="${i}:0" aria-pressed="${answers[i] === false}">No</button></span></div>`).join("")}
+  ${done ? `<h2>Result</h2><div class="score">${score}<small class="mute" style="font-size:20px"> / 10</small></div><p><b>${esc(band.title)}</b> <span class="mute">${esc(band.next)}</span></p>
+  ${gaps.map((g) => `<div class="gap"><b>${esc(g.area)}</b><br><span class="mute">${esc(g.fix)}</span></div>`).join("")}
+  <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="pri" id="sc-save">Save to pipeline</button><button id="sc-reset">Start again</button></div>`
+  : `<p class="mute" style="margin-top:16px">${answers.filter((a) => a !== null).length} of 10 answered</p>`}`;
+}
+
+function vOffer() {
+  const s = stats();
+  return `<h2>The offer, in order</h2><div class="list">
+  <div class="row"><span><b>1. Free self-check</b><br><small class="mute">10 questions on the call or at northwestcomplete.com/self-check.html</small></span><span class="mute">Free</span></div>
+  <div class="row"><span><b>2. Systems audit</b><br><small class="mute">Software, data flow, equipment, security, backup and costs. 1 remote day, then a plain-English plan with fixed prices.</small></span><b>€1,000</b></div>
+  <div class="row"><span><b>Founding credit</b><br><small class="mute">Book by 15 January: the €1,000 is credited in full against any project started within 6 months. ${s.places} of 35 places left.</small></span><span class="mute">Until 15 Jan</span></div>
+  <div class="row"><span><b>3. Platinum</b><br><small class="mute">The full fix as one fixed-price project, scoped from the audit. Offer it on the findings call.</small></span><b>From €20,000</b></div></div>
+  <p class="mute"><small>Platinum's contents and pricing tiers are for Brían to confirm. Book audits at northwestcomplete.com/book-audit.html.</small></p>
+  <h2>Scripts</h2>${SCRIPTS.map(([t, x], i) => `<div style="margin-bottom:16px"><b>${esc(t)}</b><blockquote>${esc(x)}</blockquote><button class="copy" data-copy="${i}">Copy</button></div>`).join("")}`;
+}
+
+function vActions() {
+  const open = tasks.filter((t) => !t.done).length;
+  return `<p class="mute" style="margin-top:20px">${open} open of ${tasks.length}. Tick to complete.</p>
+  ${OWNERS.map((o) => { const ts = tasks.filter((t) => t.owner === o).sort((a, b) => (a.done - b.done) || String(a.due).localeCompare(String(b.due)));
+    return ts.length ? `<h2>${esc(o)}</h2>${ts.map((t) => `<label class="task ${t.done ? "done" : ""}"><input type="checkbox" data-task="${esc(t.id)}" ${t.done ? "checked" : ""}><span>${esc(t.task)}</span><span class="meta mute"><small>${esc(t.due || "")}${t.blocked && !t.done ? ' · <span class="hot">blocked</span>' : ""}</small></span></label>`).join("")}` : ""; }).join("")}
+  <h2>Add a task</h2><div class="grid"><label>Task<input id="t-task"></label><label>Owner<select id="t-owner">${opts(OWNERS)}</select></label><label>Due<input id="t-due" type="date"></label></div>
+  <button class="pri" id="t-add" style="margin-top:12px">Add task</button>`;
+}
+
+function render() {
+  $("nav").innerHTML = Object.entries(VIEWS).map(([k, v]) => `<a href="#${k}" ${k === view ? 'aria-current="page"' : ""}>${v}</a>`).join("");
+  if (!ready.deals && ["mission", "pipeline"].includes(view)) { $("view").innerHTML = '<p class="empty">Loading the pipeline…</p>'; return; }
+  $("view").innerHTML = { mission: vMission, pipeline: vPipeline, selfcheck: vSelfcheck, offer: vOffer, actions: vActions }[view]();
+}
+
+function openDeal(d) {
+  editing = d ? d.id : null;
+  $("dlgtitle").textContent = d ? "Edit deal" : "New deal";
+  $("d-package").innerHTML = opts(Object.keys(PACKAGES), d?.package || "Systems audit");
+  $("d-stage").innerHTML = opts(STAGES, d?.stage || "Contacted");
+  $("d-engine").innerHTML = opts(ENGINES, d?.engine || "Warm network");
+  $("d-owner").innerHTML = opts(OWNERS, d?.owner || "Brían");
+  for (const k of ["name", "business", "country", "contact", "value", "score", "next", "due", "notes"]) $("d-" + k).value = d?.[k] ?? (k === "value" ? 1000 : "");
+  $("d-del").hidden = !d;
+  $("dlg").showModal();
+}
+$("d-package").addEventListener("change", () => { const v = PACKAGES[$("d-package").value]; if (v) $("d-value").value = v; });
+
+async function saveDeal() {
+  if (!db) return say("Open in Claude to save changes.");
+  const name = $("d-name").value.trim(); if (!name) { $("d-name").focus(); return; }
+  const prev = deals.find((d) => d.id === editing);
+  const stage = $("d-stage").value;
+  const data = { name, business: $("d-business").value.trim(), country: $("d-country").value.trim(), contact: $("d-contact").value.trim(),
+    package: $("d-package").value, value: num($("d-value").value), stage, engine: $("d-engine").value, owner: $("d-owner").value,
+    score: $("d-score").value === "" ? "" : Math.max(0, Math.min(10, num($("d-score").value))), next: $("d-next").value.trim(), due: $("d-due").value, notes: $("d-notes").value.trim(),
+    wonAt: stage === "Won" ? (prev?.wonAt || today()) : "", created: prev?.created || new Date().toISOString(), updated: new Date().toISOString() };
+  const id = editing || "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  try { await db.doc("deals/" + id).set(data); $("dlg").close(); $("dealform").reset(); say("Saved"); } catch (e) { say("Could not save: " + (e.message || e)); }
+}
+$("d-save").addEventListener("click", (e) => { e.preventDefault(); saveDeal(); });
+$("d-cancel").addEventListener("click", () => $("dlg").close());
+$("d-del").addEventListener("click", async () => {
+  if (!editing || !db) return;
+  if ($("d-del").dataset.sure !== "1") { $("d-del").dataset.sure = "1"; $("d-del").textContent = "Tap again to delete"; return; }
+  try { await db.doc("deals/" + editing).delete(); $("dlg").close(); say("Deleted"); } catch (e) { say("Could not delete"); }
+  $("d-del").dataset.sure = ""; $("d-del").textContent = "Delete";
+});
+
+function say(t) { $("status").textContent = t; }
+
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button, .deal");
+  if (!t) return;
+  if (t.classList.contains("deal")) return openDeal(deals.find((d) => d.id === t.dataset.id));
+  if (t.id === "add") return openDeal(null);
+  if (t.dataset.filter) { stageFilter = t.dataset.filter; return render(); }
+  if (t.dataset.a) { const [i, v] = t.dataset.a.split(":"); answers[+i] = v === "1"; return render(); }
+  if (t.id === "sc-reset") { answers = Array(10).fill(null); return render(); }
+  if (t.id === "sc-save") { const score = answers.filter((a) => a === true).length; openDeal(null); $("d-score").value = score; $("d-engine").value = "Website"; $("d-next").value = score <= 5 ? "Offer the systems audit" : "Send the self-check results"; return; }
+  if (t.dataset.copy) { try { await navigator.clipboard.writeText(SCRIPTS[+t.dataset.copy][1]); t.textContent = "Copied"; } catch (x) { t.textContent = "Select and copy"; } return; }
+  if (t.id === "t-add") {
+    const task = $("t-task").value.trim(); if (!task || !db) return;
+    try { await db.doc("tasks/t" + Date.now().toString(36)).set({ task, owner: $("t-owner").value, due: $("t-due").value, done: false, blocked: false }); $("t-task").value = ""; } catch (x) { say("Could not add the task"); }
+  }
+});
+document.addEventListener("keydown", (e) => { const d = e.target.closest?.(".deal"); if (d && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDeal(deals.find((x) => x.id === d.dataset.id)); } });
+document.addEventListener("change", async (e) => {
+  const id = e.target.dataset?.task; if (!id || !db) return;
+  const t = tasks.find((x) => x.id === id); if (!t) return;
+  try { const { id: _i, ...rest } = t; await db.doc("tasks/" + id).set({ ...rest, done: e.target.checked }); } catch (x) { say("Could not update the task"); }
+});
+
+const route = () => { const h = location.hash.slice(1); view = VIEWS[h] ? h : "mission"; render(); };
+addEventListener("hashchange", route); route();
+
+const timer = setTimeout(() => { if (!ready.deals) say("Could not load. Check your connection."); }, 10000);
+(async () => {
+  db = await window.claude?.use?.("db");
+  if (!db) { clearTimeout(timer); say("Open this page in Claude, signed in, to see and edit the pipeline."); ready.deals = ready.tasks = true; render(); return; }
+  const clean = (snap) => snap.docs.map((s) => { const d = { ...s.data() }; delete d.id; return { id: s.id, ...d }; });
+  db.collection("deals").onSnapshot((snap) => { clearTimeout(timer); deals = clean(snap).sort((a, b) => String(b.updated).localeCompare(String(a.updated))); ready.deals = true; say(`${deals.length} deal${deals.length === 1 ? "" : "s"} · live`); if (!$("dlg").open) render(); }, () => say("Could not load the pipeline."));
+  db.collection("tasks").onSnapshot((snap) => { tasks = clean(snap); ready.tasks = true; if (view === "actions" && !document.activeElement?.matches?.("#t-task,#t-due,#t-owner")) render(); }, () => {});
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
