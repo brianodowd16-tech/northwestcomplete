@@ -22,8 +22,10 @@
     .pa__row input { min-width: 0; }
     @media (min-width: 720px) { .pa__row { grid-template-columns: 2fr 2fr 1fr 1fr; } .pa__section { padding: 32px; } }
     .pa__add { justify-self: start; }
+    .pa__msg { margin-bottom: 16px; }
     .pa__done, .pa__msg { padding: 32px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 14px; }
     .pa__done:focus { outline: none; }
+    .pa [hidden] { display: none; }
   </style>
 </head>
 <body>

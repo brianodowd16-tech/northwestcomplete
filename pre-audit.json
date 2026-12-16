@@ -30,10 +30,10 @@
           "max_rows": 40,
           "add_label": "Add another",
           "columns": [
-            { "id": "name", "label": "Name", "max": 80, "placeholder": "e.g. Xero" },
-            { "id": "use", "label": "What it's used for", "max": 160, "placeholder": "e.g. accounts" },
-            { "id": "cost", "label": "Monthly cost", "max": 30, "placeholder": "e.g. €45" },
-            { "id": "users", "label": "Users", "max": 10, "placeholder": "e.g. 3" }
+            { "id": "name", "label": "Name", "max": 80, "placeholder": "Name, e.g. Xero" },
+            { "id": "use", "label": "What it's used for", "max": 160, "placeholder": "Used for, e.g. accounts" },
+            { "id": "cost", "label": "Monthly cost", "max": 30, "placeholder": "€ a month" },
+            { "id": "users", "label": "Users", "max": 10, "placeholder": "Users" }
           ]
         }
       ]
