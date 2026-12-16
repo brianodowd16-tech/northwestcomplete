@@ -10,7 +10,7 @@ const KINDS: [string, string][] = [
 ];
 
 /** Self-serve sign-up for venues: verify an email, then create the venue in test mode. */
-export function BusinessSignup() {
+export function BusinessSignup({ modules, kind, venues }: { modules?: string; kind?: string; venues?: number } = {}) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "details">("email");
   const [email, setEmail] = useState("");
@@ -86,6 +86,8 @@ export function BusinessSignup() {
           password: f.get("password"),
           exampleMenu: f.get("exampleMenu") === "on",
           acceptTerms: f.get("acceptTerms") === "on",
+          modules: modules || undefined,
+          venues: venues || undefined,
           website: f.get("website"),
         });
         if (d) router.push(`/office/${d.slug}/setup?welcome=1`);
@@ -116,7 +118,7 @@ export function BusinessSignup() {
         </label>
         <label className="field">
           Kind of venue
-          <select name="kind" defaultValue="bar">
+          <select name="kind" defaultValue={kind && KINDS.some(([k]) => k === kind) ? kind : "bar"}>
             {KINDS.map(([k, l]) => (
               <option key={k} value={k}>
                 {l}

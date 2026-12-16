@@ -306,8 +306,15 @@ export async function importMenu(venue: Venue, csv: string) {
 /** The optional features this venue uses (see FEATURES in core). */
 export async function setFeatures(venue: Venue, features: string[]) {
   const { ALL_FEATURES } = await import("@round/core");
+  const { modulesFor, quote } = await import("@round/core");
   const clean = features.filter((f) => (ALL_FEATURES as string[]).includes(f));
-  await withTenant(venue.tenantId, (tx) => tx.update(t.venue).set({ features: clean }).where(eq(t.venue.id, venue.id)));
+  await withTenant(venue.tenantId, async (tx) => {
+    await tx.update(t.venue).set({ features: clean }).where(eq(t.venue.id, venue.id));
+    // Self-serve venues on list prices follow their modules; a negotiated price (or a pilot with every feature) stays as it is.
+    const [sub] = await tx.select().from(t.subscription).where(eq(t.subscription.venueId, venue.id));
+    if (sub && venue.features != null && sub.monthlyFeeCents === quote({ modules: modulesFor(venue.features), venues: 1 }).monthlyExVatCents)
+      await tx.update(t.subscription).set({ monthlyFeeCents: quote({ modules: modulesFor(clean), venues: 1 }).monthlyExVatCents }).where(eq(t.subscription.venueId, venue.id));
+  });
 }
 
 /** Guest-facing menu languages Complete translates into (dockets and receipts stay in English). */

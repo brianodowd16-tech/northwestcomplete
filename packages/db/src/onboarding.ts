@@ -14,6 +14,8 @@ import {
   slugify,
   type CleanSignup,
   type VenueKind,
+  featuresFor,
+  quote,
 } from "@round/core";
 import { and, count, eq } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
@@ -117,12 +119,13 @@ export async function createBusiness(input: CleanSignup, code: string, secret: s
     await tx.insert(t.programmeLevel).values(defaultLevels().map((l) => ({ tenantId, programmeId: prog.id, ...l })));
     const [venue] = await tx
       .insert(t.venue)
-      .values({ tenantId, programmeId: prog.id, slug, name: input.venueName, town: input.town, kind: input.kind, status: "setup", paymentProvider: "mock", features: ["books"] })
+      .values({ tenantId, programmeId: prog.id, slug, name: input.venueName, town: input.town, kind: input.kind, status: "setup", paymentProvider: "mock", features: input.modules ? featuresFor(input.modules) : ["books"] })
       .returning();
     await tx.insert(t.subscription).values({
       tenantId,
       venueId: venue.id,
-      monthlyFeeCents: DEFAULT_MONTHLY_FEE_CENTS,
+      // the plan chosen on the pricing page, else the standard fee
+      monthlyFeeCents: input.modules ? quote({ modules: input.modules, venues: input.venues }).perVenueBilledCents : DEFAULT_MONTHLY_FEE_CENTS,
       appFeeBps: DEFAULT_APP_FEE_BPS,
       trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86_400_000),
     });
@@ -153,7 +156,7 @@ export async function createBusiness(input: CleanSignup, code: string, secret: s
       .insert(t.staffUser)
       .values({ tenantId, venueId: venue.id, email: input.email, name: input.ownerName, role: "admin", passwordHash: hashPassword(input.password) })
       .returning();
-    await tx.insert(t.auditLog).values({ tenantId, actor: `staff:${staff.id}`, action: "business.created", entity: `venue:${venue.id}`, detail: { slug, kind: input.kind, tables: input.tables } });
+    await tx.insert(t.auditLog).values({ tenantId, actor: `staff:${staff.id}`, action: "business.created", entity: `venue:${venue.id}`, detail: { slug, kind: input.kind, tables: input.tables, modules: input.modules } });
     return { venue, staff };
   });
   if (!res) throw new OnboardingError("That code isn't right");

@@ -1,3 +1,4 @@
+import { cleanModules, type PlanModule } from "./plans";
 // Self-serve sign-up for venues: validation, defaults, the go-live checklist and the free trial.
 
 export class OnboardingError extends Error {}
@@ -21,9 +22,15 @@ export interface BusinessSignupInput {
   tables: number;
   exampleMenu: boolean;
   acceptTerms: boolean;
+  /** Add-on modules chosen on the pricing page (none: Essentials plus Books, the starter set). */
+  modules?: unknown;
+  /** How many venues the plan was priced for (the volume discount); this sign-up creates the first. */
+  venues?: unknown;
 }
-export interface CleanSignup extends Omit<BusinessSignupInput, "kind"> {
+export interface CleanSignup extends Omit<BusinessSignupInput, "kind" | "modules" | "venues"> {
   kind: VenueKind;
+  modules: PlanModule[] | null;
+  venues: number;
 }
 
 export function normaliseEmail(input: string): string | null {
@@ -45,7 +52,14 @@ export function validateSignup(input: BusinessSignupInput): CleanSignup {
   if (!Number.isInteger(tables) || tables < 0 || tables > MAX_TABLES) throw new OnboardingError(`Tables must be a whole number from 0 to ${MAX_TABLES}`);
   checkPasswordStrength(String(input.password ?? ""), [email, venueName]);
   if (input.acceptTerms !== true) throw new OnboardingError("Please accept the terms and the data processing agreement");
-  return { email, ownerName, password: input.password, venueName, kind: input.kind as VenueKind, town, tables, exampleMenu: input.exampleMenu === true, acceptTerms: true };
+  let modules: PlanModule[] | null = null;
+  try {
+    modules = input.modules == null || input.modules === "" ? null : cleanModules(input.modules);
+  } catch (e) {
+    throw new OnboardingError((e as Error).message);
+  }
+  if (modules?.includes("hotel") && input.kind !== "hotel") throw new OnboardingError("The Hotel suite is for hotels: choose Hotel as the kind of venue, or leave it out");
+  return { email, ownerName, password: input.password, venueName, kind: input.kind as VenueKind, town, tables, exampleMenu: input.exampleMenu === true, acceptTerms: true, modules, venues: Math.max(1, Math.min(500, Math.floor(Number(input.venues) || 1))) };
 }
 
 const COMMON = ["password", "123456789", "qwertyuiop", "letmein", "welcome", "completepub", "1111111111"];

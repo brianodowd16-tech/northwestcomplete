@@ -19,6 +19,8 @@ export async function POST(req: Request) {
       tables: Number(b.tables),
       exampleMenu: b.exampleMenu === true,
       acceptTerms: b.acceptTerms === true,
+      modules: b.modules,
+      venues: b.venues,
     });
     const { venue, staff } = await createBusiness(input, String(b.code ?? ""), sessionSecret());
     await startStaffSession(staff.id);

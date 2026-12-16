@@ -49,3 +49,4 @@ export * from "./files";
 export * from "./spin";
 export * from "./rooms";
 export * from "./marketing";
+export * from "./plans";

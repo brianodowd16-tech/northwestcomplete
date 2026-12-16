@@ -30,6 +30,7 @@ export default async function Home() {
           <Link className="btn sm ghost" href="/staff/login">
             Venue sign in
           </Link>
+          <Link className="btn sm ghost" href="/pricing">Pricing</Link>
           <Link className="btn sm" href="/start">
             Start free
           </Link>
