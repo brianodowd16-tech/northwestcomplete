@@ -344,6 +344,13 @@
       "when": 1796231881823,
       "tag": "0048_rapid_lucky_pierre",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797439668096,
+      "tag": "0049_minor_chimera",
+      "breakpoints": true
     }
   ]
 }

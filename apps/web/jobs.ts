@@ -2,6 +2,7 @@
 // are stored in the database, so several app instances never run a job twice.
 import { syncGoogleReviews } from "./lib/reviews";
 import { localDate } from "@round/core";
+import { venuesWithMarketing, weeklyRebalance } from "@round/db/marketing";
 import { syncHistory, syncSageDay, syncXeroDay, venuesWith } from "@round/db/integrations";
 import { reconcilePending, venueById } from "@round/db/services";
 import PgBoss from "pg-boss";
@@ -144,6 +145,7 @@ const SCHEDULE: [string, string, () => Promise<unknown>, { tz: string }?][] = [
   ["hubspot", "25 2 * * *", async () => { let n = 0; for (const v of await venuesWith("hubspot")) { const r = await pushHubspot(v); if (r.result === "done") n += r.contacts; } return `hubspot contacts: ${n}`; }, DUBLIN],
   ["revolut-pos", "40 4 * * *", async () => { let n = 0; for (const v of await venuesWith("revolut_pos")) { const r = await pullRevolutPos(v, 3); if (r.result === "done") n += r.days; } return `revolut pos days ${n}`; }],
   ["marketman", "10 5 * * *", async () => { let n = 0; for (const v of await venuesWith("marketman")) { const r = await pullMarketman(v); if (r.result === "done") n += r.updated + r.created; } return `marketman items ${n}`; }],
+  ["marketing-rebalance", "15 6 * * 1", async () => { let n = 0; for (const { venueId } of await venuesWithMarketing()) { const v = await venueById(venueId); if ((await weeklyRebalance(v, null)).moved) n++; } return `marketing rebalanced ${n}`; }],
   ["snapfix", "*/30 * * * *", async () => { let n = 0; for (const v of await venuesWith("snapfix")) { const r = await pullSnapfix(v); if (r.result === "done") n += r.added + r.updated; } return `snapfix tasks ${n}`; }],
   [MONEY_CHECK, "45 7 * * *", moneyDaily, DUBLIN], // after overnight settlements land
   [INVOICES, "17 9 * * *", async () => { let n = 0; for (const v of await liveVenueList()) n += (await invoiceAutomation(v, appUrl())).made; return `repeating invoices: ${n}`; }, DUBLIN],

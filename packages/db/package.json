@@ -30,6 +30,7 @@
     "./songs": "./src/songs.ts",
     "./connect": "./src/connect.ts",
     "./feeds": "./src/feeds.ts",
+    "./marketing": "./src/marketing.ts",
     "./parties": "./src/parties.ts",
     "./membership": "./src/membership.ts",
     "./sponsors": "./src/sponsors.ts",

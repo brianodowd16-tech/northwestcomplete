@@ -2476,3 +2476,65 @@ export const lostItem = pgTable(
   },
   (t) => [index("lost_item_venue").on(t.venueId, t.status)],
 );
+
+// ---------------------------------------------------------------- marketing hub (rules in core/marketing.ts)
+
+/** One plan per venue: monthly ad budget and the split by channel and by goal (whole percentages adding to 100). */
+export const marketingPlan = pgTable("marketing_plan", {
+  venueId: uuid("venue_id").primaryKey().references(() => venue.id),
+  tenantId: tenantId(),
+  budgetCents: integer("budget_cents").notNull().default(500000),
+  channels: jsonb("channels").notNull().$type<Record<string, number>>(),
+  goals: jsonb("goals").notNull().$type<Record<string, number>>(),
+  autoRebalance: boolean("auto_rebalance").notNull().default(true),
+  targetYear: integer("target_year").notNull().default(2027),
+  targetMultiple: integer("target_multiple").notNull().default(5),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Spend and revenue credited to a channel for one week (entered, or read from the ad platforms once connected). */
+export const marketingSpend = pgTable(
+  "marketing_spend",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    weekStart: date("week_start", { mode: "string" }).notNull(),
+    channel: text("channel").notNull(),
+    spendCents: integer("spend_cents").notNull(),
+    revenueCents: integer("revenue_cents").notNull().default(0),
+    source: text("source").notNull().default("entered"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("marketing_spend_week").on(t.venueId, t.weekStart, t.channel)],
+);
+
+/** Partners who send bookings for commission: golf clubs, agencies, planners. Their code is used in Mews, Trybe and vouchers. */
+export const marketingPartner = pgTable(
+  "marketing_partner",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    name: text("name").notNull(),
+    type: text("type").notNull(),
+    code: text("code").notNull(),
+    stage: text("stage").notNull().default("contacted"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("marketing_partner_code").on(t.venueId, t.code)],
+);
+
+/** Every change to the plan, partner or rebalance, with who made it (null for the weekly job). */
+export const marketingLog = pgTable(
+  "marketing_log",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    venueId: uuid("venue_id").notNull().references(() => venue.id),
+    staffId: uuid("staff_id"),
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("marketing_log_venue").on(t.venueId, t.createdAt)],
+);

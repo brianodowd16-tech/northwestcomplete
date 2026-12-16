@@ -39,7 +39,7 @@ describe("hiring to onboarding", () => {
     await expect(P.signContract(mj, newbie, c.id, "A Brennan")).rejects.toThrow(/exactly/);
     expect((await P.signContract(mj, newbie, c.id, "aoife brennan")).signedAt).toBeTruthy();
     await expect(P.setRightToWork(mj, boss, newbie.id, "stamp2", null)).rejects.toThrow(/expires/);
-    await P.setRightToWork(mj, boss, newbie.id, "stamp2", "2026-12-15");
+    await P.setRightToWork(mj, boss, newbie.id, "stamp2", new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10)); // expiring soon, whatever today is
     expect((await P.peopleHealth(mj)).map((a) => a.key)).toEqual(["people:rtw"]);
     const me = (await P.peopleOverview(mj)).find((r) => r.id === newbie.id)!;
     expect(me.steps.find((s) => s.key === "contract")!.done).toBe(true);
