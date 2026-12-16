@@ -410,10 +410,16 @@ function send_team_notification(array $r): string
 {
     $c = nwc_config();
     $amount = format_amount((int) $r['amount'], $r['currency']);
-    $body = "New paid systems audit\n\n"
+    $isPlan = is_plan_order($r);
+    $paidBy = $r['mypos_trnref'] !== '' ? "myPOS transaction {$r['mypos_trnref']}" : ((int) $r['amount'] === 0 ? 'nothing to pay: audit credit covers the setup fee' : 'no transaction id');
+    $planLines = !$isPlan ? '' : "Plan:      {$r['tier_name']} (quote {$r['quote_ref']}" . (($r['audit_ref'] ?? '') !== '' ? ", audit {$r['audit_ref']}" : '') . ")\n"
+          . "Option:    " . ($r['pay_option'] === 'year' ? 'first 12 months paid upfront' : 'monthly') . "\n"
+          . "Setup:     " . format_amount((int) $r['setup'] * 100, $r['currency']) . ', less audit credit ' . format_amount((int) $r['credit'] * 100, $r['currency']) . "\n"
+          . "Monthly:   " . format_amount((int) $r['monthly'] * 100, $r['currency']) . ($r['founding'] ? ' (founding client: price kept for life)' : '') . "\n";
+    $body = ($isPlan ? "New service plan started\n\n" : "New paid systems audit\n\n")
           . "Reference: {$r['ref']}\n"
-          . "Amount:    $amount (myPOS transaction {$r['mypos_trnref']})\n"
-          . "Paid:      {$r['paid_at']}\n\n"
+          . "Amount:    $amount ($paidBy)\n"
+          . "Paid:      {$r['paid_at']}\n" . $planLines . "\n"
           . "Name:      {$r['name']}\n"
           . "Business:  " . ($r['business'] ?: '-') . "\n"
           . "Email:     {$r['email']}\n"
@@ -425,7 +431,7 @@ function send_team_notification(array $r): string
                 array_keys($r['automation'] ?? []), $r['automation'] ?? []
             ));
     $replyTo = sprintf('"%s" <%s>', str_replace(['"', '\\', '<', '>'], '', $r['name']), $r['email']);
-    return send_mail($c['notify_email'], "Paid audit: {$r['name']}" . ($r['business'] ? " - {$r['business']}" : ''), $body, $replyTo) ? 'sent' : 'failed';
+    return send_mail($c['notify_email'], ($isPlan ? "Plan started ({$r['tier_name']}): " : 'Paid audit: ') . $r['name'] . ($r['business'] ? " - {$r['business']}" : ''), $body, $replyTo) ? 'sent' : 'failed';
 }
 
 /**
@@ -436,10 +442,11 @@ function send_team_notification(array $r): string
 function post_automation_event(array $r): string
 {
     $c = nwc_config();
-    $payload = json_encode([
-        'event'            => 'audit.paid',
+    $isPlan = is_plan_order($r);
+    $event = [
+        'event'            => $isPlan ? 'plan.paid' : 'audit.paid',
         'reference'        => $r['ref'],
-        'product'          => $c['audit_name'],
+        'product'          => $isPlan ? plan_article($r) : $c['audit_name'],
         'amount'           => (int) $r['amount'],
         'amount_formatted' => format_amount((int) $r['amount'], $r['currency']),
         'currency'         => $r['currency'],
@@ -454,7 +461,11 @@ function post_automation_event(array $r): string
             'notes'    => $r['notes'],
             'source'   => $r['source'] ?? '',
         ],
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ];
+    if ($isPlan) {
+        $event['plan'] = array_intersect_key($r, array_flip(['quote_ref', 'audit_ref', 'tier_id', 'tier_name', 'setup', 'credit', 'monthly', 'pay_option', 'founding']));
+    }
+    $payload = json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $timestamp = (string) time();
     $headers = ['Content-Type: application/json', 'X-NWC-Timestamp: ' . $timestamp];
     if ($c['automation_webhook_secret'] !== '') {
@@ -602,14 +613,25 @@ function xero_record_sale(array $r): array
 {
     $c = nwc_config();
     $date = substr($r['paid_at'], 0, 10);
-    $line = [
-        'Description' => $c['audit_name'] . ' (' . $r['ref'] . ')',
+    $line = fn (string $text, float $amount) => array_filter([
+        'Description' => $text,
         'Quantity'    => 1,
-        'UnitAmount'  => round($r['amount'] / 100, 2),
+        'UnitAmount'  => round($amount, 2),
         'AccountCode' => $c['xero_sales_account_code'],
-    ];
-    if ($c['xero_tax_type'] !== '') {
-        $line['TaxType'] = $c['xero_tax_type'];
+        'TaxType'     => $c['xero_tax_type'],
+    ], fn ($v) => $v !== '');
+    if (is_plan_order($r)) {
+        // Lines add up to the amount paid: setup fee, less the audit credit, plus any year paid upfront.
+        $lines = [$line("{$r['tier_name']} plan setup fee ({$r['ref']}, quote {$r['quote_ref']})", (float) $r['setup'])];
+        if ((int) $r['credit'] > 0) {
+            $lines[] = $line('Systems audit credit' . (($r['audit_ref'] ?? '') !== '' ? " ({$r['audit_ref']})" : ''), -(float) $r['credit']);
+        }
+        if ($r['pay_option'] === 'year') {
+            $lines[] = $line("{$r['tier_name']} plan, first 12 months paid upfront (" . format_amount((int) $r['monthly'] * 100, $r['currency']) . ' a month, 10% off)',
+                $r['amount'] / 100 - (float) $r['setup'] + (float) $r['credit']);
+        }
+    } else {
+        $lines = [$line($c['audit_name'] . ' (' . $r['ref'] . ')', $r['amount'] / 100)];
     }
     $contact = ['Name' => $r['business'] !== '' ? $r['business'] : $r['name'], 'EmailAddress' => $r['email']];
     if ($r['business'] !== '') {
@@ -626,7 +648,7 @@ function xero_record_sale(array $r): array
         'CurrencyCode'    => $r['currency'],
         'Status'          => 'AUTHORISED',
         'LineAmountTypes' => $c['xero_line_amount_types'],
-        'LineItems'       => [$line],
+        'LineItems'       => $lines,
     ]]]);
     $invoice = $invoices['Invoices'][0] ?? null;
     if (!$invoice || empty($invoice['InvoiceID'])) {
@@ -634,12 +656,12 @@ function xero_record_sale(array $r): array
     }
     $result = ['invoice' => $invoice['InvoiceNumber'] ?? $invoice['InvoiceID']];
 
-    if ($c['xero_payment_account_code'] !== '') {
+    if ($c['xero_payment_account_code'] !== '' && (int) $r['amount'] > 0) {
         xero_call('PUT', '/Payments', ['Payments' => [[
             'Invoice'   => ['InvoiceID' => $invoice['InvoiceID']],
             'Account'   => ['Code' => $c['xero_payment_account_code']],
             'Date'      => $date,
-            'Amount'    => (float) ($invoice['AmountDue'] ?? $invoice['Total'] ?? $line['UnitAmount']),
+            'Amount'    => (float) ($invoice['AmountDue'] ?? $invoice['Total'] ?? round($r['amount'] / 100, 2)),
             'Reference' => 'myPOS ' . $r['mypos_trnref'],
         ]]]);
         $result['payment'] = 'recorded';
@@ -742,6 +764,20 @@ function odoo_record_sale(array $r): array
 {
     $c = nwc_config();
     $partner = odoo_upsert_partner($r['name'], $r['email'], $r['business'], $r['phone']);
+    if (is_plan_order($r)) {
+        $lead = odoo_create('crm.lead', [
+            'name'             => "{$r['tier_name']} plan - " . ($r['business'] !== '' ? $r['business'] : $r['name']),
+            'type'             => 'opportunity',
+            'partner_id'       => $partner,
+            'expected_revenue' => plan_year_one($r),
+            'description'      => "Service plan accepted online and paid via " . ($r['mypos_trnref'] !== '' ? 'myPOS' : 'audit credit (nothing to pay today)') . ". Reference {$r['ref']}, quote {$r['quote_ref']}"
+                . (($r['audit_ref'] ?? '') !== '' ? ", audit {$r['audit_ref']}" : '') . ".\n"
+                . "Setup {$r['setup']} EUR less credit {$r['credit']} EUR. Monthly {$r['monthly']} EUR, 12-month minimum. "
+                . ($r['pay_option'] === 'year' ? 'First 12 months paid upfront.' : 'Paying monthly.') . ($r['founding'] ? ' Founding client.' : ''),
+        ]);
+        odoo_call('crm.lead', 'action_set_won', ['ids' => [$lead]], [[$lead]]);
+        return ['contact' => $partner, 'opportunity' => $lead];
+    }
     $lead = odoo_create('crm.lead', [
         'name'             => $c['audit_name'] . ' - ' . ($r['business'] !== '' ? $r['business'] : $r['name']),
         'type'             => 'opportunity',
@@ -831,7 +867,7 @@ function nwc_state_set(array $changes): void
 /** First-party, anonymous event counters: no cookies, no personal data. */
 const TRACK_EVENTS = ['consult_done', 'view_home', 'view_malta', 'view_booking', 'click_audit',
     'pick_connect', 'pick_see', 'pick_admin', 'pick_legacy', 'pick_customers', 'pick_safe',
-    'lead_created', 'checkout_created', 'paid', 'selfcheck_done'];
+    'lead_created', 'checkout_created', 'paid', 'selfcheck_done', 'quote_sent', 'quote_accepted', 'plan_paid'];
 
 function clean_source(string $source): string
 {
@@ -1005,8 +1041,10 @@ function weekly_digest(): string
 {
     $c = nwc_config();
     $since = gmdate('c', time() - 7 * 86400);
-    $orders = array_filter(list_store('orders'), fn ($o) => ($o['created_at'] ?? '') >= $since);
+    $all = array_filter(list_store('orders'), fn ($o) => ($o['created_at'] ?? '') >= $since);
+    $orders = array_filter($all, fn ($o) => !is_plan_order($o));
     $paid = array_filter($orders, fn ($o) => ($o['status'] ?? '') === 'paid');
+    $plans = array_filter($all, fn ($o) => is_plan_order($o) && ($o['status'] ?? '') === 'paid');
     $leads = array_filter(list_store('leads'), fn ($l) => ($l['created_at'] ?? '') >= $since);
     $revenue = array_sum(array_map(fn ($o) => (int) $o['amount'], $paid));
     $ev = event_totals(7);
@@ -1026,6 +1064,7 @@ function weekly_digest(): string
         'Northwest Complete: your week',
         '',
         sprintf('Paid audits:        %d (%s)', count($paid), format_amount($revenue, $c['currency'])),
+        sprintf('Plans started:      %d (%s paid)', count($plans), format_amount(array_sum(array_map(fn ($o) => (int) $o['amount'], $plans)), $c['currency'])),
         sprintf('Checkouts started:  %d', count($orders)),
         sprintf('Enquiries:          %d', count($leads)),
         sprintf('Home page visits:   %d', $sum('view_home')),
