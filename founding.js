@@ -27,7 +27,7 @@
         var body = el('div', 'founding__body');
         body.appendChild(el('p', 'founding__tag', 'Founding-client offer'));
         body.appendChild(el('p', 'founding__text', d.total + ' founding-client places. Book your €1,000 systems audit by ' + date +
-          ' and the full €1,000 is credited against any project you start with us within 6 months. Book now, audit from January to March.'));
+          ': the €1,000 comes off the setup fee of any plan you start within 6 months, and founding prices are yours for life. Book now, audit from January to March.'));
         var meta = el('p', 'founding__meta');
         meta.appendChild(el('strong', '', d.left + ' of ' + d.total + (d.left === 1 ? ' place' : ' places') + ' left'));
         meta.appendChild(el('span', '', 'Closes ' + date));

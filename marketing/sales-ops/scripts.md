@@ -10,7 +10,7 @@ Links:
 
 ## 1. Warm network (WhatsApp, text, LinkedIn or email)
 
-> Hi {Name}, I've launched Northwest Complete. We connect the booking, payments and accounts systems businesses run on, so nothing is typed twice. I'm taking 35 founding clients: a €1,000 systems audit, credited in full against any project. Do you know a business owner who'd want this, or is it something for {Business}?
+> Hi {Name}, I've launched Northwest Complete. We connect the booking, payments and accounts systems businesses run on, so nothing is typed twice. I'm taking 35 founding clients: a €1,000 systems audit, credited against the plan that fixes what it finds, with founding prices locked for life. Do you know a business owner who'd want this, or is it something for {Business}?
 
 If they reply "maybe for us":
 
