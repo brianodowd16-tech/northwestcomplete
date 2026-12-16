@@ -1,0 +1,157 @@
+<?php
+/**
+ * Private dashboard: setup checks, money, funnel, leads and orders.
+ * Open https://northwestcomplete.com/api/admin.php?key=YOUR_ADMIN_KEY
+ */
+require __DIR__ . '/_lib.php';
+
+header('Content-Type: text/html; charset=utf-8');
+header('Cache-Control: no-store');
+header('X-Robots-Tag: noindex, nofollow');
+header('Referrer-Policy: no-referrer');
+
+$c = nwc_config();
+$key = (string) ($_GET['key'] ?? $_POST['key'] ?? '');
+if ($c['admin_key'] === '' || !hash_equals($c['admin_key'], $key)) {
+    http_response_code(403);
+    exit($c['admin_key'] === '' ? 'Set admin_key in nwc-config.php first.' : 'Forbidden');
+}
+
+$h = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES);
+$notice = '';
+
+/* ---- Connection tests (POST) ---- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        switch ($_POST['action'] ?? '') {
+            case 'email':
+                $notice = send_mail($c['notify_email'], 'Northwest Complete test email', "If you can read this, your site can send email.\n")
+                    ? 'Test email sent to ' . $c['notify_email'] : 'Email could not be sent. Check from_email is a real mailbox.';
+                break;
+            case 'odoo':
+                odoo_find_partner('connection-test@invalid.example');
+                $notice = 'Odoo connection works.';
+                break;
+            case 'xero':
+                xero_session();
+                $notice = 'Xero connection works.';
+                break;
+            case 'cron':
+                $notice = 'Run the cron step from the command line or your hosting cron job; it last ran: ' . (nwc_state()['cron_last'] ?? 'never');
+                break;
+        }
+    } catch (Throwable $e) {
+        $notice = 'Failed: ' . mb_substr($e->getMessage(), 0, 300);
+    }
+}
+
+/* ---- Setup checks ---- */
+$state = nwc_state();
+$cronAge = isset($state['cron_last']) ? time() - strtotime($state['cron_last']) : null;
+$priv = mypos_pem($c['mypos_private_key']);
+$cert = mypos_pem($c['mypos_public_cert']);
+$checks = [
+    ['Config file found', $c['config_file'] !== '', 'Copy nwc-config.sample.php to nwc-config.php above public_html.'],
+    ['Data folder writable', is_writable(store_dir('state')), 'Make the nwc-data folder next to the config writable.'],
+    ['PHP extensions (curl, openssl, mbstring)', extension_loaded('curl') && extension_loaded('openssl') && extension_loaded('mbstring'), 'Enable them in hPanel > PHP Configuration.'],
+    ['myPOS keys readable', $priv !== '' && openssl_pkey_get_private($priv) !== false && $cert !== '' && openssl_pkey_get_public($cert) !== false, 'Set mypos_private_key and mypos_public_cert to the files from your myPOS pack.'],
+    ['myPOS store ID and client number', $c['mypos_sid'] !== '' && $c['mypos_wallet'] !== '', 'Add mypos_sid and mypos_wallet.'],
+    ['myPOS mode: ' . ($c['mypos_sandbox'] ? 'TEST (no real money)' : 'LIVE'), !$c['mypos_sandbox'], 'Set mypos_sandbox to false when you go live.'],
+    ['Xero connected', xero_enabled(), 'Add Xero keys, then open api/xero-connect.php?key=...'],
+    ['Odoo configured', odoo_enabled(), 'Add odoo_url, odoo_db and odoo_api_key.'],
+    ['Follow-up cron running', $cronAge !== null && $cronAge < 3600, 'Add a Hostinger cron job: php .../api/cron.php every 15 minutes.'],
+    ['Booking link set (optional)', $c['booking_url'] !== '', 'Add booking_url (Calendly or Microsoft Bookings) so clients can pick their audit time.'],
+];
+
+/* ---- Numbers ---- */
+$orders = list_store('orders');
+$leads = list_store('leads');
+$paid = array_values(array_filter($orders, fn ($o) => ($o['status'] ?? '') === 'paid'));
+$sumSince = function (int $days) use ($paid) {
+    $since = gmdate('c', time() - $days * 86400);
+    $rows = array_filter($paid, fn ($o) => ($o['paid_at'] ?? '') >= $since);
+    return [count($rows), array_sum(array_map(fn ($o) => (int) $o['amount'], $rows))];
+};
+[$n7, $r7] = $sumSince(7);
+[$n30, $r30] = $sumSince(30);
+$ev = event_totals(14);
+$evSum = fn (string $e) => array_sum($ev[$e] ?? []);
+$funnel = [
+    'Home page visits' => $evSum('view_home'), 'Malta page visits' => $evSum('view_malta'), 'Consultations finished' => $evSum('consult_done'), 'Audit button clicks' => $evSum('click_audit'),
+    'Booking page views' => $evSum('view_booking'), 'Checkouts started' => $evSum('checkout_created'), 'Paid audits' => $evSum('paid'), 'Enquiries' => $evSum('lead_created'),
+];
+$picks = [];
+foreach (['connect', 'see', 'admin', 'legacy', 'customers', 'safe'] as $k) {
+    $picks[$k] = $evSum('pick_' . $k);
+}
+$sources = [];
+foreach ($ev as $name => $bySrc) {
+    foreach ($bySrc as $src => $n) {
+        if (in_array($name, ['view_home', 'view_malta'], true)) {
+            $sources[$src]['visits'] = ($sources[$src]['visits'] ?? 0) + $n;
+        }
+        if (in_array($name, ['paid', 'lead_created'], true)) {
+            $sources[$src][$name] = ($sources[$src][$name] ?? 0) + $n;
+        }
+    }
+}
+?>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin | Northwest Complete</title>
+<style>
+body{margin:0;background:#07090f;color:#eef1f7;font:15px/1.5 system-ui,sans-serif;padding:24px}
+main{max-width:1100px;margin:0 auto}h1{margin:0 0 4px}h2{margin:32px 0 10px;font-size:1.1rem;color:#5eead4}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:#111623;border:1px solid #232a3b;border-radius:14px;padding:16px}.card b{display:block;font-size:1.7rem}.card span{color:#9aa3b5;font-size:.85rem}
+table{width:100%;border-collapse:collapse;background:#111623;border-radius:12px;overflow:hidden}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid #1d2435;font-size:.9rem;vertical-align:top}th{color:#9aa3b5;font-weight:600}
+.ok{color:#5eead4}.no{color:#f87171}.muted{color:#9aa3b5}.notice{background:#161d2d;border:1px solid #5eead4;border-radius:12px;padding:12px 16px;margin:16px 0}
+button{background:#5eead4;color:#07090f;border:0;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;margin:0 8px 8px 0}
+.scroll{overflow-x:auto}
+</style></head><body><main>
+<h1>Northwest Complete</h1><p class="muted">Private dashboard · all times UTC</p>
+<?php if ($notice): ?><div class="notice"><?= $h($notice) ?></div><?php endif; ?>
+
+<h2>Setup</h2>
+<table><?php foreach ($checks as [$label, $ok, $fix]): ?>
+<tr><td class="<?= $ok ? 'ok' : 'no' ?>"><?= $ok ? '✓' : '✗' ?></td><td><?= $h($label) ?></td><td class="muted"><?= $ok ? '' : $h($fix) ?></td></tr>
+<?php endforeach; ?></table>
+<p class="muted">Cron last ran: <?= $h($state['cron_last'] ?? 'never') ?> <?= isset($state['cron_report']) ? '· ' . $h(json_encode($state['cron_report'])) : '' ?></p>
+<form method="post" style="margin-top:8px">
+<input type="hidden" name="key" value="<?= $h($key) ?>">
+<button name="action" value="email">Send test email</button>
+<button name="action" value="odoo">Test Odoo</button>
+<button name="action" value="xero">Test Xero</button>
+</form>
+
+<h2>Money</h2>
+<div class="cards">
+<div class="card"><b><?= $n7 ?></b><span>paid audits, last 7 days (<?= $h(format_amount($r7, $c['currency'])) ?>)</span></div>
+<div class="card"><b><?= $n30 ?></b><span>paid audits, last 30 days (<?= $h(format_amount($r30, $c['currency'])) ?>)</span></div>
+<div class="card"><b><?= count($paid) ?></b><span>paid audits, all time</span></div>
+<div class="card"><b><?= count($leads) ?></b><span>enquiries, all time</span></div>
+</div>
+
+<h2>Funnel, last 14 days</h2>
+<div class="cards"><?php foreach ($funnel as $label => $n): ?><div class="card"><b><?= $n ?></b><span><?= $h($label) ?></span></div><?php endforeach; ?></div>
+<h2>Which problems visitors pick</h2>
+<div class="cards"><?php foreach ($picks as $k => $n): ?><div class="card"><b><?= $n ?></b><span><?= $h($k) ?></span></div><?php endforeach; ?></div>
+<h2>Sources, last 14 days</h2>
+<div class="scroll"><table><tr><th>Source</th><th>Visits</th><th>Enquiries</th><th>Paid</th></tr>
+<?php foreach ($sources as $src => $row): ?><tr><td><?= $h($src) ?></td><td><?= (int) ($row['visits'] ?? 0) ?></td><td><?= (int) ($row['lead_created'] ?? 0) ?></td><td><?= (int) ($row['paid'] ?? 0) ?></td></tr><?php endforeach; ?>
+<?php if (!$sources): ?><tr><td colspan="4" class="muted">Nothing yet.</td></tr><?php endif; ?></table></div>
+
+<h2>Recent orders</h2>
+<div class="scroll"><table><tr><th>When</th><th>Reference</th><th>Client</th><th>Status</th><th>Source</th><th>Automation</th></tr>
+<?php foreach (array_slice($orders, 0, 20) as $o): ?>
+<tr><td><?= $h(substr($o['created_at'], 0, 16)) ?></td><td><?= $h($o['ref']) ?></td><td><?= $h($o['name']) ?><br><span class="muted"><?= $h($o['email']) ?></span></td>
+<td class="<?= ($o['status'] ?? '') === 'paid' ? 'ok' : 'muted' ?>"><?= $h($o['status']) ?></td><td><?= $h($o['source'] ?: 'direct') ?></td>
+<td class="muted"><?= $h(implode(', ', array_map(fn ($k, $v) => "$k: " . (is_array($v) ? 'ok' : $v), array_keys($o['automation'] ?? []), $o['automation'] ?? []))) ?></td></tr>
+<?php endforeach; ?><?php if (!$orders): ?><tr><td colspan="6" class="muted">No orders yet.</td></tr><?php endif; ?></table></div>
+
+<h2>Recent enquiries</h2>
+<div class="scroll"><table><tr><th>When</th><th>Who</th><th>Service</th><th>Source</th><th>Message</th></tr>
+<?php foreach (array_slice($leads, 0, 20) as $l): ?>
+<tr><td><?= $h(substr($l['created_at'], 0, 16)) ?></td><td><?= $h($l['name']) ?><br><span class="muted"><?= $h($l['email']) ?></span></td><td><?= $h($l['service'] ?: '-') ?></td><td><?= $h($l['source'] ?: 'direct') ?></td><td class="muted"><?= $h(mb_substr($l['message'], 0, 140)) ?></td></tr>
+<?php endforeach; ?><?php if (!$leads): ?><tr><td colspan="5" class="muted">No enquiries yet.</td></tr><?php endif; ?></table></div>
+</main></body></html>

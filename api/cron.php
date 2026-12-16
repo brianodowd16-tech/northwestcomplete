@@ -1,0 +1,99 @@
+<?php
+/**
+ * The follow-up engine. Run it every 15 minutes with a Hostinger cron job:
+ *   php /home/uXXXX/domains/northwestcomplete.com/public_html/api/cron.php
+ * (or, if only URL jobs are available: https://northwestcomplete.com/api/cron.php?key=YOUR_ADMIN_KEY)
+ *
+ * Each step sends at most one email per person and records that it did:
+ *  1. Checkouts left unfinished for 45 minutes get a friendly nudge.
+ *  2. Enquiries with no booking after 2 days get a gentle follow-up.
+ *  3. Paid audits get a feedback and testimonial request after 10 days.
+ *  4. Every Monday you get a one-page summary of the week.
+ */
+require __DIR__ . '/_lib.php';
+
+$cli = PHP_SAPI === 'cli';
+$c = nwc_config();
+if (!$cli) {
+    $key = (string) ($_GET['key'] ?? '');
+    if ($c['admin_key'] === '' || !hash_equals($c['admin_key'], $key)) {
+        http_response_code(403);
+        exit('Forbidden');
+    }
+}
+
+$lock = fopen(store_dir('state') . '/cron.lock', 'c');
+if (!flock($lock, LOCK_EX | LOCK_NB)) {
+    exit("Already running\n");
+}
+
+$now = time();
+$age = fn (?string $iso) => $iso ? $now - strtotime($iso) : PHP_INT_MAX;
+$report = ['abandoned' => 0, 'nudged' => 0, 'feedback' => 0, 'digest' => false, 'errors' => []];
+$step = function (string $name, callable $fn) use (&$report) {
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        error_log("NWC cron $name: " . $e->getMessage());
+        $report['errors'][] = "$name: " . mb_substr($e->getMessage(), 0, 200);
+    }
+};
+
+$orders = list_store('orders');
+$emailsWithOrders = array_flip(array_map(fn ($o) => strtolower($o['email']), $orders));
+
+$step('abandoned', function () use ($orders, $age, &$report) {
+    foreach ($orders as $o) {
+        if (($o['status'] ?? '') === 'pending' && empty($o['reminded_at']) && $age($o['created_at']) > 45 * 60 && $age($o['created_at']) < 2 * 86400) {
+            if (email_abandoned_checkout($o)) {
+                $o['reminded_at'] = gmdate('c');
+                save_record($o);
+                $report['abandoned']++;
+            }
+        }
+    }
+});
+
+$step('nudge', function () use ($age, $emailsWithOrders, &$report) {
+    foreach (list_store('leads') as $l) {
+        $a = $age($l['created_at']);
+        if (empty($l['nudged_at']) && $a > 2 * 86400 && $a < 14 * 86400 && !isset($emailsWithOrders[strtolower($l['email'])])) {
+            if (email_enquiry_nudge($l)) {
+                $l['nudged_at'] = gmdate('c');
+                update_lead($l);
+                $report['nudged']++;
+            }
+        }
+    }
+});
+
+$step('feedback', function () use ($orders, $age, &$report) {
+    foreach ($orders as $o) {
+        $a = $age($o['paid_at'] ?? null);
+        if (($o['status'] ?? '') === 'paid' && empty($o['feedback_at']) && $a > 10 * 86400 && $a < 45 * 86400) {
+            if (email_audit_feedback($o)) {
+                $o['feedback_at'] = gmdate('c');
+                save_record($o);
+                $report['feedback']++;
+            }
+        }
+    }
+});
+
+$step('digest', function () use ($c, &$report) {
+    $week = gmdate('o-W');
+    if (gmdate('N') === '1' && (int) gmdate('G') >= 7 && (nwc_state()['digest_week'] ?? '') !== $week) {
+        if (send_mail($c['notify_email'], 'Your Northwest Complete week', weekly_digest())) {
+            nwc_state_set(['digest_week' => $week]);
+            $report['digest'] = true;
+        }
+    }
+});
+
+nwc_state_set(['cron_last' => gmdate('c'), 'cron_report' => $report]);
+flock($lock, LOCK_UN);
+
+if (!$cli) {
+    header('Content-Type: application/json');
+}
+echo json_encode($report, JSON_PRETTY_PRINT) . "\n";
