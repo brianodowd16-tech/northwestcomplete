@@ -57,7 +57,7 @@ blockquote{margin:8px 0 0;padding:12px 14px;background:var(--soft);border-radius
 const START = "2026-12-16", YEAR_END = "2026-12-31", FOUNDING_END = "2027-01-15", PLAT_END = "2027-02-28";
 const FOUNDING_TOTAL = 35, PLAT_MIN = 20000, REVENUE_TARGET = 1000000;
 const STAGES = ["Contacted", "Replied", "Call booked", "Call held", "Proposal sent", "Won", "Lost"];
-// Draft pricing for Brían to approve: change it here and everything follows.
+// Approved pricing (16 Dec 2026): change it here and everything follows.
 const TIERS = [
   { name: "Core", setup: 1000, monthly: 490, gaps: 0, gets: "Microsoft 365, security and backup set up and run, subscription clean-up, support" },
   { name: "Growth", setup: 2500, monthly: 1250, gaps: 3, gets: "Core, plus one system connection (bookings or tills into Xero) and a live dashboard" },
@@ -178,7 +178,7 @@ function vOffer() {
   </div>
   <h2>3. The tiers (the audit places the client; ${TERM}-month minimum)</h2><div class="list">
   ${TIERS.map((t) => `<div class="row"><span><b>${esc(t.name)}</b><br><small class="mute">${esc(t.gets)}</small></span><span><b>${eur(t.monthly)}/mo</b><br><small class="mute">${eur(t.setup)} setup · ${eur(yearOne(t))} year 1</small></span></div>`).join("")}</div>
-  <p class="mute"><small>Pay the year in full: ${Math.round(PAY_IN_FULL_OFF * 100)}% off. The first 35 clients keep founding prices for life; list prices rise ${Math.round(PRICE_RISE * 100)}% from ${RISE_DATE}. Draft pricing for Brían to approve. Delivered by Ibrahim's team from a checklist.</small></p>
+  <p class="mute"><small>Pay the year in full: ${Math.round(PAY_IN_FULL_OFF * 100)}% off. The first 35 clients keep founding prices for life; list prices rise ${Math.round(PRICE_RISE * 100)}% from ${RISE_DATE}. Delivered by Ibrahim's team from a checklist.</small></p>
   <h2>Scripts</h2>${SCRIPTS.map(([t, x], i) => `<div style="margin-bottom:16px"><b>${esc(t)}</b><blockquote>${esc(x)}</blockquote><button class="copy" data-copy="${i}">Copy</button></div>`).join("")}`;
 }
 
