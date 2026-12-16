@@ -48,6 +48,10 @@ function nwc_config(): array
         'revenue_target'            => 1000000,
         'revenue_deadline'          => '2027-02-28',
         'platinum_min'              => 20000,
+        'team_email_mode'           => 'instant',
+        'brief_hour'                => 8,
+        'brief_timezone'            => 'Europe/Dublin',
+        'xero_plan_account_code'    => '',
         'xero_client_id'            => '',
         'xero_client_secret'        => '',
         'xero_scopes'               => 'offline_access accounting.transactions accounting.contacts',
@@ -307,7 +311,8 @@ function fulfil_paid_order(string $ref, array $payment): array
             'xero'    => fn () => xero_enabled() ? xero_record_sale($record) : 'not configured',
             'odoo'    => fn () => odoo_enabled() ? odoo_record_sale($record) : 'not configured',
             'webhook' => fn () => $c['automation_webhook_url'] !== '' ? post_automation_event($record) : 'not configured',
-            'client_email' => fn () => $isPlan ? send_plan_confirmation($record) : send_client_confirmation($record),
+            // For plans the welcome email from plans-lib.php is the one client email (Xero sends the receipt).
+            'client_email' => fn () => $isPlan ? (is_readable(__DIR__ . '/plans-lib.php') ? 'in the welcome email' : send_plan_confirmation($record)) : send_client_confirmation($record),
         ];
         if ($isPlan) {
             // Onboarding (welcome email, setup questionnaire, monthly billing) lives in plans-lib.php.
@@ -344,6 +349,17 @@ function fulfil_paid_order(string $ref, array $payment): array
 function send_mail(string $to, string $subject, string $body, ?string $replyTo = null): bool
 {
     $c = nwc_config();
+    // In daily mode, team alerts are held for the morning brief instead of sent one by one.
+    if ($c['team_email_mode'] === 'daily' && empty($GLOBALS['nwc_sending_brief'])
+        && strcasecmp(trim($to), trim($c['notify_email'])) === 0) {
+        try {
+            write_json(store_dir('brief') . '/' . gmdate('Ymd\THis') . '-' . bin2hex(random_bytes(3)) . '.json',
+                ['at' => gmdate('c'), 'subject' => $subject, 'body' => $body]);
+            return true;
+        } catch (Throwable $e) {
+            error_log('NWC brief queue: ' . $e->getMessage()); // fall through and send it now
+        }
+    }
     $headers = [
         'From'         => sprintf('%s <%s>', $c['from_name'], $c['from_email']),
         'MIME-Version' => '1.0',

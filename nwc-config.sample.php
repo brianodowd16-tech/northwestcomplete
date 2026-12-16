@@ -54,6 +54,16 @@ return [
     'revenue_deadline' => '2027-02-28',
     'platinum_min'     => 20000,          // a won Odoo deal of at least this many euros counts as a Platinum client
 
+    // --- Daily brief: the one email the team checks each morning ---
+    // 'daily': alerts to notify_email are held and listed in the next brief (clients still get theirs at once).
+    // 'instant': every alert is emailed as it happens, plus the brief.
+    'team_email_mode' => 'daily',
+    'brief_hour'      => 8,               // local hour the brief is sent
+    'brief_timezone'  => 'Europe/Dublin',
+
+    // --- Plan billing (optional): Xero revenue account for monthly plan fees; falls back to xero_sales_account_code ---
+    'xero_plan_account_code' => '',
+
     // Follow-up emails (api/cron.php, every 15 minutes) need no settings: abandoned checkout,
     // enquiry nudge, referral ask 1-7 days after payment, feedback after 10 days, and self-check
     // day 3 tip and day 8 offer. booking_url, if set, is used for the free call link.

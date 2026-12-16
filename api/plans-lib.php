@@ -373,8 +373,10 @@ function plan_email_welcome(array $plan): bool
     }
     $body = "Hi " . first_name($plan['name']) . ",\n\n"
         . "Welcome to Northwest Complete, and thank you. Your {$plan['tier_name']} plan is confirmed.\n\n"
-        . "Reference: {$plan['ref']}\n\n"
-        . "What happens next:\n$list\n"
+        . "Reference: {$plan['ref']}\n"
+        . (defined('PLAN_AGREEMENT_VERSION') ? 'Plan agreement: ' . PLAN_AGREEMENT_VERSION . ', ' . rtrim(nwc_config()['site_url'], '/') . "/plan-agreement.html\n" : '')
+        . (!empty($plan['founding']) ? "As a founding client, you keep these prices for as long as your plan continues without a break.\n" : '')
+        . "\nWhat happens next:\n$list\n"
         . "Please never send passwords by email. We set up our own named admin account with you instead.\n\n"
         . "Billing:\n" . plan_billing_summary($plan) . "\n\n"
         . "If you have any questions, just reply to this email.\n";

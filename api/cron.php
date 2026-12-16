@@ -140,7 +140,7 @@ $step('selfcheck', function () use ($age, $emailsPaid, &$report) {
 
 $step('digest', function () use ($c, &$report) {
     $week = gmdate('o-W');
-    if (gmdate('N') === '1' && (int) gmdate('G') >= 7 && (nwc_state()['digest_week'] ?? '') !== $week) {
+    if ($c['team_email_mode'] !== 'daily' && gmdate('N') === '1' && (int) gmdate('G') >= 7 && (nwc_state()['digest_week'] ?? '') !== $week) {
         if (send_mail($c['notify_email'], 'Your Northwest Complete week', weekly_digest())) {
             nwc_state_set(['digest_week' => $week]);
             $report['digest'] = true;
@@ -155,6 +155,12 @@ $step('plans', function () use (&$report) {
     }
     unset($plans['plan_errors']);
     $report += $plans;
+});
+
+// Last, so the brief includes anything the steps above raised.
+$step('brief', function () use (&$report) {
+    require_once __DIR__ . '/mission-lib.php';
+    $report['brief'] = send_daily_brief();
 });
 
 nwc_state_set(['cron_last' => gmdate('c'), 'cron_report' => $report]);

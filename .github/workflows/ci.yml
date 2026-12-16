@@ -26,5 +26,9 @@ jobs:
         run: bash tests/selfcheck-flow.sh
       - name: Service plan quote to cash test
         run: bash tests/plan-flow.sh
+      - name: Plan billing and onboarding
+        run: bash tests/billing-flow.sh
+      - name: Daily brief
+        run: bash tests/brief-flow.sh
       - name: Site checks (links, assets, SEO basics)
         run: python3 tests/check-site.py
