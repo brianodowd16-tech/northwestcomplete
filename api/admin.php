@@ -193,7 +193,7 @@ h3{margin:18px 0 8px;font-size:.95rem;color:#9aa3b5;font-weight:600}a{color:#5ee
 <h3><?= $h($label) ?></h3>
 <div class="cards"><?php foreach ($nums as $k => $n): ?><div class="card"><b><?= (int) $n ?></b><span><?= $h($k) ?></span></div><?php endforeach; ?></div>
 <?php endforeach; ?>
-<p class="muted">Download: <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=leads">leads CSV</a> · <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=orders">orders CSV</a> · <a href="audit-report.php?key=<?= $h(urlencode($key)) ?>">Audit reports</a></p>
+<p class="muted">Download: <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=leads">leads CSV</a> · <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=orders">orders CSV</a> · <a href="audit-report.php?key=<?= $h(urlencode($key)) ?>">Audit reports</a> · <a href="mission.php?key=<?= $h(urlencode($key)) ?>">Mission control</a></p>
 
 <h2>Setup</h2>
 <table><?php foreach ($checks as [$label, $ok, $fix]): ?>
