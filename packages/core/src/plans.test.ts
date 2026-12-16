@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FEATURES } from "./features";
-import { cleanModules, featuresFor, modulesFor, MODULES, PLAN_MODULES, quote } from "./plans";
+import { checkInvoicePayToken, invoicePayToken, cleanModules, featuresFor, modulesFor, MODULES, PLAN_MODULES, quote } from "./plans";
 
 describe("plans and pricing", () => {
   it("prices Essentials alone and with modules, adding 23% VAT", () => {
@@ -22,5 +22,15 @@ describe("plans and pricing", () => {
     expect(cleanModules("books, stock")).toEqual(["books", "stock"]);
     expect(() => cleanModules(["books", "rockets"])).toThrow(/Unknown module: rockets/);
     expect(modulesFor(["books", "rota"])).toEqual(["books", "people"]);
+  });
+});
+
+describe("invoice pay links", () => {
+  it("accepts only the token for that invoice and secret", () => {
+    const tok = invoicePayToken("inv-1", "secret-secret-123");
+    expect(checkInvoicePayToken("inv-1", tok, "secret-secret-123")).toBe(true);
+    expect(checkInvoicePayToken("inv-2", tok, "secret-secret-123")).toBe(false);
+    expect(checkInvoicePayToken("inv-1", tok, "another-secret-xx")).toBe(false);
+    expect(checkInvoicePayToken("inv-1", "", "secret-secret-123")).toBe(false);
   });
 });

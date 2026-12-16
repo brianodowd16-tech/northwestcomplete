@@ -351,6 +351,13 @@
       "when": 1797439668096,
       "tag": "0049_minor_chimera",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797449174474,
+      "tag": "0050_tiresome_abomination",
+      "breakpoints": true
     }
   ]
 }

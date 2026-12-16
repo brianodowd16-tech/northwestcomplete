@@ -146,7 +146,14 @@ export async function handleCompleteWebhook(provider: PaymentProvider, rawBody: 
   await systemDb().insert(t.webhookEvent).values({ provider: `complete:${provider.name}`, raw: rawBody, signatureValid: true, event: parsed.event, providerOrderId: parsed.providerOrderId });
   if (parsed.event !== "ORDER_COMPLETED") return { status: 200 as const };
   const [p] = await systemDb().select().from(t.completePayment).where(eq(t.completePayment.providerOrderId, parsed.providerOrderId));
-  if (!p) return { status: 200 as const };
+  if (!p) {
+    const [ip] = await systemDb().select().from(t.invoicePayment).where(eq(t.invoicePayment.providerOrderId, parsed.providerOrderId));
+    if (!ip) return { status: 200 as const };
+    if (parsed.amountCents !== undefined && parsed.amountCents !== ip.amountCents) throw new Error(`Amount mismatch on invoice payment ${ip.id}`);
+    const st = parsed.state ?? (provider.getOrder ? (await provider.getOrder(parsed.providerOrderId)).state : null);
+    if (st === "completed") await settleInvoicePayment(ip.id);
+    return { status: 200 as const };
+  }
   if (parsed.amountCents !== undefined && parsed.amountCents !== p.amountCents) throw new Error(`Amount mismatch on Complete payment ${p.id}`);
   const state = parsed.state ?? (provider.getOrder ? (await provider.getOrder(parsed.providerOrderId)).state : null);
   if (state === "completed") await settleCompletePayment(p.id);
@@ -166,4 +173,56 @@ export async function walletSettlement(venueId: string, from: Date, to: Date) {
 export async function paymentForCustomer(customerId: string, id: string) {
   const [p] = await systemDb().select().from(t.completePayment).where(and(eq(t.completePayment.id, id), eq(t.completePayment.customerId, customerId)));
   return p ?? null;
+}
+
+// ---------------------------------------------------------------- venues paying Complete's invoices by card
+
+export class InvoicePayError extends Error {}
+
+/** An invoice as its pay-by-card page shows it (the caller has checked the signed link). */
+export async function invoiceToPay(invoiceId: string) {
+  const [r] = await systemDb()
+    .select({ id: t.billingInvoice.id, number: t.billingInvoice.number, period: t.billingInvoice.period, totalCents: t.billingInvoice.totalCents, status: t.billingInvoice.status, venueName: t.venue.name })
+    .from(t.billingInvoice)
+    .innerJoin(t.venue, eq(t.venue.id, t.billingInvoice.venueId))
+    .where(eq(t.billingInvoice.id, invoiceId));
+  return r ?? null;
+}
+
+/** Starts (or resumes) a card payment for an issued invoice, for its full total, through Complete's own account. */
+export async function startInvoicePayment(invoiceId: string, provider: PaymentProvider, appUrl: string, signedPath: string) {
+  const inv = await invoiceToPay(invoiceId);
+  if (!inv) throw new InvoicePayError("Invoice not found");
+  if (inv.status !== "issued") throw new InvoicePayError(inv.status === "paid" ? "This invoice is already paid" : "This invoice can't be paid");
+  if (inv.totalCents <= 0) throw new InvoicePayError("Nothing to pay");
+  const idem = `complete:invoice:${inv.id}:${provider.name}`;
+  const db = systemDb();
+  const [dupe] = await db.select().from(t.invoicePayment).where(eq(t.invoicePayment.idempotencyKey, idem));
+  if (dupe?.providerToken && dupe.status === "pending_payment") return { payment: dupe, checkout: { provider: provider.name, token: dupe.providerToken, publicKey: provider.publicKey, redirect: null } };
+  const [payment] = dupe ? [dupe] : await db.insert(t.invoicePayment).values({ invoiceId: inv.id, amountCents: inv.totalCents, provider: provider.name, idempotencyKey: idem }).returning();
+  const back = `${appUrl}${signedPath}`;
+  const description = `Complete invoice ${inv.number}`;
+  const [mgr] = await db.select({ email: t.staffUser.email }).from(t.staffUser).innerJoin(t.billingInvoice, eq(t.billingInvoice.venueId, t.staffUser.venueId)).where(and(eq(t.billingInvoice.id, inv.id), eq(t.staffUser.role, "admin"))).limit(1);
+  const p = await provider.createOrder({
+    amountCents: inv.totalCents,
+    currency: "EUR",
+    reference: payment.id,
+    description,
+    lineItems: [{ name: description, quantity: 1, unitPriceCents: inv.totalCents, totalCents: inv.totalCents, externalId: null }],
+    discountCents: 0,
+    customer: { email: mgr?.email ?? process.env.BILLING_EMAIL ?? "billing@northwestcomplete.com", firstName: inv.venueName, lastName: "Venue" },
+    urls: { ok: `${back}&paid=1`, cancel: `${back}&cancelled=1`, notify: `${appUrl}/api/webhooks/complete/${provider.name}` },
+  });
+  const [u] = await db.update(t.invoicePayment).set({ providerOrderId: p.providerOrderId, providerToken: p.token }).where(eq(t.invoicePayment.id, payment.id)).returning();
+  return { payment: u, checkout: { provider: provider.name, token: p.token, publicKey: provider.publicKey, redirect: p.redirect } };
+}
+
+/** Settles a verified invoice payment: the payment and its invoice are marked paid. Idempotent. */
+export async function settleInvoicePayment(paymentId: string, now = new Date()) {
+  return systemDb().transaction(async (tx) => {
+    const [p] = await tx.update(t.invoicePayment).set({ status: "paid", paidAt: now }).where(and(eq(t.invoicePayment.id, paymentId), eq(t.invoicePayment.status, "pending_payment"))).returning();
+    if (!p) return false;
+    await tx.update(t.billingInvoice).set({ status: "paid" }).where(and(eq(t.billingInvoice.id, p.invoiceId), eq(t.billingInvoice.status, "issued")));
+    return true;
+  });
 }

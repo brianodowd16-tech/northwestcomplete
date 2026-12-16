@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Feature } from "./features";
 
 /**
@@ -66,3 +67,20 @@ export function quote(input: { modules: PlanModule[]; venues: number }) {
     perVenueBilledCents: Math.round(monthlyExVatCents / venues),
   };
 }
+
+/** The signed part of an invoice's pay-by-card link, so invoice ids can't be guessed into a payment page. */
+export const invoicePayToken = (invoiceId: string, secret: string) => createHmac("sha256", secret).update(`invoice-pay:${invoiceId}`).digest("base64url").slice(0, 32);
+export function checkInvoicePayToken(invoiceId: string, token: string | null | undefined, secret: string): boolean {
+  const want = Buffer.from(invoicePayToken(invoiceId, secret)), got = Buffer.from(String(token ?? ""));
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+/** Complete's company details for terms, invoices and footers. Blanks are filled in before launch. */
+export const COMPANY = {
+  name: "Northwest Complete Ltd",
+  number: "",
+  office: "",
+  vatNumber: "",
+  email: "",
+  site: "northwestcomplete.com",
+} as const;

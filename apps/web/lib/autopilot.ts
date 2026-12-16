@@ -1,9 +1,9 @@
 import "server-only";
-import { formatEur, nudgeEmail, nudgeStage, previousMonth, type Statement } from "@round/core";
+import { formatEur, invoicePayToken, nudgeEmail, nudgeStage, previousMonth, type Statement } from "@round/core";
 import { activeVenues, issueInvoice, liveVenueList, managerEmails, markAlertsNotified, markInvoiceEmailed, pruneData, recordError, setupMissing, syncAlerts, venueHealth, venuesInSetup } from "@round/db/platform";
 import type { Venue } from "@round/db/services";
 import { sendEmail } from "./mail";
-import { appUrl } from "./server";
+import { appUrl, sessionSecret } from "./server";
 
 // The jobs that let Complete run many venues without anyone stepping in.
 
@@ -59,7 +59,7 @@ export async function monthlyBilling(now = new Date()) {
     try {
       const { invoice } = await issueInvoice(v, year, month);
       if (invoice.emailedAt || invoice.totalCents <= 0) continue;
-      const text = invoiceText(v, invoice.number, invoice.period, invoice.statement as Statement);
+      const text = invoiceText(v, invoice.number, invoice.period, invoice.statement as Statement) + `\n\nPay by card: ${appUrl()}/pay/invoice/${invoice.id}?s=${invoicePayToken(invoice.id, sessionSecret())}\nDue within 14 days.`;
       for (const email of await managerEmails(v)) await sendEmail(email, `Complete invoice ${invoice.number}: ${formatEur(invoice.totalCents)}`, text, process.env.BILLING_EMAIL || undefined, undefined, `invoice:${invoice.id}:${email}`);
       if (process.env.BILLING_EMAIL) await sendEmail(process.env.BILLING_EMAIL, `Issued ${invoice.number} to ${v.name}`, text, undefined, undefined, `invoice:${invoice.id}:copy`);
       await markInvoiceEmailed(v, invoice.id);

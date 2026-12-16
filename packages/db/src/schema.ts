@@ -1378,6 +1378,20 @@ export const completePayment = pgTable("complete_payment", {
   createdAt: createdAt(),
 });
 
+/** A venue paying Complete's monthly invoice by card, through Complete's own merchant account. Settled once, on the verified notification. */
+export const invoicePayment = pgTable("invoice_payment", {
+  id: id(),
+  invoiceId: uuid("invoice_id").notNull().references(() => billingInvoice.id),
+  amountCents: integer("amount_cents").notNull(),
+  status: text("status", { enum: ["pending_payment", "paid", "cancelled"] }).notNull().default("pending_payment"),
+  provider: text("provider").notNull(),
+  providerOrderId: text("provider_order_id").unique(),
+  providerToken: text("provider_token"),
+  idempotencyKey: text("idempotency_key").notNull().unique(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
 // ---------------------------------------------------------------- sponsorship
 
 /** A sponsor's placements in the app, e.g. Drumhierny Woodland Hideaway as the wedding partner. */

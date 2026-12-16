@@ -148,7 +148,7 @@ export function BusinessSignup({ modules, kind, venues }: { modules?: string; ki
         <input type="checkbox" name="exampleMenu" defaultChecked /> Start with an example menu I can edit
       </label>
       <label className="toggle small">
-        <input type="checkbox" name="acceptTerms" required /> I agree to the terms of service and the data processing agreement
+        <input type="checkbox" name="acceptTerms" required /> I agree to the <a href="/terms" target="_blank">terms of service</a> and the <a href="/dpa" target="_blank">data processing agreement</a>
       </label>
       {error && <div className="error">{error}</div>}
       <button className="btn block" disabled={busy}>

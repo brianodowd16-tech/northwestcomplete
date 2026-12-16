@@ -32,6 +32,7 @@ export default async function Pricing({ searchParams }: { searchParams: Promise<
         <p className="small" style={{ margin: 0 }}><b>Can I change modules later?</b> Yes, in Settings › Features. Your next monthly invoice follows what you have on.</p>
         <p className="small" style={{ margin: 0 }}><b>Where is my data?</b> In the EU, exportable and deletable, with a data processing agreement.</p>
       </section>
+      <p className="small muted" style={{ margin: 0 }}><Link href="/terms">Terms of service</Link> · <Link href="/dpa">Data processing agreement</Link> · <Link href="/privacy">Guest privacy</Link></p>
     </div>
   );
 }
