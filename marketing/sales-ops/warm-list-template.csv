@@ -1,0 +1,4 @@
+name,business,role,country,channel,relationship,segment,date contacted,reply,call booked,outcome,referrals given,notes
+EXAMPLE Aoife Fakename,EXAMPLE Harbour Guesthouse,Owner,Ireland,WhatsApp,Former colleague,Hospitality,2026-12-16,Yes,2026-12-18,Audit paid,2,EXAMPLE ROW: delete before use
+EXAMPLE Marco Testperson,EXAMPLE Valletta Dental,Practice manager,Malta,LinkedIn,Met at a conference,Clinics,2026-12-16,No,,,0,EXAMPLE ROW: delete before use
+EXAMPLE Sam Placeholder,EXAMPLE Placeholder & Co Accountants,Partner,United Kingdom,email,Friend of a friend,Accountant (introducer),2026-12-17,Yes,2026-12-19,Introducer agreed,1,EXAMPLE ROW: delete before use

@@ -1,0 +1,3 @@
+opportunity,contact,business,country,source engine,stage,value (EUR),next action,due date,owner,last updated,notes
+EXAMPLE 1,EXAMPLE Aoife Fakename,EXAMPLE Harbour Guesthouse,Ireland,Warm network,Call booked,1000,Hold the 20-minute call and send the payment link,2026-12-18,Brían,2026-12-16,EXAMPLE ROW: delete before use
+EXAMPLE 2,EXAMPLE Sam Placeholder,EXAMPLE Placeholder & Co Accountants,United Kingdom,Accountant introducers,Replied,0,Send the introducer one-pager and ask for one client name,2026-12-17,Brían,2026-12-16,EXAMPLE ROW: delete before use

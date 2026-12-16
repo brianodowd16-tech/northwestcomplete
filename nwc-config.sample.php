@@ -33,6 +33,19 @@ return [
 
     // --- Admin ---
     'admin_key' => '',                    // long random string; needed to open /api/xero-connect.php
+    'link_secret' => '',                  // long random string that signs clients' pre-audit links;
+                                          // blank = use admin_key. Changing it breaks links already sent.
+
+    // --- Founding client offer (shown by /api/founding.php) ---
+    'founding_enabled'      => false,     // true to show the founding offer and places left
+    'founding_total'        => 35,        // number of founding places
+    'founding_deadline'     => '2027-01-15', // last day of the offer (YYYY-MM-DD)
+    'founding_start'        => '2026-12-16', // paid audits from this date count as places taken
+    'founding_taken_offset' => 0,         // add places taken offline (invoiced, not paid on the site)
+
+    // Follow-up emails (api/cron.php, every 15 minutes) need no settings: abandoned checkout,
+    // enquiry nudge, referral ask 1-7 days after payment, feedback after 10 days, and self-check
+    // day 3 tip and day 8 offer. booking_url, if set, is used for the free call link.
 
     // --- Xero (developer.xero.com > My Apps > New app, "Web app") ---
     // Redirect URI: https://northwestcomplete.com/api/xero-connect.php

@@ -54,6 +54,7 @@ if ($method === 'GET') {
         'ref'          => $ref,
         'paid'         => $paid,
         'submitted_at' => $saved['submitted_at'] ?? null,
+        'updated_at'   => $saved['updated_at'] ?? null,
         'answers'      => $saved['answers'] ?? null,
         // Prefill from the booking when nothing is saved yet.
         'order'        => [
@@ -159,4 +160,4 @@ if (!$mailed) {
     error_log("NWC pre-audit team email failed for $ref");
 }
 
-json_out(['ok' => true, 'submitted_at' => $record['submitted_at']]);
+json_out(['ok' => true, 'submitted_at' => $record['submitted_at'], 'updated_at' => $record['updated_at']]);

@@ -753,9 +753,12 @@ function save_lead(array $lead): string
     return $lead['ref'];
 }
 
+/** Saves changes to a lead, keeping any fields (such as created_at) the caller's copy lacks. */
 function update_lead(array $lead): void
 {
-    write_json(store_dir('leads') . '/' . $lead['ref'] . '.json', $lead);
+    $path = store_dir('leads') . '/' . $lead['ref'] . '.json';
+    $existing = is_readable($path) ? json_decode((string) file_get_contents($path), true) : null;
+    write_json($path, array_merge(is_array($existing) ? $existing : [], $lead));
 }
 
 function nwc_state(): array
@@ -879,7 +882,7 @@ function email_referral_ask(array $o): bool
     return send_personal($o['email'], 'Thank you, and a small favour',
         "Hi " . first_name($o['name']) . ",\n\nThank you for booking your systems audit. I'm looking forward to it.\n\n"
         . "A small favour, only if someone comes to mind: do you know two business owners who'd benefit from the same look at their systems? "
-        . "The easiest start for them is our free 2-minute self-check, which emails them their score and what to fix first:\n\n$link\n\n"
+        . "The easiest start for them is our free 3-minute self-check, which emails them their score and what to fix first:\n\n$link\n\n"
         . "Feel free to forward this email, or just reply with their names and I'll take it gently from there. No pressure at all.\n" . followup_footer());
 }
 

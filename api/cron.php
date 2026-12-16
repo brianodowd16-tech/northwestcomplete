@@ -7,8 +7,11 @@
  * Each step sends at most one email per person and records that it did:
  *  1. Checkouts left unfinished for 45 minutes get a friendly nudge.
  *  2. Enquiries with no booking after 2 days get a gentle follow-up.
- *  3. Paid audits get a feedback and testimonial request after 10 days.
- *  4. Every Monday you get a one-page summary of the week.
+ *  3. Paid audits get a thank-you and referral ask 1 to 7 days after payment.
+ *  4. Paid audits get a feedback and testimonial request after 10 days.
+ *  5. Self-check leads get one practical tip on day 3 and an offer (free call or audit) on day 8,
+ *     unless they have already paid; nothing is sent once a lead is 14 days old.
+ *  6. Every Monday you get a one-page summary of the week.
  */
 require __DIR__ . '/_lib.php';
 
@@ -29,7 +32,7 @@ if (!flock($lock, LOCK_EX | LOCK_NB)) {
 
 $now = time();
 $age = fn (?string $iso) => $iso ? $now - strtotime($iso) : PHP_INT_MAX;
-$report = ['abandoned' => 0, 'nudged' => 0, 'feedback' => 0, 'digest' => false, 'errors' => []];
+$report = ['abandoned' => 0, 'nudged' => 0, 'referral' => 0, 'feedback' => 0, 'selfcheck_tip' => 0, 'selfcheck_offer' => 0, 'digest' => false, 'errors' => []];
 $step = function (string $name, callable $fn) use (&$report) {
     try {
         $fn();
@@ -41,6 +44,7 @@ $step = function (string $name, callable $fn) use (&$report) {
 
 $orders = list_store('orders');
 $emailsWithOrders = array_flip(array_map(fn ($o) => strtolower($o['email']), $orders));
+$emailsPaid = array_flip(array_map(fn ($o) => strtolower($o['email']), array_filter($orders, fn ($o) => ($o['status'] ?? '') === 'paid')));
 
 $step('abandoned', function () use ($orders, $age, &$report) {
     foreach ($orders as $o) {
@@ -67,6 +71,19 @@ $step('nudge', function () use ($age, $emailsWithOrders, &$report) {
     }
 });
 
+$step('referral', function () use ($orders, $age, &$report) {
+    foreach ($orders as $o) {
+        $a = $age($o['paid_at'] ?? null);
+        if (($o['status'] ?? '') === 'paid' && empty($o['referral_at']) && $a > 86400 && $a < 7 * 86400) {
+            if (email_referral_ask($o)) {
+                $o['referral_at'] = gmdate('c');
+                save_record($o);
+                $report['referral']++;
+            }
+        }
+    }
+});
+
 $step('feedback', function () use ($orders, $age, &$report) {
     foreach ($orders as $o) {
         $a = $age($o['paid_at'] ?? null);
@@ -75,6 +92,41 @@ $step('feedback', function () use ($orders, $age, &$report) {
                 $o['feedback_at'] = gmdate('c');
                 save_record($o);
                 $report['feedback']++;
+            }
+        }
+    }
+});
+
+// Self-check leads: day 3 tip (fu1_at), day 8 offer (fu2_at). One of each per email address.
+$step('selfcheck', function () use ($age, $emailsPaid, &$report) {
+    $leads = array_filter(list_store('leads'), fn ($l) => ($l['type'] ?? '') === 'self-check' && !empty($l['email']));
+    $sent = ['fu1_at' => [], 'fu2_at' => []];
+    foreach ($leads as $l) {
+        foreach ($sent as $flag => $_) {
+            if (!empty($l[$flag])) {
+                $sent[$flag][strtolower($l['email'])] = true;
+            }
+        }
+    }
+    foreach ($leads as $l) {
+        $email = strtolower($l['email']);
+        $a = $age($l['created_at'] ?? null);
+        if (isset($emailsPaid[$email]) || $a > 14 * 86400) {
+            continue;
+        }
+        if (empty($l['fu1_at']) && $a > 3 * 86400 && !isset($sent['fu1_at'][$email])) {
+            if (email_selfcheck_tip($l)) {
+                $l['fu1_at'] = gmdate('c');
+                update_lead($l);
+                $sent['fu1_at'][$email] = true;
+                $report['selfcheck_tip']++;
+            }
+        } elseif (empty($l['fu2_at']) && !empty($l['fu1_at']) && $age($l['fu1_at']) > 86400 && $a > 8 * 86400 && !isset($sent['fu2_at'][$email])) {
+            if (email_selfcheck_offer($l)) {
+                $l['fu2_at'] = gmdate('c');
+                update_lead($l);
+                $sent['fu2_at'][$email] = true;
+                $report['selfcheck_offer']++;
             }
         }
     }

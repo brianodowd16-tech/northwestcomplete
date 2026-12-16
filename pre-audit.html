@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Before Your Audit | Northwest Complete</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#07090f">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .pa { max-width: 820px; }
+    .pa__section { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 24px 22px; margin: 0; display: grid; gap: 16px; }
+    .pa__section legend { float: left; width: 100%; padding: 0; font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--text); }
+    .pa__intro, .pa__hint, .pa__muted { color: var(--muted); font-size: .93rem; font-weight: 400; }
+    .pa__req { color: var(--accent); }
+    .pa__list { display: grid; gap: 10px; }
+    .pa__row { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+    .pa__row input { min-width: 0; }
+    @media (min-width: 720px) { .pa__row { grid-template-columns: 2fr 2fr 1fr 1fr; } .pa__section { padding: 32px; } }
+    .pa__add { justify-self: start; }
+    .pa__done, .pa__msg { padding: 32px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 14px; }
+    .pa__done:focus { outline: none; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="top">
+    <div class="wrap nav__inner">
+      <a href="index.html" class="brand" aria-label="Northwest Complete home">
+        <img class="brand__logo" src="assets/logo-horizontal.svg" alt="Northwest Complete" width="244" height="34">
+      </a>
+      <nav class="nav__links" aria-label="Main">
+        <a href="index.html#audit">The audit</a>
+        <a href="index.html#process">How it works</a>
+        <a href="about.html">About</a>
+        <a href="case-studies.html">Our work</a>
+        <a href="team.html">Leadership</a>
+        <a href="index.html#faq">FAQ</a>
+      </nav>
+      <a href="index.html#welcome" class="btn btn--sm">Talk to Brían</a>
+      <button class="nav__toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+        <span></span><span></span>
+      </button>
+    </div>
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <a href="index.html#audit">The audit</a>
+      <a href="index.html#process">How it works</a>
+      <a href="about.html">About</a>
+        <a href="case-studies.html">Our work</a>
+      <a href="team.html">Leadership</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="index.html#welcome" class="btn">Talk to Brían</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero page-hero--compact">
+      <div class="hero__glow" aria-hidden="true"></div>
+      <div class="wrap page-hero__inner">
+        <p class="eyebrow"><span class="dot"></span> About 15 minutes</p>
+        <h1>Before your <span class="grad">audit</span></h1>
+        <p class="lead">A few facts about your business, so your audit day is spent finding fixes, not asking questions. Guesses are fine. Your answers save on this device as you go, so you can come back later.</p>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="wrap pa">
+        <div class="pa__msg" id="pa-msg" role="status" aria-live="polite"><p>Loading your form…</p></div>
+
+        <form class="form" id="pa-form" novalidate hidden>
+          <div class="form__hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div id="pa-sections" class="form"></div>
+          <p class="pa__muted">Fields marked <span class="pa__req">*</span> are needed. Everything else helps but can wait for the audit day.</p>
+          <button type="submit" class="btn btn--block">Send my answers <span aria-hidden="true">→</span></button>
+          <p class="form__status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="pa__done" id="pa-done" hidden tabindex="-1">
+          <p class="eyebrow">Received</p>
+          <h2>Thank you. That's everything we need.</h2>
+          <p class="pa__muted">Here's what happens next:</p>
+          <ol class="pa__muted">
+            <li>Brían or Ibrahim reads your answers and emails you to confirm your audit date, within one working day.</li>
+            <li>On the day, we work through your systems with you remotely.</li>
+            <li>You get your plain-English action plan with fixed prices.</li>
+          </ol>
+          <p class="pa__muted">Need to change something? <button type="button" class="btn btn--ghost btn--sm" id="pa-edit">Edit my answers</button></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div>
+        <a href="index.html" class="brand brand--footer"><img class="brand__logo" src="assets/logo-horizontal.svg" alt="Northwest Complete" width="288" height="40"></a>
+        <p class="footer__tag">Systems that work together.</p>
+        <div class="footer__social">
+          <a class="social" href="https://www.instagram.com/northwestcomplete/" target="_blank" rel="noopener noreferrer" aria-label="Northwest Complete on Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.1"/></svg><span>Instagram</span></a>
+          <a class="social" href="https://www.linkedin.com/in/br%C3%ADanodowd/" target="_blank" rel="noopener noreferrer" aria-label="Brían O'Dowd on LinkedIn (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6.4" cy="6.2" r="2"/><rect x="4.8" y="9.4" width="3.2" height="9.8"/><path d="M10.4 9.4h3.1v1.4c.5-.9 1.6-1.7 3.3-1.7 3.1 0 3.7 2 3.7 4.5v5.6h-3.2v-5c0-1.2 0-2.6-1.7-2.6s-2 1.2-2 2.5v5.1h-3.2z"/></svg><span>LinkedIn</span></a>
+        </div>
+      </div>
+      <nav class="footer__links" aria-label="Footer">
+        <a href="index.html#audit">The audit</a>
+        <a href="about.html">About</a>
+        <a href="case-studies.html">Our work</a>
+        <a href="team.html">Leadership</a>
+        <a href="book-audit.html">Contact</a>
+        <a href="malta.html">Malta</a>
+        <a href="terms.html">Terms and refunds</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </div>
+    <div class="wrap footer__legal">
+      <p>© <span id="year">2026</span> Northwest Complete Limited. All rights reserved.</p>
+      <p class="footer__tm">Third-party names and logos are trademarks of their respective owners and are used to identify the software we work with. Brand icons via Simple Icons (CC0).</p>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+  <script src="pre-audit.js" defer></script>
+  <script src="founding.js" defer></script>
+</body>
+</html>
