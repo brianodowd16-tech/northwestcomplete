@@ -41,7 +41,8 @@ blockquote{margin:8px 0 0;padding:12px 14px;background:var(--soft);border-radius
 <div class="grid">
 <label>Name<input id="d-name" required></label><label>Business<input id="d-business"></label>
 <label>Country<input id="d-country" list="countries"></label><label>Phone or email<input id="d-contact"></label>
-<label>Package<select id="d-package"></select></label><label>Value (€)<input id="d-value" type="number" min="0" step="100"></label>
+<label>Package<select id="d-package"></select></label><label>Market<select id="d-segment"></select></label>
+<label>Year-1 value (€)<input id="d-value" type="number" min="0" step="100"></label><label>Monthly (€)<input id="d-monthly" type="number" min="0" step="10"></label>
 <label>Stage<select id="d-stage"></select></label><label>Lead source<select id="d-engine"></select></label>
 <label>Owner<select id="d-owner"></select></label><label>Self-check score<input id="d-score" type="number" min="0" max="10"></label>
 <label>Next action<input id="d-next"></label><label>Due<input id="d-due" type="date"></label>
@@ -56,7 +57,23 @@ blockquote{margin:8px 0 0;padding:12px 14px;background:var(--soft);border-radius
 const START = "2026-12-16", YEAR_END = "2026-12-31", FOUNDING_END = "2027-01-15", PLAT_END = "2027-02-28";
 const FOUNDING_TOTAL = 35, PLAT_MIN = 20000, REVENUE_TARGET = 1000000;
 const STAGES = ["Contacted", "Replied", "Call booked", "Call held", "Proposal sent", "Won", "Lost"];
-const PACKAGES = { "Systems audit": 1000, "Platinum": 20000, "Other project": 0 };
+// Draft pricing for Brían to approve: change it here and everything follows.
+const TIERS = [
+  { name: "Core", setup: 1000, monthly: 490, gaps: 0, gets: "Microsoft 365, security and backup set up and run, subscription clean-up, support" },
+  { name: "Growth", setup: 2500, monthly: 1250, gaps: 3, gets: "Core, plus one system connection (bookings or tills into Xero) and a live dashboard" },
+  { name: "Platinum", setup: 5000, monthly: 1750, gaps: 5, gets: "Growth, plus CRM, payroll automation, up to 3 system connections and a monthly review" },
+  { name: "Platinum Plus", setup: 10000, monthly: 4200, gaps: 8, gets: "Platinum, plus custom software or ERP, door access and cameras, multiple sites and a dedicated team" },
+];
+const TERM = 12, PAY_IN_FULL_OFF = 0.10, PRICE_RISE = 0.20, RISE_DATE = "2027-01-16";
+const yearOne = (t) => t.setup + t.monthly * TERM;
+const PACKAGES = { "Systems audit": [1000, 0], ...Object.fromEntries(TIERS.map((t) => [t.name, [yearOne(t), t.monthly]])), "Other project": [0, 0] };
+const SEGMENTS = ["Hospitality", "Accounting practice", "Other business"];
+function tierFor(gaps, staff, sites) {
+  let i = TIERS.filter((t) => gaps >= t.gaps).length - 1;
+  if (staff >= 20) i = Math.max(i, 2);
+  if (staff >= 50 || sites >= 2) i = 3;
+  return TIERS[Math.max(0, i)];
+}
 const ENGINES = ["Warm network", "Accountant introducer", "Buyer referral", "LinkedIn", "Borrowed audience", "Website"];
 const ENGINE_TARGET = { "Warm network": 12, "Accountant introducer": 8, "Buyer referral": 6, "LinkedIn": 6, "Borrowed audience": 3, "Website": 0 };
 const OWNERS = ["Brían", "Dina", "Ibrahim"];
@@ -65,7 +82,7 @@ const SCRIPTS = [
   ["Warm network", "Hi {Name}, I've launched Northwest Complete. We connect the booking, payments and accounts systems businesses run on, so nothing is typed twice. I'm taking 35 founding clients: a €1,000 systems audit, credited in full against any project. Do you know a business owner who'd want this, or is it something for {Business}?"],
   ["Accountant", "Hi {Name}, we're taking 35 founding clients for our systems audit: €1,000, credited in full against any project, and we send you a 1-page findings summary for each client you refer. Any clients who still retype figures into Xero every month?"],
   ["Referral ask (day they pay)", "Thanks for booking, {Name}. Founding places are limited to 35. Who are 2 business owners you'd like to give one to? I'll mention you sent me."],
-  ["Platinum (on the findings call)", "You've seen what the audit found and what it costs you each month. Platinum fixes all of it as one fixed-price project, and your €1,000 audit is credited against it. Shall I send the scope and price this week?"],
+  ["Findings call close", "You've seen what the audit found and what it costs you each month. Based on it, {Tier} fixes all of it: {Setup} to set up, then {Monthly} a month, and your €1,000 audit comes off the setup. Founding prices are locked for life for the first 35 clients. Shall we start on Monday?"],
   ["LinkedIn, on acceptance", "Thanks for connecting, {Name}. One question I'm asking owners: what takes your team the most time between a booking coming in and it reaching the accounts?"],
 ];
 
@@ -80,7 +97,8 @@ const opts = (list, sel) => list.map((o) => `<option${o === sel ? " selected" : 
 
 let db = null, deals = [], tasks = [], ready = { deals: false, tasks: false };
 let view = "mission", stageFilter = "Open", editing = null, answers = Array(10).fill(null);
-const VIEWS = { mission: "Mission", pipeline: "Pipeline", selfcheck: "Self-check", offer: "Offer", actions: "Actions" };
+const VIEWS = { mission: "Mission", pipeline: "Pipeline", selfcheck: "Self-check", quote: "Quote", offer: "Offer", actions: "Actions" };
+let q = { gaps: 5, staff: 10, sites: 1, segment: "Hospitality", name: "", business: "" };
 
 function stats() {
   const won = deals.filter((d) => d.stage === "Won");
@@ -91,7 +109,8 @@ function stats() {
   const founding = audits(FOUNDING_END);
   return { audits31: audits(YEAR_END), founding, plat, revenue, places: Math.max(0, FOUNDING_TOTAL - founding),
     perDay: daysTo(FOUNDING_END) ? Math.round((Math.max(0, FOUNDING_TOTAL - founding) / daysTo(FOUNDING_END)) * 10) / 10 : 0,
-    pipeValue: deals.filter((d) => !["Won", "Lost"].includes(d.stage)).reduce((s, d) => s + num(d.value), 0) };
+    pipeValue: deals.filter((d) => !["Won", "Lost"].includes(d.stage)).reduce((s, d) => s + num(d.value), 0),
+    mrr: won.reduce((s, d) => s + num(d.monthly), 0) };
 }
 const goal = (label, done, target, end, money) => `<div class="goal"><p><span>${esc(label)}</span><span class="mute">${money ? eur(done) + " / " + eur(target) : done + " / " + target} · ${daysTo(end)} days left</span></p><div class="bar"><i style="width:${pct(done, target)}%"></i></div></div>`;
 
@@ -113,6 +132,8 @@ function vMission() {
     <div><b>${s.perDay}</b><small class="mute">audits needed a day</small></div>
     <div><b>${eur(s.pipeValue)}</b><small class="mute">open pipeline</small></div>
     <div><b>${eur(s.revenue)}</b><small class="mute">won since 16 Dec</small></div>
+    <div><b>${eur(s.mrr)}</b><small class="mute">monthly recurring</small></div>
+    <div><b>${eur(s.mrr * 12)}</b><small class="mute">recurring a year</small></div>
   </div>
   <h2>Call now</h2>
   <div class="list">${hot.length ? hot.map(dealRow).join("") : '<p class="empty">No hot leads. Deals with a self-check score of 0 to 5 show here.</p>'}</div>
@@ -125,7 +146,7 @@ function vMission() {
 function dealRow(d) {
   const plat = num(d.value) >= PLAT_MIN;
   return `<div class="row deal" data-id="${esc(d.id)}" tabindex="0" role="button"><span><b>${esc(d.name)}</b> <span class="mute">· ${esc(d.business)}${d.country ? " · " + esc(d.country) : ""}</span><br><small class="mute">${esc(d.next || "No next action")}${d.due ? " · " + esc(d.due) : ""}${d.owner ? " · " + esc(d.owner) : ""}</small></span>
-  <span>${d.score !== "" && d.score != null ? `<span class="${num(d.score) <= 5 ? "hot" : "mute"}">${num(d.score)}/10</span> ` : ""}<span class="pill ${d.stage === "Won" ? "won" : plat ? "plat" : ""}">${esc(d.stage)}</span><br><small class="mute">${esc(d.package || "")} ${num(d.value) ? eur(d.value) : ""}</small></span></div>`;
+  <span>${d.score !== "" && d.score != null ? `<span class="${num(d.score) <= 5 ? "hot" : "mute"}">${num(d.score)}/10</span> ` : ""}<span class="pill ${d.stage === "Won" ? "won" : plat ? "plat" : ""}">${esc(d.stage)}</span><br><small class="mute">${esc(d.package || "")} ${num(d.value) ? eur(d.value) : ""}${num(d.monthly) ? " · " + eur(d.monthly) + "/mo" : ""}</small></span></div>`;
 }
 
 function vPipeline() {
@@ -144,7 +165,7 @@ function vSelfcheck() {
   ${SC.questions.map((q, i) => `<div class="q"><span><b>${i + 1}.</b> ${esc(q.q)}</span><span class="yn"><button data-a="${i}:1" aria-pressed="${answers[i] === true}">Yes</button><button data-a="${i}:0" aria-pressed="${answers[i] === false}">No</button></span></div>`).join("")}
   ${done ? `<h2>Result</h2><div class="score">${score}<small class="mute" style="font-size:20px"> / 10</small></div><p><b>${esc(band.title)}</b> <span class="mute">${esc(band.next)}</span></p>
   ${gaps.map((g) => `<div class="gap"><b>${esc(g.area)}</b><br><span class="mute">${esc(g.fix)}</span></div>`).join("")}
-  <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="pri" id="sc-save">Save to pipeline</button><button id="sc-reset">Start again</button></div>`
+  <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="pri" id="sc-quote">Quote this client</button><button id="sc-save">Save to pipeline</button><button id="sc-reset">Start again</button></div>`
   : `<p class="mute" style="margin-top:16px">${answers.filter((a) => a !== null).length} of 10 answered</p>`}`;
 }
 
@@ -154,9 +175,25 @@ function vOffer() {
   <div class="row"><span><b>1. Free self-check</b><br><small class="mute">10 questions on the call or at northwestcomplete.com/self-check.html</small></span><span class="mute">Free</span></div>
   <div class="row"><span><b>2. Systems audit</b><br><small class="mute">Software, data flow, equipment, security, backup and costs. 1 remote day, then a plain-English plan with fixed prices.</small></span><b>€1,000</b></div>
   <div class="row"><span><b>Founding credit</b><br><small class="mute">Book by 15 January: the €1,000 is credited in full against any project started within 6 months. ${s.places} of 35 places left.</small></span><span class="mute">Until 15 Jan</span></div>
-  <div class="row"><span><b>3. Platinum</b><br><small class="mute">The full fix as one fixed-price project, scoped from the audit. Offer it on the findings call.</small></span><b>From €20,000</b></div></div>
-  <p class="mute"><small>Platinum's contents and pricing tiers are for Brían to confirm. Book audits at northwestcomplete.com/book-audit.html.</small></p>
+  </div>
+  <h2>3. The tiers (the audit places the client; ${TERM}-month minimum)</h2><div class="list">
+  ${TIERS.map((t) => `<div class="row"><span><b>${esc(t.name)}</b><br><small class="mute">${esc(t.gets)}</small></span><span><b>${eur(t.monthly)}/mo</b><br><small class="mute">${eur(t.setup)} setup · ${eur(yearOne(t))} year 1</small></span></div>`).join("")}</div>
+  <p class="mute"><small>Pay the year in full: ${Math.round(PAY_IN_FULL_OFF * 100)}% off. The first 35 clients keep founding prices for life; list prices rise ${Math.round(PRICE_RISE * 100)}% from ${RISE_DATE}. Draft pricing for Brían to approve. Delivered by Ibrahim's team from a checklist.</small></p>
   <h2>Scripts</h2>${SCRIPTS.map(([t, x], i) => `<div style="margin-bottom:16px"><b>${esc(t)}</b><blockquote>${esc(x)}</blockquote><button class="copy" data-copy="${i}">Copy</button></div>`).join("")}`;
+}
+
+function quoteText(t) {
+  const credit = Math.max(0, t.setup - 1000);
+  return `Hi ${q.name || "{Name}"}, thank you for the audit time. Based on what we found at ${q.business || "{Business}"}, ${t.name} fixes it: ${t.gets}.\n\nSetup: ${eur(t.setup)}, less your €1,000 audit credit = ${eur(credit)}.\nThen ${eur(t.monthly)} a month, ${TERM}-month minimum. Or pay the year in full and save ${Math.round(PAY_IN_FULL_OFF * 100)}%.\nFounding price, locked for life.\n\nReply "yes" and Ibrahim's team starts on Monday.\n\nBrían`;
+}
+function vQuote() {
+  const t = tierFor(num(q.gaps), num(q.staff), num(q.sites));
+  return `<p class="mute" style="margin-top:20px">After the audit: enter what it found. The tier and the quote write themselves.</p>
+  <div class="grid"><label>Gaps found (of 10)<input id="q-gaps" type="number" min="0" max="10" value="${esc(q.gaps)}"></label><label>Staff<input id="q-staff" type="number" min="1" value="${esc(q.staff)}"></label><label>Sites<input id="q-sites" type="number" min="1" value="${esc(q.sites)}"></label><label>Market<select id="q-segment">${opts(SEGMENTS, q.segment)}</select></label><label>Client name<input id="q-name" value="${esc(q.name)}"></label><label>Business<input id="q-business" value="${esc(q.business)}"></label></div>
+  <h2>Recommended</h2><div class="big" style="margin-top:0">${esc(t.name)}</div>
+  <div class="stats" style="margin-top:16px"><div><b>${eur(t.monthly)}</b><small class="mute">a month</small></div><div><b>${eur(Math.max(0, t.setup - 1000))}</b><small class="mute">setup after audit credit</small></div><div><b>${eur(yearOne(t))}</b><small class="mute">year 1 value</small></div><div><b>${eur(Math.round(yearOne(t) * (1 - PAY_IN_FULL_OFF)))}</b><small class="mute">paid in full</small></div></div>
+  <h2>Quote</h2><blockquote style="white-space:pre-wrap" id="q-text">${esc(quoteText(t))}</blockquote>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="pri" id="q-copy">Copy quote</button><button id="q-deal">Add as deal</button></div>`;
 }
 
 function vActions() {
@@ -171,21 +208,22 @@ function vActions() {
 function render() {
   $("nav").innerHTML = Object.entries(VIEWS).map(([k, v]) => `<a href="#${k}" ${k === view ? 'aria-current="page"' : ""}>${v}</a>`).join("");
   if (!ready.deals && ["mission", "pipeline"].includes(view)) { $("view").innerHTML = '<p class="empty">Loading the pipeline…</p>'; return; }
-  $("view").innerHTML = { mission: vMission, pipeline: vPipeline, selfcheck: vSelfcheck, offer: vOffer, actions: vActions }[view]();
+  $("view").innerHTML = { mission: vMission, pipeline: vPipeline, selfcheck: vSelfcheck, quote: vQuote, offer: vOffer, actions: vActions }[view]();
 }
 
 function openDeal(d) {
   editing = d ? d.id : null;
   $("dlgtitle").textContent = d ? "Edit deal" : "New deal";
   $("d-package").innerHTML = opts(Object.keys(PACKAGES), d?.package || "Systems audit");
+  $("d-segment").innerHTML = opts(SEGMENTS, d?.segment || "Hospitality");
   $("d-stage").innerHTML = opts(STAGES, d?.stage || "Contacted");
   $("d-engine").innerHTML = opts(ENGINES, d?.engine || "Warm network");
   $("d-owner").innerHTML = opts(OWNERS, d?.owner || "Brían");
-  for (const k of ["name", "business", "country", "contact", "value", "score", "next", "due", "notes"]) $("d-" + k).value = d?.[k] ?? (k === "value" ? 1000 : "");
+  for (const k of ["name", "business", "country", "contact", "value", "monthly", "score", "next", "due", "notes"]) $("d-" + k).value = d?.[k] ?? (k === "value" ? 1000 : "");
   $("d-del").hidden = !d;
   $("dlg").showModal();
 }
-$("d-package").addEventListener("change", () => { const v = PACKAGES[$("d-package").value]; if (v) $("d-value").value = v; });
+$("d-package").addEventListener("change", () => { const v = PACKAGES[$("d-package").value]; if (v && v[0]) { $("d-value").value = v[0]; $("d-monthly").value = v[1] || ""; } });
 
 async function saveDeal() {
   if (!db) return say("Open in Claude to save changes.");
@@ -193,7 +231,7 @@ async function saveDeal() {
   const prev = deals.find((d) => d.id === editing);
   const stage = $("d-stage").value;
   const data = { name, business: $("d-business").value.trim(), country: $("d-country").value.trim(), contact: $("d-contact").value.trim(),
-    package: $("d-package").value, value: num($("d-value").value), stage, engine: $("d-engine").value, owner: $("d-owner").value,
+    package: $("d-package").value, segment: $("d-segment").value, value: num($("d-value").value), monthly: num($("d-monthly").value), stage, engine: $("d-engine").value, owner: $("d-owner").value,
     score: $("d-score").value === "" ? "" : Math.max(0, Math.min(10, num($("d-score").value))), next: $("d-next").value.trim(), due: $("d-due").value, notes: $("d-notes").value.trim(),
     wonAt: stage === "Won" ? (prev?.wonAt || today()) : "", created: prev?.created || new Date().toISOString(), updated: new Date().toISOString() };
   const id = editing || "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -218,6 +256,9 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.filter) { stageFilter = t.dataset.filter; return render(); }
   if (t.dataset.a) { const [i, v] = t.dataset.a.split(":"); answers[+i] = v === "1"; return render(); }
   if (t.id === "sc-reset") { answers = Array(10).fill(null); return render(); }
+  if (t.id === "sc-quote") { q.gaps = answers.filter((a) => a === false).length; location.hash = "quote"; return; }
+  if (t.id === "q-copy") { try { await navigator.clipboard.writeText(quoteText(tierFor(num(q.gaps), num(q.staff), num(q.sites)))); t.textContent = "Copied"; } catch (x) { t.textContent = "Select and copy"; } return; }
+  if (t.id === "q-deal") { const tr = tierFor(num(q.gaps), num(q.staff), num(q.sites)); openDeal(null); $("d-name").value = q.name; $("d-business").value = q.business; $("d-package").value = tr.name; $("d-segment").value = q.segment; $("d-value").value = yearOne(tr); $("d-monthly").value = tr.monthly; $("d-stage").value = "Proposal sent"; $("d-next").value = "Follow up on the quote"; return; }
   if (t.id === "sc-save") { const score = answers.filter((a) => a === true).length; openDeal(null); $("d-score").value = score; $("d-engine").value = "Website"; $("d-next").value = score <= 5 ? "Offer the systems audit" : "Send the self-check results"; return; }
   if (t.dataset.copy) { try { await navigator.clipboard.writeText(SCRIPTS[+t.dataset.copy][1]); t.textContent = "Copied"; } catch (x) { t.textContent = "Select and copy"; } return; }
   if (t.id === "t-add") {
@@ -226,6 +267,13 @@ document.addEventListener("click", async (e) => {
   }
 });
 document.addEventListener("keydown", (e) => { const d = e.target.closest?.(".deal"); if (d && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDeal(deals.find((x) => x.id === d.dataset.id)); } });
+document.addEventListener("input", (e) => {
+  const k = e.target.id?.startsWith?.("q-") && e.target.id.slice(2);
+  if (!k || !(k in q)) return;
+  q[k] = e.target.value;
+  const t = tierFor(num(q.gaps), num(q.staff), num(q.sites)), pos = e.target.selectionStart, id = e.target.id;
+  render(); const el = $(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) {} }
+});
 document.addEventListener("change", async (e) => {
   const id = e.target.dataset?.task; if (!id || !db) return;
   const t = tasks.find((x) => x.id === id); if (!t) return;
