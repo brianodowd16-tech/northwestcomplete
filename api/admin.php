@@ -130,22 +130,51 @@ $gapsOf = function (array $l): string {
     return preg_match('/Gaps: (.*?)\. Country:/', (string) ($l['message'] ?? ''), $m) ? $m[1] : '';
 };
 
-/* ---- CSV exports: ?export=leads or ?export=orders ---- */
+/* ---- Quotes and plans (folders are created empty until the first one) ---- */
+$quotes = list_store('quotes');
+$plans = list_store('plans');
+$planDate = fn (array $p) => (string) ($p['created_at'] ?? $p['start_date'] ?? '');
+usort($plans, fn ($a, $b) => strcmp($planDate($b), $planDate($a)));
+$tierNames = [];
+foreach ((array) (json_decode((string) @file_get_contents(dirname(__DIR__) . '/tiers.json'), true)['tiers'] ?? []) as $t) {
+    $tierNames[strtolower((string) $t['id'])] = (string) $t['name'];
+}
+$tierLabel = function (array $r) use ($tierNames): string {
+    $t = (string) ($r['tier_name'] ?? $r['tier'] ?? $r['tier_id'] ?? '');
+    return $tierNames[strtolower($t)] ?? $t;
+};
+// Plan invoice amounts are in euros, like monthly; void or cancelled invoices are left out.
+$invoiced = fn (array $p) => array_sum(array_map(fn ($i) => is_array($i) && !in_array(strtolower((string) ($i['status'] ?? '')), ['void', 'voided', 'cancelled', 'canceled'], true) ? (float) ($i['amount'] ?? 0) : 0, (array) ($p['invoices'] ?? [])));
+$euro = fn ($v) => '€' . number_format((float) $v, 0);
+
+/* ---- CSV exports: ?export=leads, orders, quotes or plans ---- */
 $export = (string) ($_GET['export'] ?? '');
-if ($export === 'leads' || $export === 'orders') {
-    $cols = $export === 'leads'
-        ? ['created_at', 'ref', 'type', 'name', 'business', 'email', 'phone', 'country', 'lang', 'score', 'hot', 'gaps', 'service', 'source', 'message']
-        : ['created_at', 'ref', 'status', 'paid_at', 'amount', 'currency', 'name', 'business', 'email', 'phone', 'source', 'notes'];
+$exportCols = [
+    'leads' => ['created_at', 'ref', 'type', 'name', 'business', 'email', 'phone', 'country', 'lang', 'score', 'hot', 'gaps', 'service', 'source', 'message'],
+    'orders' => ['created_at', 'ref', 'status', 'paid_at', 'amount', 'currency', 'name', 'business', 'email', 'phone', 'source', 'notes'],
+    'quotes' => ['created_at', 'ref', 'status', 'tier', 'name', 'business', 'email', 'setup', 'monthly', 'credit', 'founding', 'pay_option', 'valid_until', 'order_ref'],
+    'plans' => ['start_date', 'ref', 'status', 'tier', 'name', 'business', 'email', 'monthly', 'founding', 'pay_option', 'min_end', 'next_invoice_date', 'notice_at', 'end_date', 'invoice_count', 'invoiced'],
+];
+if (isset($exportCols[$export])) {
+    $cols = $exportCols[$export];
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="nwc-' . $export . '-' . $today . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
     fputcsv($out, $cols, ',', '"', '');
-    foreach ($export === 'leads' ? $leads : $orders as $row) {
+    foreach (['leads' => $leads, 'orders' => $orders, 'quotes' => $quotes, 'plans' => $plans][$export] as $row) {
         $row['hot'] = $export === 'leads' && ($row['type'] ?? '') === 'self-check' ? ($isHot($row) ? 'yes' : 'no') : '';
         $row['gaps'] = $export === 'leads' ? $gapsOf($row) : '';
         if ($export === 'orders') {
             $row['amount'] = number_format(((int) ($row['amount'] ?? 0)) / 100, 2, '.', '');
+        }
+        if ($export === 'quotes' || $export === 'plans') {
+            $row['tier'] = $tierLabel($row);
+            $row['founding'] = !empty($row['founding']) ? 'yes' : 'no';
+        }
+        if ($export === 'plans') {
+            $row['invoice_count'] = count((array) ($row['invoices'] ?? []));
+            $row['invoiced'] = number_format($invoiced($row), 2, '.', '');
         }
         $line = [];
         foreach ($cols as $col) {
@@ -193,7 +222,7 @@ h3{margin:18px 0 8px;font-size:.95rem;color:#9aa3b5;font-weight:600}a{color:#5ee
 <h3><?= $h($label) ?></h3>
 <div class="cards"><?php foreach ($nums as $k => $n): ?><div class="card"><b><?= (int) $n ?></b><span><?= $h($k) ?></span></div><?php endforeach; ?></div>
 <?php endforeach; ?>
-<p class="muted">Download: <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=leads">leads CSV</a> · <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=orders">orders CSV</a> · <a href="audit-report.php?key=<?= $h(urlencode($key)) ?>">Audit reports</a> · <a href="mission.php?key=<?= $h(urlencode($key)) ?>">Mission control</a></p>
+<p class="muted">Download: <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=leads">leads CSV</a> · <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=orders">orders CSV</a> · <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=quotes">quotes CSV</a> · <a href="?key=<?= $h(urlencode($key)) ?>&amp;export=plans">plans CSV</a> · <a href="audit-report.php?key=<?= $h(urlencode($key)) ?>">Audit reports</a> · <a href="mission.php?key=<?= $h(urlencode($key)) ?>">Mission control</a></p>
 
 <h2>Setup</h2>
 <table><?php foreach ($checks as [$label, $ok, $fix]): ?>
@@ -229,9 +258,32 @@ h3{margin:18px 0 8px;font-size:.95rem;color:#9aa3b5;font-weight:600}a{color:#5ee
 <div class="scroll"><table><tr><th>When</th><th>Reference</th><th>Client</th><th>Status</th><th>Source</th><th>Automation</th></tr>
 <?php foreach (array_slice($orders, 0, 20) as $o): ?>
 <tr><td><?= $h(substr($o['created_at'], 0, 16)) ?></td><td><?= $h($o['ref']) ?></td><td><?= $h($o['name']) ?><br><span class="muted"><?= $h($o['email']) ?></span></td>
-<td class="<?= ($o['status'] ?? '') === 'paid' ? 'ok' : 'muted' ?>"><?= $h($o['status']) ?></td><td><?= $h($o['source'] ?: 'direct') ?></td>
+<td class="<?= ($o['status'] ?? '') === 'paid' ? 'ok' : 'muted' ?>"><?= $h($o['status']) ?></td><td><?= $h(($o['source'] ?? '') ?: 'direct') ?></td>
 <td class="muted"><?= $h(implode(', ', array_map(fn ($k, $v) => "$k: " . (is_array($v) ? 'ok' : $v), array_keys($o['automation'] ?? []), $o['automation'] ?? []))) ?></td></tr>
 <?php endforeach; ?><?php if (!$orders): ?><tr><td colspan="6" class="muted">No orders yet.</td></tr><?php endif; ?></table></div>
+
+<h2>Quotes</h2>
+<div class="scroll"><table><tr><th>Sent</th><th>Reference</th><th>Client</th><th>Tier</th><th>Setup</th><th>Monthly</th><th>Valid until</th><th>Status</th></tr>
+<?php foreach (array_slice($quotes, 0, 50) as $q): $qStatus = (string) ($q['status'] ?? 'sent'); $expired = $qStatus === 'sent' && (string) ($q['valid_until'] ?? '9999') < $today; ?>
+<tr><td><?= $h(substr((string) ($q['created_at'] ?? ''), 0, 16)) ?></td><td><?= $h($q['ref'] ?? '') ?></td>
+<td><?= $h($q['name'] ?? '') ?><br><span class="muted"><?= $h($q['business'] ?? '') ?></span><br><a href="mailto:<?= $h(rawurlencode((string) ($q['email'] ?? ''))) ?>"><?= $h($q['email'] ?? '') ?></a></td>
+<td><?= $h($tierLabel($q)) ?><?= !empty($q['founding']) ? '<br><span class="muted">founding</span>' : '' ?></td>
+<td><?= $h($euro($q['setup'] ?? 0)) ?><?= !empty($q['credit']) ? '<br><span class="muted">less ' . $h($euro($q['credit'])) . ' credit</span>' : '' ?></td>
+<td><?= $h($euro($q['monthly'] ?? 0)) ?></td><td><?= $h($q['valid_until'] ?? '') ?></td>
+<td class="<?= $qStatus === 'paid' ? 'ok' : ($expired ? 'no' : 'muted') ?>"><?= $h($expired ? 'expired' : $qStatus) ?><?= !empty($q['order_ref']) ? '<br><span class="muted">' . $h($q['order_ref']) . '</span>' : '' ?></td></tr>
+<?php endforeach; ?><?php if (!$quotes): ?><tr><td colspan="8" class="muted">No quotes yet.</td></tr><?php endif; ?></table></div>
+
+<h2>Plans</h2>
+<div class="scroll"><table><tr><th>Started</th><th>Reference</th><th>Client</th><th>Tier</th><th>Monthly</th><th>Next invoice</th><th>Minimum term ends</th><th>Status</th><th>Invoiced</th></tr>
+<?php foreach (array_slice($plans, 0, 50) as $p): $pStatus = (string) ($p['status'] ?? 'active'); ?>
+<tr><td><?= $h($p['start_date'] ?? '') ?></td><td><?= $h($p['ref'] ?? '') ?></td>
+<td><?= $h($p['name'] ?? '') ?><br><span class="muted"><?= $h($p['business'] ?? '') ?></span></td>
+<td><?= $h($tierLabel($p)) ?><?= !empty($p['founding']) ? '<br><span class="muted">founding</span>' : '' ?></td>
+<td><?= $h($euro($p['monthly'] ?? 0)) ?><?= !empty($p['pay_option']) ? '<br><span class="muted">' . $h($p['pay_option']) . '</span>' : '' ?></td>
+<td><?= $h($pStatus === 'active' ? ($p['next_invoice_date'] ?? '') : '-') ?></td><td><?= $h($p['min_end'] ?? '') ?></td>
+<td class="<?= $pStatus === 'active' && empty($p['notice_at']) ? 'ok' : ($pStatus === 'active' ? 'no' : 'muted') ?>"><?= $h($pStatus === 'active' && !empty($p['notice_at']) ? 'in notice' : $pStatus) ?><?= !empty($p['end_date']) ? '<br><span class="muted">ends ' . $h($p['end_date']) . '</span>' : '' ?></td>
+<td><?= $h($euro($invoiced($p))) ?><br><span class="muted"><?= count((array) ($p['invoices'] ?? [])) ?> invoice<?= count((array) ($p['invoices'] ?? [])) === 1 ? '' : 's' ?></span></td></tr>
+<?php endforeach; ?><?php if (!$plans): ?><tr><td colspan="9" class="muted">No plans yet.</td></tr><?php endif; ?></table></div>
 
 <h2>Self-check leads</h2>
 <div class="scroll"><table><tr><th>When</th><th>Who</th><th>Country</th><th>Score</th><th>Source</th><th>Gaps</th><th>Phone</th></tr>

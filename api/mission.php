@@ -93,6 +93,61 @@ $m['funnel'] = [
     'Paid' => $n('paid'),
 ];
 
+// Plans and quotes from the website (folders appear empty until the first quote or plan).
+$today = gmdate('Y-m-d', $now);
+$platMin = max(1, (int) $c['platinum_min']);
+$tierFile = json_decode((string) @file_get_contents(dirname(__DIR__) . '/tiers.json'), true);
+$tiers = [];
+foreach ((array) ($tierFile['tiers'] ?? []) as $t) {
+    $tiers[strtolower((string) $t['id'])] = $t;
+    $tiers[strtolower((string) $t['name'])] = $t;
+}
+$tierOf = function (array $r) use ($tiers): array {
+    $t = $tiers[strtolower((string) ($r['tier_id'] ?? $r['tier'] ?? $r['tier_name'] ?? ''))] ?? null;
+    return [(string) ($r['tier_name'] ?? $t['name'] ?? $r['tier'] ?? 'Unknown'), $t];
+};
+// Year-1 value in euros: setup + 12 x monthly. Plans may not store setup, so fall back to the tier's setup fee.
+$year1 = function (array $r) use ($tierOf): float {
+    $setup = $r['setup'] ?? ($tierOf($r)[1]['setup'] ?? 0);
+    return (float) $setup + 12 * (float) ($r['monthly'] ?? 0);
+};
+$who = fn (array $r) => strtolower(trim((string) ($r['email'] ?? ''))) ?: (string) ($r['ref'] ?? '');
+
+$plans = list_store('plans');
+$active = array_values(array_filter($plans, fn ($p) => ($p['status'] ?? 'active') === 'active'));
+$m['mrr'] = array_sum(array_map(fn ($p) => (float) ($p['monthly'] ?? 0), $active));
+$m['arr'] = $m['mrr'] * 12;
+
+// Platinum-level website clients: active plans and paid plan orders worth platinum_min or more in year 1,
+// one per client (by email), so a paid plan order and the plan it became count once.
+$platWeb = [];
+foreach (array_merge($active, $paidPlanOrders) as $r) {
+    if ($year1($r) >= $platMin) {
+        $platWeb[$who($r)] = true;
+    }
+}
+// Every client the website already knows about, to keep their Odoo deals out of the totals.
+$webEmails = $paidEmails;
+foreach (array_merge($plans, $paidPlanOrders) as $r) {
+    $webEmails[strtolower((string) ($r['email'] ?? ''))] = true;
+}
+unset($webEmails['']);
+
+// Revenue from the website since founding_start: paid audits + paid plan orders (cents) + invoices raised on plans.
+// Plan invoice amounts are in euros like monthly; an invoice tied to an order_ref is the plan order itself and is
+// already counted, and void or cancelled invoices are skipped.
+$m['audit_revenue'] = array_sum(array_map(fn ($o) => (int) ($o['amount'] ?? 0), $paid)) / 100;
+$m['plan_order_revenue'] = array_sum(array_map(fn ($o) => (int) ($o['amount'] ?? 0), $paidPlanOrders)) / 100;
+$m['plan_invoice_revenue'] = 0;
+foreach ($plans as $p) {
+    foreach ((array) ($p['invoices'] ?? []) as $inv) {
+        if (is_array($inv) && (string) ($inv['date'] ?? '') >= $start && empty($inv['order_ref'])
+            && !in_array(strtolower((string) ($inv['status'] ?? '')), ['void', 'voided', 'cancelled', 'canceled'], true)) {
+            $m['plan_invoice_revenue'] += (float) ($inv['amount'] ?? 0);
+        }
+    }
+}
+
 // Deal stages from Odoo CRM, if connected.
 $m['pipeline'] = null;
 if (odoo_enabled()) {
@@ -107,19 +162,69 @@ if (odoo_enabled()) {
         }
         $m['pipeline'] = $stages;
         $wonDom = [['type', '=', 'opportunity'], ['stage_id.is_won', '=', true], ['date_closed', '>=', $start]];
-        $won = odoo_call('crm.lead', 'search_read', ['domain' => $wonDom, 'fields' => ['expected_revenue'], 'limit' => 2000], [$wonDom, ['expected_revenue'], 0, 2000]);
-        $m['won_revenue'] = array_sum(array_map(fn ($r) => (float) ($r['expected_revenue'] ?? 0), (array) $won));
-        $m['platinum_won'] = count(array_filter((array) $won, fn ($r) => (float) ($r['expected_revenue'] ?? 0) >= (float) $c['platinum_min']));
+        $f = ['expected_revenue', 'email_from', 'description'];
+        $won = (array) odoo_call('crm.lead', 'search_read', ['domain' => $wonDom, 'fields' => $f, 'limit' => 2000], [$wonDom, $f, 0, 2000]);
+        $m['won_revenue'] = array_sum(array_map(fn ($r) => (float) ($r['expected_revenue'] ?? 0), $won));
+        // Double-count rule: website records win. A won deal counts towards the goals only if Odoo is its only
+        // source, so deals the site created itself (paid via myPOS, or naming an AUDIT-/PLAN-/QUOTE- reference)
+        // and deals for any client the site already holds (same email as a paid order or plan) are left out.
+        $odooOnly = array_values(array_filter($won, fn ($r) => !isset($webEmails[strtolower(trim((string) ($r['email_from'] ?? '')))])
+            && !preg_match('/Paid via myPOS|\b(AUDIT|PLAN|QUOTE)-\d{8}-/', (string) ($r['description'] ?? ''))));
+        $m['won_revenue_odoo_only'] = array_sum(array_map(fn ($r) => (float) ($r['expected_revenue'] ?? 0), $odooOnly));
+        $m['platinum_won'] = count(array_filter($odooOnly, fn ($r) => (float) ($r['expected_revenue'] ?? 0) >= $platMin));
     } catch (Throwable $e) {
         $m['pipeline_error'] = 'Odoo could not be reached.';
     }
 }
 
-// Revenue goal: paid audits plus won Odoo deals since the start.
+// Goals by revenue_deadline: website money plus Odoo-only wins; Platinum = website plans plus Odoo-only wins.
 $revDeadline = (string) $c['revenue_deadline'];
-$m['revenue_goal'] = ['label' => 'Revenue by ' . date('j M', strtotime($revDeadline)), 'done' => round($m['revenue'] + ($m['won_revenue'] ?? 0)), 'target' => (int) $c['revenue_target'], 'days' => $daysTo($revDeadline)];
-$platMin = max(1, (int) $c['platinum_min']);
-$m['platinum_goal'] = ['label' => 'Platinum clients (€' . number_format($platMin / 1000) . 'k+) by ' . date('j M', strtotime($revDeadline)), 'done' => (int) ($m['platinum_won'] ?? 0), 'target' => (int) ceil($c['revenue_target'] / $platMin), 'days' => $daysTo($revDeadline)];
+$revDone = $m['audit_revenue'] + $m['plan_order_revenue'] + $m['plan_invoice_revenue'] + ($m['won_revenue_odoo_only'] ?? 0);
+$m['revenue_goal'] = ['label' => 'Revenue by ' . date('j M', strtotime($revDeadline)), 'done' => round($revDone), 'target' => (int) $c['revenue_target'], 'days' => $daysTo($revDeadline)];
+$m['platinum_plans'] = count($platWeb);
+$platTarget = (int) ($c['platinum_target'] ?? ceil($c['revenue_target'] / $platMin));
+$m['platinum_goal'] = ['label' => 'Platinum clients (€' . number_format($platMin / 1000) . 'k+ a year) by ' . date('j M', strtotime($revDeadline)), 'done' => $m['platinum_plans'] + (int) ($m['platinum_won'] ?? 0), 'target' => $platTarget, 'days' => $daysTo($revDeadline)];
+
+// Quotes: open = sent and still valid. Conversion = paid quotes as a share of every quote sent.
+$quotes = list_store('quotes');
+$qs = fn (array $q) => (string) ($q['status'] ?? 'sent');
+$open = array_values(array_filter($quotes, fn ($q) => $qs($q) === 'sent' && (string) ($q['valid_until'] ?? '9999') >= $today));
+$qPaid = count(array_filter($quotes, fn ($q) => $qs($q) === 'paid'));
+usort($open, fn ($a, $b) => strcmp((string) ($a['created_at'] ?? ''), (string) ($b['created_at'] ?? '')));
+$m['quotes'] = [
+    'open' => count($open),
+    'expired' => count(array_filter($quotes, fn ($q) => $qs($q) === 'sent')) - count($open),
+    'accepted' => count(array_filter($quotes, fn ($q) => $qs($q) === 'accepted')),
+    'paid' => $qPaid,
+    'conversion' => $quotes ? round($qPaid / count($quotes) * 100) : 0,
+    'open_value' => array_sum(array_map($year1, $open)),
+    'chase' => array_map(fn ($q) => [
+        'ref' => $q['ref'] ?? '', 'name' => $q['name'] ?? '', 'business' => $q['business'] ?? '', 'email' => $q['email'] ?? '',
+        'tier' => $tierOf($q)[0], 'year1' => $year1($q), 'valid_until' => $q['valid_until'] ?? '',
+        'days' => max(0, (int) floor(($now - strtotime((string) ($q['created_at'] ?? 'now'))) / 86400)),
+    ], array_slice($open, 0, 5)),
+];
+
+// Plans: active by tier, plans in notice, invoices due in the next 7 days (overdue ones included and flagged).
+$byTier = [];
+foreach ($active as $p) {
+    $t = $tierOf($p)[0];
+    $byTier[$t]['count'] = ($byTier[$t]['count'] ?? 0) + 1;
+    $byTier[$t]['monthly'] = ($byTier[$t]['monthly'] ?? 0) + (float) ($p['monthly'] ?? 0);
+}
+uasort($byTier, fn ($a, $b) => $b['monthly'] <=> $a['monthly']);
+$row = fn (array $p) => ['ref' => $p['ref'] ?? '', 'name' => $p['name'] ?? '', 'business' => $p['business'] ?? '', 'tier' => $tierOf($p)[0], 'monthly' => (float) ($p['monthly'] ?? 0)];
+$notice = array_values(array_filter($active, fn ($p) => !empty($p['notice_at'])));
+usort($notice, fn ($a, $b) => strcmp((string) ($a['end_date'] ?? ''), (string) ($b['end_date'] ?? '')));
+$weekOut = gmdate('Y-m-d', $now + 7 * 86400);
+$due = array_values(array_filter($active, fn ($p) => ($d = (string) ($p['next_invoice_date'] ?? '')) !== '' && $d <= $weekOut && (empty($p['end_date']) || $d <= $p['end_date'])));
+usort($due, fn ($a, $b) => strcmp((string) $a['next_invoice_date'], (string) $b['next_invoice_date']));
+$m['plans'] = [
+    'active' => count($active),
+    'by_tier' => $byTier,
+    'in_notice' => array_map(fn ($p) => $row($p) + ['notice_at' => $p['notice_at'], 'end_date' => $p['end_date'] ?? ''], $notice),
+    'due_7_days' => array_map(fn ($p) => $row($p) + ['date' => $p['next_invoice_date'], 'overdue' => $p['next_invoice_date'] < $today, 'pay_option' => $p['pay_option'] ?? ''], $due),
+];
 
 // Setup: each item ticks itself from the live configuration.
 $cronLast = nwc_state()['cron_last'] ?? null;
@@ -176,7 +281,10 @@ h1{font:700 28px/1.1 "Space Grotesk",Inter,system-ui,sans-serif;margin:0;letter-
     <div><b><?= (int) $m['places_left'] ?></b><small class="mute">places left</small></div>
     <div><b><?= $h($m['per_day']) ?></b><small class="mute">audits needed a day</small></div>
     <div><b><?= $h($eur($m['revenue'])) ?></b><small class="mute">audit revenue</small></div>
-    <div><b><?= $h($eur($m['won_revenue'] ?? 0)) ?></b><small class="mute">projects won (Odoo)</small></div>
+    <div><b><?= $h($eur($m['mrr'])) ?></b><small class="mute">monthly recurring revenue</small></div>
+    <div><b><?= $h($eur($m['arr'])) ?></b><small class="mute">annual run-rate</small></div>
+    <div><b><?= $h($eur($m['plan_order_revenue'] + $m['plan_invoice_revenue'])) ?></b><small class="mute">plan revenue</small></div>
+    <div><b><?= $h($eur($m['won_revenue_odoo_only'] ?? 0)) ?></b><small class="mute">won in Odoo only</small></div>
   </div>
 </section>
 
@@ -185,6 +293,37 @@ h1{font:700 28px/1.1 "Space Grotesk",Inter,system-ui,sans-serif;margin:0;letter-
 <?php foreach ($m['call_now'] as $l): ?>
 <div class="row"><span><b><?= $h($l['name']) ?></b> <span class="mute">· <?= $h($l['business']) ?> · <?= $h($l['country']) ?></span></span>
 <span><span class="hot"><?= (int) $l['score'] ?>/10</span> · <?= $l['phone'] !== '' ? '<a href="tel:' . $h(preg_replace('/[^0-9+]/', '', $l['phone'])) . '">' . $h($l['phone']) . '</a>' : '<a href="mailto:' . $h($l['email']) . '">Email</a>' ?></span></div>
+<?php endforeach; ?>
+
+<?php $q = $m['quotes']; ?>
+<h2>Quotes</h2>
+<div class="stats">
+  <div><b><?= (int) $q['open'] ?></b><small class="mute">open</small></div>
+  <div><b><?= (int) $q['accepted'] ?></b><small class="mute">accepted, awaiting payment</small></div>
+  <div><b><?= (int) $q['paid'] ?></b><small class="mute">paid</small></div>
+  <div><b><?= (int) $q['conversion'] ?>%</b><small class="mute">sent to paid</small></div>
+  <div><b><?= $h($eur($q['open_value'])) ?></b><small class="mute">open, year-1 value</small></div>
+</div>
+<?php if ($q['chase']): ?><p class="mute" style="margin:24px 0 6px">Chase first, oldest open quotes</p><?php endif; ?>
+<?php foreach ($q['chase'] as $x): ?>
+<div class="row"><span><b><?= $h($x['name']) ?></b> <span class="mute">· <?= $h($x['business']) ?> · <?= $h($x['tier']) ?></span></span>
+<span><span class="<?= $x['days'] >= 7 ? 'hot' : 'mute' ?>"><?= (int) $x['days'] ?> day<?= $x['days'] === 1 ? '' : 's' ?></span> · <a href="mailto:<?= $h($x['email']) ?>">Email</a></span></div>
+<?php endforeach; ?>
+<?php if (!$q['open'] && !$q['accepted'] && !$q['paid']): ?><p class="mute">No quotes yet. Quotes sent from the sales app appear here.</p><?php endif; ?>
+
+<?php $pl = $m['plans']; ?>
+<h2>Plans</h2>
+<?php if (!$pl['active']): ?><p class="mute">No active plans yet. Each paid plan appears here with its tier and monthly fee.</p><?php endif; ?>
+<?php foreach ($pl['by_tier'] as $t => $v): ?><div class="row"><span><?= $h($t) ?></span><span><b><?= (int) $v['count'] ?></b> <span class="mute">· <?= $h($eur($v['monthly'])) ?> a month</span></span></div><?php endforeach; ?>
+<?php if ($pl['due_7_days']): ?><p class="mute" style="margin:24px 0 6px">Invoices due in the next 7 days</p><?php endif; ?>
+<?php foreach ($pl['due_7_days'] as $x): ?>
+<div class="row"><span><b><?= $h($x['name']) ?></b> <span class="mute">· <?= $h($x['business']) ?> · <?= $h($x['tier']) ?></span></span>
+<span><?= $h($eur($x['monthly'])) ?> <span class="<?= $x['overdue'] ? 'hot' : 'mute' ?>">· <?= $h(date('j M', strtotime($x['date']))) ?><?= $x['overdue'] ? ', overdue' : '' ?></span></span></div>
+<?php endforeach; ?>
+<?php if ($pl['in_notice']): ?><p class="mute" style="margin:24px 0 6px">In notice</p><?php endif; ?>
+<?php foreach ($pl['in_notice'] as $x): ?>
+<div class="row"><span><b><?= $h($x['name']) ?></b> <span class="mute">· <?= $h($x['business']) ?> · <?= $h($x['tier']) ?></span></span>
+<span class="mute">ends <?= $h($x['end_date'] !== '' ? date('j M Y', strtotime($x['end_date'])) : 'date to confirm') ?></span></div>
 <?php endforeach; ?>
 
 <h2>Last 7 days</h2>

@@ -96,14 +96,23 @@ function format_amount(int $minor, string $currency): string
 
 /* ---------- Order records (JSON files outside the web root) ---------- */
 
+/** Order references: AUDIT-YYYYMMDD-XXXXXX for audits, PLAN-YYYYMMDD-XXXXXX for service plans. */
 function valid_ref(string $ref): bool
 {
-    return (bool) preg_match('/^AUDIT-\d{8}-[A-F0-9]{6}$/', $ref);
+    return (bool) preg_match('/^(?:AUDIT|PLAN)-\d{8}-[A-F0-9]{6}$/', $ref);
 }
 
-function new_ref(): string
+function new_ref(string $prefix = 'AUDIT'): string
 {
-    return 'AUDIT-' . gmdate('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+    if ($prefix !== 'AUDIT' && $prefix !== 'PLAN') {
+        throw new InvalidArgumentException("Unknown order prefix $prefix");
+    }
+    return $prefix . '-' . gmdate('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+}
+
+function is_plan_order(array $record): bool
+{
+    return ($record['type'] ?? '') === 'plan' && str_starts_with((string) ($record['ref'] ?? ''), 'PLAN-');
 }
 
 function record_path(string $ref): string
@@ -203,6 +212,7 @@ function mypos_checkout_fields(array $record): array
     $site = rtrim($c['site_url'], '/');
     [$first, $last] = array_pad(explode(' ', $record['name'], 2), 2, '');
     $amount = number_format($record['amount'] / 100, 2, '.', '');
+    $isPlan = is_plan_order($record);
     $fields = [
         'IPCmethod'                => 'IPCPurchase',
         'IPCVersion'               => '1.4',
@@ -213,7 +223,7 @@ function mypos_checkout_fields(array $record): array
         'Currency'                 => $record['currency'],
         'OrderID'                  => $record['ref'],
         'URL_OK'                   => $site . '/payment-complete.html?ref=' . $record['ref'],
-        'URL_Cancel'               => $site . '/book-audit.html?cancelled=1',
+        'URL_Cancel'               => $isPlan ? quote_url((string) $record['quote_ref']) . '&cancelled=1' : $site . '/book-audit.html?cancelled=1',
         'URL_Notify'               => $site . '/api/mypos-notify.php',
         'CardTokenRequest'         => '0',
         'KeyIndex'                 => (string) $c['mypos_key_index'],
@@ -222,7 +232,7 @@ function mypos_checkout_fields(array $record): array
         'CustomerFirstNames'       => $first,
         'CustomerFamilyName'       => $last !== '' ? $last : $first,
         'CartItems'                => '1',
-        'Article_1'                => $c['audit_name'],
+        'Article_1'                => $isPlan ? plan_article($record) : $c['audit_name'],
         'Quantity_1'               => '1',
         'Price_1'                  => $amount,
         'Amount_1'                 => $amount,
@@ -230,6 +240,30 @@ function mypos_checkout_fields(array $record): array
     ];
     $fields['Signature'] = mypos_sign($fields);
     return $fields;
+}
+
+/** Saves a new order and returns what the browser needs to post it to myPOS. Used for audits and plans. */
+function mypos_start_checkout(array $record): array
+{
+    $fields = mypos_checkout_fields($record);
+    save_record($record);
+    return ['action' => mypos_checkout_url(), 'fields' => $fields, 'reference' => $record['ref']];
+}
+
+/** True when this visitor has made $max requests to $bucket in the last hour (and counts this one). */
+function rate_limited(string $bucket, int $max): bool
+{
+    $file = sys_get_temp_dir() . '/nwc_' . $bucket . '_' . hash('sha256', $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $now = time();
+    $recent = is_readable($file)
+        ? array_filter(array_map('intval', explode(',', (string) file_get_contents($file))), fn ($t) => $t > $now - 3600)
+        : [];
+    if (count($recent) >= $max) {
+        return true;
+    }
+    $recent[] = $now;
+    @file_put_contents($file, implode(',', $recent), LOCK_EX);
+    return false;
 }
 
 /* ---------- Fulfilment: runs once per paid order ---------- */
@@ -261,15 +295,33 @@ function fulfil_paid_order(string $ref, array $payment): array
         $record['paid_at'] = gmdate('c');
         $record['mypos_trnref'] = (string) ($payment['transaction_id'] ?? '');
         save_record($record);
+        $isPlan = is_plan_order($record);
 
         // Each step is independent: one failing never blocks the others, and
         // the team email reports how every step went.
-        $steps = [
+        $steps = [];
+        if ($isPlan) {
+            $steps['quote'] = fn () => quote_mark_paid($record);
+        }
+        $steps += [
             'xero'    => fn () => xero_enabled() ? xero_record_sale($record) : 'not configured',
             'odoo'    => fn () => odoo_enabled() ? odoo_record_sale($record) : 'not configured',
             'webhook' => fn () => $c['automation_webhook_url'] !== '' ? post_automation_event($record) : 'not configured',
-            'client_email' => fn () => send_client_confirmation($record),
+            'client_email' => fn () => $isPlan ? send_plan_confirmation($record) : send_client_confirmation($record),
         ];
+        if ($isPlan) {
+            // Onboarding (welcome email, setup questionnaire, monthly billing) lives in plans-lib.php.
+            $steps['plan_activate'] = function () use ($record) {
+                if (is_readable(__DIR__ . '/plans-lib.php')) {
+                    require_once __DIR__ . '/plans-lib.php';
+                }
+                if (!function_exists('plan_activate')) {
+                    return 'not installed';
+                }
+                $result = plan_activate($record);
+                return is_string($result) || is_array($result) ? $result : ($result === false ? 'failed' : 'done');
+            };
+        }
         $record['automation'] = [];
         foreach ($steps as $name => $step) {
             try {
@@ -281,7 +333,7 @@ function fulfil_paid_order(string $ref, array $payment): array
         }
         $record['automation']['team_email'] = send_team_notification($record);
         save_record($record);
-        track_event('paid', (string) ($record['source'] ?? ''));
+        track_event($isPlan ? 'plan_paid' : 'paid', (string) ($record['source'] ?? ''));
         return $record;
     } finally {
         flock($lock, LOCK_UN);
