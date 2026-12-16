@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Plan Quote | Northwest Complete</title>
+  <meta name="description" content="Your Northwest Complete service plan quote: review the plan, accept the agreement and pay securely.">
+  <meta name="theme-color" content="#07090f">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .quote-options { display: grid; gap: 12px; border: 0; padding: 0; margin: 0; }
+    .quote-options legend { font-weight: 600; margin-bottom: 8px; }
+    .quote-option { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 14px; cursor: pointer; color: var(--text); font-weight: 400; }
+    .form label.quote-option { display: flex; color: var(--text); font-weight: 400; font-size: 0.95rem; }
+    .quote-option input { width: 20px; height: 20px; flex: none; margin: 2px 0 0; accent-color: var(--accent); }
+    .quote-option:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.12); }
+    .quote-option strong { display: block; }
+    .quote-option span span { color: var(--muted); }
+    .quote-figures { display: grid; gap: 10px; }
+    .quote-figures .checkout__line span { color: var(--muted); font-weight: 400; }
+    .quote-founding { padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; font-size: 0.92rem; }
+    .quote-state { max-width: 640px; }
+    .quote-state ol { color: var(--muted); padding-left: 1.2em; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="top">
+    <div class="wrap nav__inner">
+      <a href="index.html" class="brand" aria-label="Northwest Complete home">
+        <img class="brand__logo" src="assets/logo-horizontal.svg" alt="Northwest Complete" width="244" height="34">
+      </a>
+      <nav class="nav__links" aria-label="Main">
+        <a href="index.html#audit">The audit</a>
+        <a href="index.html#process">How it works</a>
+        <a href="about.html">About</a>
+        <a href="case-studies.html">Our work</a>
+        <a href="team.html">Leadership</a>
+        <a href="index.html#faq">FAQ</a>
+        <a href="self-check.html">Self-check</a>
+      </nav>
+      <a href="index.html#welcome" class="btn btn--sm">Talk to Brían</a>
+      <button class="nav__toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+        <span></span><span></span>
+      </button>
+    </div>
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <a href="index.html#audit">The audit</a>
+      <a href="index.html#process">How it works</a>
+      <a href="about.html">About</a>
+        <a href="case-studies.html">Our work</a>
+      <a href="team.html">Leadership</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="self-check.html">Self-check</a>
+      <a href="index.html#welcome" class="btn">Talk to Brían</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero page-hero--compact">
+      <div class="hero__glow" aria-hidden="true"></div>
+      <div class="wrap page-hero__inner">
+        <p class="eyebrow"><span class="dot"></span> <span id="q-eyebrow">Your quote</span></p>
+        <h1 id="q-title">Loading your quote…</h1>
+        <p class="lead" id="q-lead">One moment.</p>
+      </div>
+    </section>
+
+    <section class="section section--tight" id="q-body" hidden>
+      <div class="wrap checkout">
+        <form class="form checkout__form" id="quote-form" novalidate>
+          <div class="form__hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <h2 class="checkout__title">Accept and pay</h2>
+          <p class="form__status is-error" id="q-cancelled" hidden>Payment was cancelled and no money was taken. You can try again below.</p>
+          <fieldset class="quote-options">
+            <legend>How would you like to pay?</legend>
+            <label class="quote-option"><input type="radio" name="pay_option" value="monthly" checked>
+              <span><strong id="opt-monthly-title">Pay monthly</strong><span id="opt-monthly-text"></span></span></label>
+            <label class="quote-option"><input type="radio" name="pay_option" value="year">
+              <span><strong id="opt-year-title">Pay the year upfront</strong><span id="opt-year-text"></span></span></label>
+          </fieldset>
+          <label class="form__check"><input id="q-accept" type="checkbox" name="accept" value="1" required>
+            <span>I accept the <a href="plan-agreement.html" target="_blank" rel="noopener">service plan agreement (<span id="q-version">Version 1, December 2026</span>)</a>, including the 12-month minimum term.</span>
+          </label>
+          <button type="submit" class="btn btn--block" id="q-pay">Accept and pay <span aria-hidden="true">→</span></button>
+          <p class="form__status" id="q-status" role="status" aria-live="polite"></p>
+          <p class="checkout__secure"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            You'll pay by card on myPOS's secure payment page. We never see or store your card details.</p>
+        </form>
+
+        <aside class="checkout__summary">
+          <p class="eyebrow" id="q-plan-eyebrow">Your plan</p>
+          <p id="q-gets"></p>
+          <div class="quote-figures" id="q-figures"></div>
+          <p class="quote-founding" id="q-founding" hidden>As a founding client, you keep these prices for as long as your plan continues without a break.</p>
+          <p class="checkout__note" id="q-valid"></p>
+          <p class="checkout__note">Questions? Reply to your quote email, or read the <a href="plan-agreement.html" target="_blank" rel="noopener">plan agreement</a> and <a href="terms.html" target="_blank" rel="noopener">terms</a>.</p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div>
+        <a href="index.html" class="brand brand--footer"><img class="brand__logo" src="assets/logo-horizontal.svg" alt="Northwest Complete" width="288" height="40"></a>
+        <p class="footer__tag">Systems that work together.</p>
+        <div class="footer__social">
+          <a class="social" href="https://www.instagram.com/northwestcomplete/" target="_blank" rel="noopener noreferrer" aria-label="Northwest Complete on Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.1"/></svg><span>Instagram</span></a>
+          <a class="social" href="https://www.linkedin.com/in/br%C3%ADanodowd/" target="_blank" rel="noopener noreferrer" aria-label="Brían O'Dowd on LinkedIn (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6.4" cy="6.2" r="2"/><rect x="4.8" y="9.4" width="3.2" height="9.8"/><path d="M10.4 9.4h3.1v1.4c.5-.9 1.6-1.7 3.3-1.7 3.1 0 3.7 2 3.7 4.5v5.6h-3.2v-5c0-1.2 0-2.6-1.7-2.6s-2 1.2-2 2.5v5.1h-3.2z"/></svg><span>LinkedIn</span></a>
+        </div>
+      </div>
+      <nav class="footer__links" aria-label="Footer">
+        <a href="index.html#audit">The audit</a>
+        <a href="about.html">About</a>
+        <a href="case-studies.html">Our work</a>
+        <a href="team.html">Leadership</a>
+        <a href="book-audit.html">Contact</a>
+        <a href="malta.html">Malta</a>
+        <a href="terms.html">Terms and refunds</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </div>
+    <div class="wrap footer__legal">
+      <p>© <span id="year">2026</span> Northwest Complete Limited. All rights reserved.</p>
+      <p class="footer__tm">Third-party names and logos are trademarks of their respective owners and are used to identify the software we work with. Brand icons via Simple Icons (CC0).</p>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+  <script src="quote.js" defer></script>
+</body>
+</html>

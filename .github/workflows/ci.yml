@@ -2,6 +2,7 @@ name: Checks
 
 # Runs on every push and pull request: PHP syntax, the end-to-end myPOS payment
 # test (throwaway keys, no network), the self-check and follow-up email test,
+# the service plan quote-to-cash test,
 # and static checks on every page.
 
 on:
@@ -23,5 +24,7 @@ jobs:
         run: tests/mypos-flow.sh
       - name: Self-check and follow-up emails test
         run: bash tests/selfcheck-flow.sh
+      - name: Service plan quote to cash test
+        run: bash tests/plan-flow.sh
       - name: Site checks (links, assets, SEO basics)
         run: python3 tests/check-site.py

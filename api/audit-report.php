@@ -101,7 +101,11 @@ function num_or_null($v): ?float
 
 $ref = strtoupper(trim((string) ($_GET['ref'] ?? $_POST['ref'] ?? '')));
 if ($ref === '') {
-    $paid = array_values(array_filter(list_store('orders'), fn ($o) => ($o['status'] ?? '') === 'paid'));
+    $paid = array_values(array_filter(list_store('orders'), fn ($o) => ($o['status'] ?? '') === 'paid' && str_starts_with((string) ($o['ref'] ?? ''), 'AUDIT-')));
+    $quoteByAudit = [];
+    foreach (array_reverse(list_store('quotes')) as $qq) { // oldest first, so the latest wins
+        $quoteByAudit[$qq['audit_ref'] ?? ''] = $qq;
+    }
     usort($paid, fn ($a, $b) => strcmp((string) ($b['paid_at'] ?? ''), (string) ($a['paid_at'] ?? '')));
     ?>
 <!doctype html>
@@ -113,7 +117,7 @@ table{width:100%;border-collapse:collapse;background:#111623}th,td{text-align:le
 a{color:#5eead4}.muted{color:#9aa3b5}.ok{color:#5eead4}.no{color:#f87171}.scroll{overflow-x:auto}
 </style></head><body><main>
 <h1>Paid audits</h1><p class="muted"><a href="admin.php<?= $h($url()) ?>">Dashboard</a> · Procedure: docs/audit-playbook.md</p>
-<div class="scroll"><table><tr><th>Paid</th><th>Reference</th><th>Client</th><th>Questionnaire</th><th>Report</th><th></th></tr>
+<div class="scroll"><table><tr><th>Paid</th><th>Reference</th><th>Client</th><th>Questionnaire</th><th>Report</th><th>Quote</th><th></th></tr>
 <?php foreach ($paid as $o):
     $r = valid_ref((string) $o['ref']) ? load_report($o['ref']) : null;
     $q = valid_ref((string) $o['ref']) ? load_preaudit($o['ref']) : null; ?>
@@ -121,14 +125,15 @@ a{color:#5eead4}.muted{color:#9aa3b5}.ok{color:#5eead4}.no{color:#f87171}.scroll
 <td><?= $h($o['name'] ?? '') ?><br><span class="muted"><?= $h($o['business'] ?? '') ?></span></td>
 <td class="<?= $q ? 'ok' : 'no' ?>"><?= $q ? 'Received' : 'Not yet' ?></td>
 <td class="<?= $r ? 'ok' : 'muted' ?>"><?= $r ? $h(($r['stage'] ?? 'draft') === 'final' ? 'Final' : 'Draft') . ' · ' . $h(substr((string) $r['updated_at'], 0, 10)) : 'None' ?></td>
+<?php $lq = $quoteByAudit[$o['ref']] ?? null; ?><td class="<?= $lq && $lq['status'] === 'paid' ? 'ok' : 'muted' ?>"><?= $lq ? $h($lq['tier_name'] . ' · ' . ucfirst($lq['status'])) : 'None' ?></td>
 <td><a href="<?= $h($url(['ref' => $o['ref']])) ?>">Workspace</a><?php if ($r): ?> · <a href="<?= $h($url(['ref' => $o['ref'], 'view' => 'report'])) ?>">Report</a><?php endif; ?></td></tr>
-<?php endforeach; ?><?php if (!$paid): ?><tr><td colspan="6" class="muted">No paid audits yet.</td></tr><?php endif; ?></table></div>
+<?php endforeach; ?><?php if (!$paid): ?><tr><td colspan="7" class="muted">No paid audits yet.</td></tr><?php endif; ?></table></div>
 </main></body></html>
     <?php
     exit;
 }
 
-$order = load_record($ref);
+$order = str_starts_with($ref, 'AUDIT-') ? load_record($ref) : null;
 if (!$order) {
     http_response_code(404);
     exit('No order with that reference.');
@@ -137,7 +142,8 @@ if (!$order) {
 /* ---------- Save ---------- */
 
 $notice = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$action = (string) ($_POST['action'] ?? '');
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '') {
     $old = load_report($ref) ?? [];
     $areas = [];
     foreach (AREAS as $id => $_) {
@@ -192,6 +198,105 @@ $planTotal = array_sum(array_map(fn ($r) => (float) ($r['price'] ?? 0), $plan));
 $hoursTotal = array_sum(array_map(fn ($a) => (float) ($a['hours'] ?? 0), $report['areas'] ?? []));
 $costTotal = array_sum(array_map(fn ($a) => (float) ($a['cost'] ?? 0), $report['areas'] ?? []));
 $client = ($order['business'] ?? '') !== '' ? $order['business'] : ($order['name'] ?? '');
+
+/* ---------- Quote: tier from the findings, prices from tiers.json ---------- */
+
+/** First whole number in a questionnaire answer such as "about 12", or null. */
+function first_int($v): ?int
+{
+    return preg_match('/\d+/', answer_text($v ?? ''), $m) ? (int) $m[0] : null;
+}
+
+/** Everything the quote panel shows and the quote record holds, from the report and the auditor's inputs. */
+function build_quote(array $order, array $report, ?array $pre, array $in): array
+{
+    $gaps = count(array_filter(array_keys(AREAS), fn ($id) => ($report['areas'][$id]['status'] ?? '') !== 'good'));
+    $answers = is_array($pre['answers'] ?? null) ? $pre['answers'] : [];
+    $staff = ($in['staff'] ?? '') !== '' ? max(0, (int) $in['staff']) : (first_int($answers['staff'] ?? null) ?? 0);
+    $sites = ($in['sites'] ?? '') !== '' ? max(1, (int) $in['sites']) : max(1, first_int($answers['sites'] ?? null) ?? 1);
+    $auto = plan_place($gaps, $staff, $sites);
+    $tier = plan_tier((string) ($in['tier'] ?? '')) ?? $auto;
+    [$credit, $creditWhy] = audit_credit($order, (string) ($report['audit_date'] ?? ''), (int) $tier['setup']);
+    [$founding, $foundingWhy] = audit_founding($order);
+    $q = [
+        'gaps' => $gaps, 'staff' => $staff, 'sites' => $sites,
+        'auto' => $auto, 'tier' => $tier, 'override' => $tier['id'] !== $auto['id'],
+        'setup' => (int) $tier['setup'], 'monthly' => (int) $tier['monthly'], 'credit' => $credit,
+        'credit_why' => $creditWhy, 'founding' => $founding, 'founding_why' => $foundingWhy,
+        'name' => one_line((string) ($in['name'] ?? $order['name'] ?? ''), 100),
+        'email' => one_line((string) ($in['email'] ?? $order['email'] ?? ''), 200),
+        'business' => one_line((string) ($in['business'] ?? $order['business'] ?? ''), 150),
+    ];
+    $q['figures'] = plan_figures($q);
+    return $q;
+}
+
+function quote_email(array $q, string $link, string $validUntil): string
+{
+    $f = plan_figures($q);
+    $eur = fn (int $v) => format_amount($v * 100, 'EUR');
+    $setup = $f['credit'] > 0
+        ? "Setup: {$eur($f['setup'])}, less your {$eur($f['credit'])} audit credit: {$eur($f['setup_after'])}"
+        : "Setup: {$eur($f['setup'])}";
+    return "Hi " . first_name($q['name']) . ",\n\n"
+        . "Thank you for your time on the audit. Based on what we found, I recommend our {$q['tier_name']} plan: " . (plan_tier($q['tier_id'])['gets'] ?? '') . ".\n\n"
+        . "$setup\n"
+        . "Then {$eur($f['monthly'])} a month, with a {$f['term_months']}-month minimum term.\n"
+        . "Or pay the first {$f['term_months']} months upfront and save {$f['discount_pct']}% on the monthly fees: {$eur($f['pay_in_full'])} in total today.\n\n"
+        . ($q['founding'] ? "As a founding client, you keep these prices for as long as your plan continues without a break.\n\n" : '')
+        . "You can read the plan agreement, accept and pay here:\n$link\n\n"
+        . "This quote is valid until " . date('j F Y', strtotime($validUntil)) . ". If anything is unclear, just reply to this email.\n\n"
+        . "Brían O'Dowd\nFounder & CEO, Northwest Complete\n" . nwc_config()['site_url'] . "\n";
+}
+
+$quoteIn = $_SERVER['REQUEST_METHOD'] === 'POST' && $action !== '' ? $_POST : [];
+$quoteError = '';
+try {
+    $qp = build_quote($order, $report, $pre, $quoteIn);
+} catch (Throwable $e) {
+    $qp = null;
+    $quoteError = 'Quote unavailable: ' . $e->getMessage();
+}
+if ($action === 'send_quote' && $qp) {
+    if ($qp['name'] === '' || !filter_var($qp['email'], FILTER_VALIDATE_EMAIL)) {
+        $quoteError = 'Enter the client name and a valid email address.';
+    } elseif (link_secret() === '') {
+        $quoteError = 'Set link_secret (or admin_key) in nwc-config.php first: it signs the quote link.';
+    } else {
+        $created = time();
+        $record = [
+            'ref'               => new_quote_ref(),
+            'audit_ref'         => $ref,
+            'tier_id'           => $qp['tier']['id'],
+            'tier_name'         => $qp['tier']['name'],
+            'name'              => $qp['name'],
+            'email'             => $qp['email'],
+            'business'          => $qp['business'],
+            'phone'             => (string) ($order['phone'] ?? ''),
+            'gaps'              => $qp['gaps'],
+            'staff'             => $qp['staff'],
+            'sites'             => $qp['sites'],
+            'setup'             => $qp['setup'],
+            'monthly'           => $qp['monthly'],
+            'credit'            => $qp['credit'],
+            'founding'          => $qp['founding'],
+            'created_at'        => gmdate('c', $created),
+            'valid_until'       => gmdate('c', $created + 86400 * (int) plan_terms()['quote_valid_days']),
+            'status'            => 'sent',
+            'accepted_at'       => '',
+            'accepted_ip'       => '',
+            'agreement_version' => '',
+            'pay_option'        => '',
+            'order_ref'         => '',
+        ];
+        save_quote($record);
+        $link = quote_url($record['ref']);
+        $sent = send_personal($record['email'], "Your {$record['tier_name']} plan quote", quote_email($record, $link, $record['valid_until']));
+        track_event('quote_sent', 'quote');
+        $notice = ($sent ? "Quote {$record['ref']} emailed to {$record['email']}." : "Quote {$record['ref']} saved, but the email failed. Send the link yourself.") . " Link: $link";
+    }
+}
+$quotes = array_values(array_filter(list_store('quotes'), fn ($x) => ($x['audit_ref'] ?? '') === $ref));
 
 /* ---------- Client report ---------- */
 
@@ -390,4 +495,48 @@ button{background:#5eead4;color:#07090f;border:0;border-radius:999px;padding:10p
 <?php if ($report): ?><a href="<?= $h($url(['ref' => $ref, 'view' => 'report'])) ?>">Open client report</a><span class="muted">Last saved <?= $h(substr((string) $report['updated_at'], 0, 16)) ?> UTC</span><?php endif; ?>
 </div>
 </form>
+
+<h2 id="quote">Quote</h2>
+<?php if ($quoteError): ?><div class="notice" style="border-color:#f87171"><?= $h($quoteError) ?></div><?php endif; ?>
+<?php if ($qp): $f = $qp['figures']; ?>
+<form method="post" action="<?= $h($url(['ref' => $ref])) ?>#quote" class="box">
+<input type="hidden" name="key" value="<?= $h($key) ?>"><input type="hidden" name="ref" value="<?= $h($ref) ?>">
+<p class="muted" style="margin-top:0">Placed from the findings: <?= (int) $qp['gaps'] ?> of <?= count(AREAS) ?> areas not marked Good (areas not assessed count as gaps). Rule: <?= $h(plan_terms()['placement']) ?> Save the findings first, then preview.</p>
+<div class="row">
+<div><label>Staff</label><input name="staff" inputmode="numeric" value="<?= $h($qp['staff']) ?>"></div>
+<div><label>Sites</label><input name="sites" inputmode="numeric" value="<?= $h($qp['sites']) ?>"></div>
+<div><label>Tier</label><select name="tier"><option value="">Automatic: <?= $h($qp['auto']['name']) ?></option>
+<?php foreach (plan_terms()['tiers'] as $t): ?><option value="<?= $h($t['id']) ?>"<?= $qp['override'] && $qp['tier']['id'] === $t['id'] ? ' selected' : '' ?>><?= $h($t['name']) ?></option><?php endforeach; ?></select></div>
+</div>
+<div class="row">
+<div><label>Client name</label><input name="name" value="<?= $h($qp['name']) ?>"></div>
+<div><label>Client email</label><input name="email" type="email" value="<?= $h($qp['email']) ?>"></div>
+<div><label>Business</label><input name="business" value="<?= $h($qp['business']) ?>"></div>
+</div>
+<dl style="margin-top:16px">
+<dt>Plan</dt><dd><b><?= $h($qp['tier']['name']) ?></b><?= $qp['override'] ? ' (overridden; automatic was ' . $h($qp['auto']['name']) . ')' : '' ?>: <?= $h($qp['tier']['gets']) ?></dd>
+<dt>Setup</dt><dd><?= $h($eur($f['setup'])) ?></dd>
+<dt>Audit credit</dt><dd><?= $h($eur($f['credit'])) ?> <span class="muted">(<?= $h($qp['credit_why']) ?>)</span></dd>
+<dt>Setup after credit</dt><dd><?= $h($eur($f['setup_after'])) ?></dd>
+<dt>Monthly</dt><dd><?= $h($eur($f['monthly'])) ?> for <?= (int) $f['term_months'] ?> months minimum</dd>
+<dt>Year 1 value</dt><dd><?= $h($eur($f['year_one'])) ?> <span class="muted">(setup after credit plus <?= (int) $f['term_months'] ?> monthly fees)</span></dd>
+<dt>Pay the year upfront</dt><dd><?= $h($eur($f['pay_in_full'])) ?> <span class="muted">(<?= (int) $f['discount_pct'] ?>% off the monthly fees, saves <?= $h($eur($f['saving'])) ?>)</span></dd>
+<dt>Founding client</dt><dd><?= $qp['founding'] ? 'Yes' : 'No' ?> <span class="muted">(<?= $h($qp['founding_why']) ?>)</span></dd>
+<dt>Valid for</dt><dd><?= (int) plan_terms()['quote_valid_days'] ?> days from sending</dd>
+</dl>
+<div class="actions" style="position:static;border:0;padding-bottom:0">
+<button name="action" value="preview_quote" style="background:#232a3b;color:#eef1f7">Update preview</button>
+<button name="action" value="send_quote">Send quote to client</button>
+<span class="muted">Emails the client a link to accept and pay. Nothing is charged until they do.</span>
+</div>
+</form>
+<?php endif; ?>
+<?php if ($quotes): ?>
+<div class="scroll" style="margin-top:12px"><table><tr><th>Sent</th><th>Quote</th><th>Plan</th><th>Status</th><th>Option</th><th>Order</th><th>Client link</th></tr>
+<?php foreach ($quotes as $x): ?>
+<tr><td><?= $h(substr((string) $x['created_at'], 0, 10)) ?></td><td><?= $h($x['ref']) ?></td><td><?= $h($x['tier_name']) ?> · <?= $h($eur((float) $x['setup'] - (float) $x['credit'])) ?> + <?= $h($eur((float) $x['monthly'])) ?>/mo</td>
+<td><?= $h(ucfirst($x['status'])) ?><?= $x['status'] === 'sent' && quote_expired($x) ? ' (expired)' : '' ?><?= $x['accepted_at'] !== '' ? '<br>' . $h(substr((string) $x['accepted_at'], 0, 16)) : '' ?></td>
+<td><?= $h($x['pay_option']) ?></td><td><?= $h($x['order_ref']) ?></td><td><input readonly value="<?= $h(quote_url($x['ref'])) ?>" style="min-width:260px"></td></tr>
+<?php endforeach; ?></table></div>
+<?php endif; ?>
 </main></body></html>

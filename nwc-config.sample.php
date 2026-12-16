@@ -33,8 +33,14 @@ return [
 
     // --- Admin ---
     'admin_key' => '',                    // long random string; needed to open /api/xero-connect.php
-    'link_secret' => '',                  // long random string that signs clients' pre-audit links;
+    'link_secret' => '',                  // long random string that signs clients' pre-audit and quote links;
                                           // blank = use admin_key. Changing it breaks links already sent.
+
+    // --- Service plans ---
+    // Tiers, prices, the audit credit, the 10% pay-in-full discount and how long a quote is
+    // valid all come from tiers.json in the site. Quotes are sent from api/audit-report.php,
+    // and plan payments use the same myPOS store, Xero and Odoo settings as the audit.
+    // Founding clients are worked out from founding_start, founding_deadline and founding_total below.
 
     // --- Founding client offer (shown by /api/founding.php) ---
     'founding_enabled'      => false,     // true to show the founding offer and places left

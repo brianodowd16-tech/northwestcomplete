@@ -1,0 +1,322 @@
+{
+ "version": 1,
+ "note": "The questionnaire for plan-setup.html and the setup checklists used for the Odoo setup tasks. Checklists are a DRAFT for Ibrahim to review and must match docs/delivery-checklists.md (tests/billing-flow.sh checks this).",
+ "sections": [
+  {
+   "id": "contacts",
+   "title": "Who we work with",
+   "intro": "One main contact for day-to-day questions, and one person who approves each stage before it goes live. They can be the same person.",
+   "fields": [
+    {
+     "id": "contact_name",
+     "label": "Main contact",
+     "type": "text",
+     "required": true,
+     "max": 120
+    },
+    {
+     "id": "contact_role",
+     "label": "Their role",
+     "type": "text",
+     "max": 120
+    },
+    {
+     "id": "contact_email",
+     "label": "Their email",
+     "type": "email",
+     "required": true,
+     "max": 200
+    },
+    {
+     "id": "contact_phone",
+     "label": "Their phone",
+     "type": "tel",
+     "max": 40
+    },
+    {
+     "id": "approver_name",
+     "label": "Who approves each stage",
+     "type": "text",
+     "required": true,
+     "max": 120,
+     "hint": "The person who can say yes before something goes live."
+    },
+    {
+     "id": "approver_email",
+     "label": "Approver's email",
+     "type": "email",
+     "required": true,
+     "max": 200
+    },
+    {
+     "id": "billing_email",
+     "label": "Where should invoices go?",
+     "type": "email",
+     "max": 200,
+     "hint": "Leave empty to use the main contact's email."
+    }
+   ]
+  },
+  {
+   "id": "access",
+   "title": "Admin access to arrange",
+   "intro": "For each system, tell us who holds the admin login today. Please don't type any passwords here: on the kick-off call we set up our own named admin account with that person.",
+   "fields": [
+    {
+     "id": "access",
+     "label": "Systems in your plan",
+     "type": "list",
+     "rows": 3,
+     "max_rows": 30,
+     "add_label": "Add another system",
+     "columns": [
+      {
+       "id": "system",
+       "label": "System",
+       "max": 120,
+       "placeholder": "System"
+      },
+      {
+       "id": "admin",
+       "label": "Who holds the admin login",
+       "max": 120,
+       "placeholder": "Who holds the admin login"
+      },
+      {
+       "id": "notes",
+       "label": "Notes",
+       "max": 200,
+       "placeholder": "Notes, e.g. ready, or by when"
+      }
+     ]
+    },
+    {
+     "id": "systems_in_use",
+     "label": "Other software you use",
+     "type": "textarea",
+     "max": 1200,
+     "hint": "Filled in from your audit where we have it. Add or remove anything."
+    },
+    {
+     "id": "connect_first",
+     "label": "Which systems should talk to each other first?",
+     "type": "textarea",
+     "max": 1200,
+     "tiers": [
+      "growth",
+      "platinum",
+      "platinum-plus"
+     ],
+     "hint": "For example: bookings into Xero, so nobody re-types the day's sales."
+    },
+    {
+     "id": "payroll",
+     "label": "How is payroll done today?",
+     "type": "textarea",
+     "max": 800,
+     "tiers": [
+      "platinum",
+      "platinum-plus"
+     ],
+     "hint": "For example: rota in a spreadsheet, payroll run by our accountant."
+    },
+    {
+     "id": "sites_list",
+     "label": "Your sites",
+     "type": "textarea",
+     "max": 1200,
+     "tiers": [
+      "platinum-plus"
+     ],
+     "hint": "Name and address of each site, and who we meet there."
+    }
+   ]
+  },
+  {
+   "id": "timing",
+   "title": "When we work",
+   "intro": "We set up in stages and test each one with you before it goes live.",
+   "fields": [
+    {
+     "id": "setup_window",
+     "label": "When can we make changes?",
+     "type": "select",
+     "required": true,
+     "options": [
+      "During business hours",
+      "Before or after business hours",
+      "Weekends",
+      "Any time",
+      "Let's agree on the kick-off call"
+     ]
+    },
+    {
+     "id": "start_from",
+     "label": "Earliest start date",
+     "type": "text",
+     "max": 120,
+     "hint": "For example: from Monday 11 January."
+    },
+    {
+     "id": "quiet_periods",
+     "label": "Busy times or dates to avoid",
+     "type": "textarea",
+     "max": 800,
+     "hint": "For example: Friday and Saturday nights, the week before Christmas."
+    },
+    {
+     "id": "timezone",
+     "label": "Your time zone",
+     "type": "text",
+     "required": true,
+     "max": 60,
+     "hint": "Filled in from your device. Change it if it's wrong."
+    }
+   ]
+  },
+  {
+   "id": "care",
+   "title": "What we must not disrupt",
+   "fields": [
+    {
+     "id": "do_not_disrupt",
+     "label": "Anything we must not disrupt?",
+     "type": "textarea",
+     "required": true,
+     "max": 1200,
+     "hint": "Systems, people or moments that must keep working, for example the tills on a Saturday. Write \"nothing\" if there's nothing."
+    },
+    {
+     "id": "anything_else",
+     "label": "Anything else we should know?",
+     "type": "textarea",
+     "max": 1200
+    }
+   ]
+  }
+ ],
+ "access_rows": {
+  "core": [
+   "Microsoft 365 (global admin)",
+   "Domain name and DNS (where your web address is registered)",
+   "Computers and laptops",
+   "Current backup service, if any"
+  ],
+  "growth": [
+   "Xero (adviser access)",
+   "Booking system or tills"
+  ],
+  "platinum": [
+   "CRM, or where enquiries arrive today",
+   "Payroll software"
+  ],
+  "platinum-plus": [
+   "Door access system",
+   "Cameras and recorder",
+   "Network equipment at each site",
+   "ERP or the system to replace"
+  ]
+ },
+ "includes": {
+  "core": [
+   "core"
+  ],
+  "growth": [
+   "core",
+   "growth"
+  ],
+  "platinum": [
+   "core",
+   "growth",
+   "platinum"
+  ],
+  "platinum-plus": [
+   "core",
+   "growth",
+   "platinum",
+   "platinum-plus"
+  ]
+ },
+ "checklists": {
+  "start": {
+   "title": "Every plan: start",
+   "steps": [
+    "Read the setup questionnaire and the audit report, and note the setup window and anything we must not disrupt",
+    "Kick-off call with the main contact and approver: confirm scope from the quote, stages, dates and how they approve each stage",
+    "Create our own named admin account in each system on the access list, with two-step sign-in; never use shared or client logins",
+    "Start the client's documentation: every system, what it is for, who holds admin, and our access"
+   ]
+  },
+  "core": {
+   "title": "Core",
+   "steps": [
+    "Microsoft 365: match licences against active users and remove or reassign unused ones, with the client's OK",
+    "Microsoft 365: turn on two-step sign-in (MFA) for every user and block legacy sign-in",
+    "Microsoft 365: keep at least two global admins, one of them a break-glass account stored securely, and remove admin rights nobody needs",
+    "Email domain: set up SPF, DKIM and DMARC (start DMARC in report-only mode) and check with a public lookup tool",
+    "Computers: confirm automatic updates and Microsoft Defender (or equivalent) are on for every device, and list any device out of support",
+    "Backup: set up automatic backup of Microsoft 365 mail, OneDrive, SharePoint and Teams, and of other key business data, with a copy kept separately",
+    "Backup: run a test restore and record the result",
+    "Subscriptions: list every software subscription from 3 months of statements, with its owner, users and cost",
+    "Subscriptions: agree with the client what to cancel, downgrade or merge, then do it and record the monthly saving",
+    "Leavers: write the client's leavers checklist and remove access for anyone who has already left",
+    "Monitoring: set up alerts for failed backups, risky sign-ins and admin changes, sent to our support mailbox",
+    "Support: tell the client's staff how to ask us for help and add the client to our support rota"
+   ]
+  },
+  "growth": {
+   "title": "Growth",
+   "steps": [
+    "Connection: agree with the client which system to connect first (bookings or tills into Xero), based on the audit findings",
+    "Connection: map the data (which figures go where, accounts, tax codes, payment methods, refunds and voids)",
+    "Connection: get Xero adviser access and admin or API access to the booking system or tills",
+    "Connection: build it and test with a week of real data, reconciling totals against the source",
+    "Connection: go live on an agreed date and run it alongside the manual process for one week, checking totals daily",
+    "Connection: switch off the manual re-typing once totals match, set up failure alerts, and document how it works and what to do if it stops",
+    "Dashboard: agree with the owner the few numbers they want to see live (for example sales, bookings and cash)",
+    "Dashboard: build it from the connected systems, share it only with named users, and check every figure against the source for one week"
+   ]
+  },
+  "platinum": {
+   "title": "Platinum",
+   "steps": [
+    "CRM: agree the pipeline stages, fields and who uses it",
+    "CRM: set it up, then import and de-duplicate the existing customer and contact lists",
+    "CRM: send every enquiry source (website forms, email, social) into it, with an automatic acknowledgement and follow-up reminders",
+    "CRM: train the users and check after two weeks that enquiries are being logged",
+    "Payroll: map the current process (rota or timesheets, payroll software, accounts) and who does each step",
+    "Payroll: Ibrahim reviews access to payroll data for GDPR before anything is connected",
+    "Payroll: automate the rota or timesheet export into payroll, and the payroll journal into Xero",
+    "Payroll: run one payroll alongside the manual process and reconcile it before switching over",
+    "Connections: agree and rank the further connections, up to 3 in total including the Growth one",
+    "Connections: build each one with the same steps as the Growth connection (map, test, run alongside, switch over, alerts, document)",
+    "Monthly review: book a recurring monthly review with the approver",
+    "Monthly review: set up the one-page review (backups, security alerts, connection health, support requests, next improvements)"
+   ]
+  },
+  "platinum-plus": {
+   "title": "Platinum Plus",
+   "steps": [
+    "Dedicated team: name the team members and their roles for this client, and share how to reach them",
+    "Sites: survey each site's internet, network kit, Wi-Fi, computers, tills and printers",
+    "Sites: bring every site up to the Core standard (updates, protection, backup, two-step sign-in)",
+    "Sites: separate guest and business Wi-Fi, change default admin passwords on network kit, and document each site",
+    "Door access: list doors, readers and the system in use, set up named admin accounts and remove shared logins",
+    "Door access: add door access removal to the leavers checklist, and set who can see entry logs (Ibrahim reviews for GDPR)",
+    "Cameras: list cameras and recorders, update firmware, set up named admin accounts and change default passwords",
+    "Cameras: set the recording retention period, check signage, and limit who can view footage (Ibrahim reviews for GDPR, including whether a DPIA is needed)",
+    "Custom software or ERP: write the scope with the client (what it does, who uses it, how we know it works) and get it agreed in writing",
+    "Custom software or ERP: build in stages, test each stage with the client and get the approver's OK before it goes live",
+    "Custom software or ERP: move the data across, run alongside the old way until it matches, then switch over and document it"
+   ]
+  },
+  "finish": {
+   "title": "Every plan: finish",
+   "steps": [
+    "Handover pack: finish the client's documentation (systems, admins, backups, connections, how to get support) and share it with the main contact",
+    "Sign-off: walk the approver through everything now live and record their approval",
+    "Move the client from setup to monthly running: confirm monitoring, backups and support are in place and close this project"
+   ]
+  }
+ }
+}

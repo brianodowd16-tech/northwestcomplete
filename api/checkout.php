@@ -50,20 +50,13 @@ if (!mypos_enabled()) {
 }
 
 // At most 10 checkout attempts per visitor per hour.
-$rateFile = sys_get_temp_dir() . '/nwc_checkout_' . hash('sha256', $_SERVER['REMOTE_ADDR'] ?? 'unknown');
-$now = time();
-$recent = is_readable($rateFile)
-    ? array_filter(array_map('intval', explode(',', (string) file_get_contents($rateFile))), fn ($t) => $t > $now - 3600)
-    : [];
-if (count($recent) >= 10) {
+if (rate_limited('checkout', 10)) {
     fail('Too many attempts. Please try again later or email ' . $c['notify_email'] . '.', 429);
 }
-$recent[] = $now;
-@file_put_contents($rateFile, implode(',', $recent), LOCK_EX);
 
 $ref = new_ref();
 try {
-    $record = [
+    $start = mypos_start_checkout([
         'ref'          => $ref,
         'status'       => 'pending',
         'created_at'   => gmdate('c'),
@@ -76,16 +69,15 @@ try {
         'notes'        => $notes,
         'source'       => $source,
         'mypos_trnref' => '',
-    ];
-    $fields = mypos_checkout_fields($record);
-    save_record($record);
+    ]);
+    $fields = $start['fields'];
     track_event('checkout_created', $source);
 } catch (Throwable $e) {
     error_log('NWC checkout: ' . $e->getMessage());
     fail('We could not start the payment. Please try again, or email ' . $c['notify_email'] . '.', 502);
 }
 
-$action = mypos_checkout_url();
+$action = $start['action'];
 if ($wantsJson) {
     json_out(['ok' => true, 'action' => $action, 'fields' => $fields, 'reference' => $ref]);
 }

@@ -1082,3 +1082,269 @@ function weekly_digest(): string
     $lines[] = 'Full dashboard: ' . rtrim($c['site_url'], '/') . '/api/admin.php?key=YOUR_ADMIN_KEY';
     return implode("\n", $lines) . "\n";
 }
+
+/* ---------- Service plans: tiers, quotes and plan orders ---------- */
+
+/*
+ * Tiers and prices come from tiers.json (the approved price list). After an audit the
+ * auditor sends a quote from api/audit-report.php; the client opens
+ * quote.html?ref=QUOTE-...&t=TOKEN, accepts the plan agreement and pays through
+ * api/quote.php, which creates a PLAN-... order paid like an audit.
+ * Quote and order prices (setup, monthly, credit) are whole euros; order amounts are cents.
+ */
+
+const PLAN_AGREEMENT_VERSION = 'Version 1, December 2026';
+
+function plan_terms(): array
+{
+    static $terms = null;
+    $terms ??= json_decode((string) @file_get_contents(dirname(__DIR__) . '/tiers.json'), true);
+    if (!is_array($terms) || empty($terms['tiers'])) {
+        throw new RuntimeException('tiers.json is missing or unreadable');
+    }
+    return $terms;
+}
+
+function plan_tier(string $id): ?array
+{
+    foreach (plan_terms()['tiers'] as $tier) {
+        if ($tier['id'] === $id) {
+            return $tier;
+        }
+    }
+    return null;
+}
+
+/**
+ * Placement rule from tiers.json: the highest tier whose min_gaps <= gaps found;
+ * 20+ staff: at least Platinum; 50+ staff or 2+ sites: Platinum Plus.
+ */
+function plan_place(int $gaps, int $staff, int $sites): array
+{
+    $tiers = plan_terms()['tiers'];
+    usort($tiers, fn ($a, $b) => $a['min_gaps'] <=> $b['min_gaps']);
+    $i = 0;
+    foreach ($tiers as $n => $t) {
+        if ($t['min_gaps'] <= $gaps) {
+            $i = $n;
+        }
+    }
+    $index = array_flip(array_column($tiers, 'id'));
+    if ($staff >= 20 && isset($index['platinum'])) {
+        $i = max($i, $index['platinum']);
+    }
+    if (($staff >= 50 || $sites >= 2) && isset($index['platinum-plus'])) {
+        $i = $index['platinum-plus'];
+    }
+    return $tiers[$i];
+}
+
+/** Every figure the client sees, in whole euros, from a quote or plan order (setup, monthly, credit). */
+function plan_figures(array $q): array
+{
+    $terms = plan_terms();
+    $setupAfter = max(0, (int) $q['setup'] - (int) $q['credit']);
+    $months = (int) $terms['term_months'];
+    $upfront = (int) round($months * (int) $q['monthly'] * (1 - (float) $terms['pay_in_full_discount']));
+    return [
+        'setup'        => (int) $q['setup'],
+        'credit'       => (int) $q['credit'],
+        'setup_after'  => $setupAfter,
+        'monthly'      => (int) $q['monthly'],
+        'term_months'  => $months,
+        'discount_pct' => (int) round((float) $terms['pay_in_full_discount'] * 100),
+        'year_one'     => $setupAfter + $months * (int) $q['monthly'],
+        'year_upfront' => $upfront,
+        'pay_in_full'  => $setupAfter + $upfront,
+        'saving'       => $months * (int) $q['monthly'] - $upfront,
+    ];
+}
+
+/** What the client pays today, in cents: setup after credit, plus 12 months at the discount if paying the year. */
+function plan_amount_cents(array $q, string $payOption): int
+{
+    $f = plan_figures($q);
+    return 100 * ($payOption === 'year' ? $f['pay_in_full'] : $f['setup_after']);
+}
+
+/** Year-one value of a plan order in euros: what the client pays in the first 12 months. */
+function plan_year_one(array $r): float
+{
+    $f = plan_figures($r);
+    return (float) ($r['pay_option'] === 'year' ? $f['pay_in_full'] : $f['year_one']);
+}
+
+/** The line the client sees on the myPOS page and the invoice. */
+function plan_article(array $r): string
+{
+    return "{$r['tier_name']} plan: " . ($r['pay_option'] === 'year' ? 'setup and first 12 months' : 'setup');
+}
+
+function valid_quote_ref(string $ref): bool
+{
+    return (bool) preg_match('/^QUOTE-\d{8}-[A-F0-9]{6}$/', $ref);
+}
+
+function new_quote_ref(): string
+{
+    return 'QUOTE-' . gmdate('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+}
+
+function quote_path(string $ref): string
+{
+    return store_dir('quotes') . '/' . $ref . '.json';
+}
+
+function load_quote(string $ref): ?array
+{
+    if (!valid_quote_ref($ref) || !is_readable(quote_path($ref))) {
+        return null;
+    }
+    $q = json_decode((string) file_get_contents(quote_path($ref)), true);
+    return is_array($q) ? $q : null;
+}
+
+function save_quote(array $q): void
+{
+    write_json(quote_path($q['ref']), $q);
+}
+
+/** Runs $fn with the quote file locked, so acceptance and payment never overwrite each other. */
+function with_quote_lock(string $ref, callable $fn)
+{
+    $lock = fopen(quote_path($ref) . '.lock', 'c');
+    flock($lock, LOCK_EX);
+    try {
+        return $fn();
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+}
+
+/** The client's signed quote link, or '' if no link secret is configured. */
+function quote_url(string $ref): string
+{
+    if (link_secret() === '') {
+        return '';
+    }
+    return rtrim(nwc_config()['site_url'], '/') . '/quote.html?ref=' . rawurlencode($ref) . '&t=' . preaudit_token($ref);
+}
+
+function quote_expired(array $q): bool
+{
+    return time() > (int) strtotime((string) $q['valid_until']);
+}
+
+/** Marks the quote behind a paid plan order as paid. Part of fulfil_paid_order(). */
+function quote_mark_paid(array $order): string
+{
+    $ref = (string) $order['quote_ref'];
+    if (load_quote($ref) === null) {
+        throw new RuntimeException("Quote $ref not found");
+    }
+    return with_quote_lock($ref, function () use ($ref, $order) {
+        $q = load_quote($ref);
+        if (($q['status'] ?? '') === 'paid' && ($q['order_ref'] ?? '') !== $order['ref']) {
+            return "check for a double payment: quote already paid by {$q['order_ref']}";
+        }
+        $q['status'] = 'paid';
+        $q['order_ref'] = $order['ref'];
+        $q['pay_option'] = $order['pay_option'];
+        save_quote($q);
+        return 'marked paid';
+    });
+}
+
+/** Paid audits that count as founding places, oldest first (same window as api/founding.php). */
+function founding_audits(): array
+{
+    $c = nwc_config();
+    $tz = new DateTimeZone('Europe/Malta');
+    $start = new DateTimeImmutable($c['founding_start'] . ' 00:00:00', $tz);
+    $end = new DateTimeImmutable($c['founding_deadline'] . ' 23:59:59', $tz);
+    $rows = [];
+    foreach (list_store('orders') as $o) {
+        if (($o['status'] ?? '') !== 'paid' || empty($o['paid_at']) || !str_starts_with((string) $o['ref'], 'AUDIT-')) {
+            continue;
+        }
+        try {
+            $at = new DateTimeImmutable((string) $o['paid_at']);
+        } catch (Exception $e) {
+            continue;
+        }
+        if ($at >= $start && $at <= $end) {
+            $rows[] = $o;
+        }
+    }
+    usort($rows, fn ($a, $b) => strcmp((string) $a['paid_at'], (string) $b['paid_at']));
+    return $rows;
+}
+
+/** [bool founding, reason]: audit paid in the founding window, within the first founding_total places. */
+function audit_founding(array $audit): array
+{
+    $c = nwc_config();
+    try {
+        $list = array_column(founding_audits(), 'ref');
+    } catch (Exception $e) {
+        return [false, 'founding dates in the config are not valid'];
+    }
+    $pos = array_search($audit['ref'] ?? '', $list, true);
+    if ($pos === false) {
+        return [false, "audit not paid between {$c['founding_start']} and {$c['founding_deadline']}"];
+    }
+    $place = $pos + 1 + (int) $c['founding_taken_offset'];
+    return $place <= (int) $c['founding_total']
+        ? [true, "founding place $place of {$c['founding_total']}"]
+        : [false, "place $place is past the {$c['founding_total']} founding places"];
+}
+
+/**
+ * [credit in euros, reason]. The audit fee comes off the setup fee if the plan is agreed within
+ * 6 months of the audit date (the payment date if no audit date is recorded), once per audit,
+ * never more than the setup fee.
+ */
+function audit_credit(array $audit, string $auditDate, int $setup, string $exceptQuote = ''): array
+{
+    if (($audit['status'] ?? '') !== 'paid') {
+        return [0, 'audit not paid'];
+    }
+    $from = $auditDate !== '' ? $auditDate : substr((string) ($audit['paid_at'] ?? ''), 0, 10);
+    $until = strtotime($from . ' +6 months 23:59:59');
+    if ($from === '' || $until === false || time() > $until) {
+        return [0, "more than 6 months since the audit ($from)"];
+    }
+    foreach (list_store('quotes') as $q) {
+        if (($q['audit_ref'] ?? '') === $audit['ref'] && ($q['status'] ?? '') === 'paid' && (int) $q['credit'] > 0 && $q['ref'] !== $exceptQuote) {
+            return [0, "credit already used on {$q['ref']}"];
+        }
+    }
+    $credit = min((int) plan_terms()['audit_credit'], (int) round(((int) ($audit['amount'] ?? 0)) / 100), $setup);
+    return [$credit, 'audit on ' . date('j M Y', strtotime($from)) . ', credit until ' . date('j M Y', $until)];
+}
+
+/** The client's payment confirmation for a plan. Onboarding emails come from plans-lib.php. */
+function send_plan_confirmation(array $r): string
+{
+    $c = nwc_config();
+    $f = plan_figures($r);
+    $eur = fn (int $v) => format_amount($v * 100, $r['currency']);
+    $paid = (int) $r['amount'] === 0
+        ? "Your audit credit covers the setup fee, so there was nothing to pay today."
+        : "We've received your payment of " . format_amount((int) $r['amount'], $r['currency']) . '.';
+    $terms = $r['pay_option'] === 'year'
+        ? "You've paid the setup fee and your first {$f['term_months']} months upfront."
+        : "Your monthly fee is {$eur($f['monthly'])}, with a {$f['term_months']}-month minimum term.";
+    $body = "Hi " . first_name($r['name']) . ",\n\n"
+          . "Thank you for choosing the {$r['tier_name']} plan. $paid $terms\n\n"
+          . "Reference: {$r['ref']} (quote {$r['quote_ref']})\n"
+          . "Plan agreement: " . PLAN_AGREEMENT_VERSION . ", " . rtrim($c['site_url'], '/') . "/plan-agreement.html\n\n"
+          . "What happens next:\n"
+          . "1. You'll get a welcome email with a short setup questionnaire.\n"
+          . "2. Once it's back, Ibrahim's team will contact you to schedule your setup.\n\n"
+          . ($r['founding'] ? "As a founding client, you keep these prices for as long as your plan continues without a break.\n\n" : '')
+          . "If you have any questions, just reply to this email.\n\n"
+          . "Northwest Complete\n{$c['site_url']}\n";
+    return send_mail($r['email'], "Your {$r['tier_name']} plan has started ({$r['ref']})", $body, $c['notify_email']) ? 'sent' : 'failed';
+}

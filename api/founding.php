@@ -22,7 +22,8 @@ try {
     $beforeDeadline = new DateTimeImmutable('now', $tz) <= $endAt;
     if ($enabled) {
         foreach (list_store('orders') as $o) {
-            if (($o['status'] ?? '') !== 'paid' || empty($o['paid_at'])) {
+            // Founding places are audits only: plan payments (PLAN- refs) never take a place.
+            if (($o['status'] ?? '') !== 'paid' || empty($o['paid_at']) || strncmp((string) ($o['ref'] ?? ''), 'AUDIT-', 6) !== 0) {
                 continue;
             }
             try {

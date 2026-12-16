@@ -185,14 +185,14 @@ function vOffer() {
 
 function quoteText(t) {
   const credit = Math.max(0, t.setup - 1000);
-  return `Hi ${q.name || "{Name}"}, thank you for the audit time. Based on what we found at ${q.business || "{Business}"}, ${t.name} fixes it: ${t.gets}.\n\nSetup: ${eur(t.setup)}, less your €1,000 audit credit = ${eur(credit)}.\nThen ${eur(t.monthly)} a month, ${TERM}-month minimum. Or pay the year in full and save ${Math.round(PAY_IN_FULL_OFF * 100)}%.\nFounding price, locked for life.\n\nReply "yes" and Ibrahim's team starts on Monday.\n\nBrían`;
+  return `Hi ${q.name || "{Name}"}, thank you for the audit time. Based on what we found at ${q.business || "{Business}"}, ${t.name} fixes it: ${t.gets}.\n\nSetup: ${eur(t.setup)}, less your €1,000 audit credit = ${eur(credit)}.\nThen ${eur(t.monthly)} a month, ${TERM}-month minimum. Or pay the year in full and save ${Math.round(PAY_IN_FULL_OFF * 100)}% on the monthly fees.\nFounding price, locked for life.\n\nReply "yes" and Ibrahim's team starts on Monday.\n\nBrían`;
 }
 function vQuote() {
   const t = tierFor(num(q.gaps), num(q.staff), num(q.sites));
   return `<p class="mute" style="margin-top:20px">After the audit: enter what it found. The tier and the quote write themselves.</p>
   <div class="grid"><label>Gaps found (of 10)<input id="q-gaps" type="number" min="0" max="10" value="${esc(q.gaps)}"></label><label>Staff<input id="q-staff" type="number" min="1" value="${esc(q.staff)}"></label><label>Sites<input id="q-sites" type="number" min="1" value="${esc(q.sites)}"></label><label>Market<select id="q-segment">${opts(SEGMENTS, q.segment)}</select></label><label>Client name<input id="q-name" value="${esc(q.name)}"></label><label>Business<input id="q-business" value="${esc(q.business)}"></label></div>
   <h2>Recommended</h2><div class="big" style="margin-top:0">${esc(t.name)}</div>
-  <div class="stats" style="margin-top:16px"><div><b>${eur(t.monthly)}</b><small class="mute">a month</small></div><div><b>${eur(Math.max(0, t.setup - 1000))}</b><small class="mute">setup after audit credit</small></div><div><b>${eur(yearOne(t))}</b><small class="mute">year 1 value</small></div><div><b>${eur(Math.round(yearOne(t) * (1 - PAY_IN_FULL_OFF)))}</b><small class="mute">paid in full</small></div></div>
+  <div class="stats" style="margin-top:16px"><div><b>${eur(t.monthly)}</b><small class="mute">a month</small></div><div><b>${eur(Math.max(0, t.setup - 1000))}</b><small class="mute">setup after audit credit</small></div><div><b>${eur(yearOne(t))}</b><small class="mute">year 1 value</small></div><div><b>${eur(t.setup + Math.round(t.monthly * TERM * (1 - PAY_IN_FULL_OFF)))}</b><small class="mute">paid in full</small></div></div>
   <h2>Quote</h2><blockquote style="white-space:pre-wrap" id="q-text">${esc(quoteText(t))}</blockquote>
   <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="pri" id="q-copy">Copy quote</button><button id="q-deal">Add as deal</button></div>
   <p style="margin-top:14px"><a href="https://claude.ai/artifact/3eGFYodyokXSBnZBStu1zB" target="_blank" rel="noopener">Service plan agreement</a> <span class="mute"><small>· fill in the plan details and send it with the quote</small></span></p>`;

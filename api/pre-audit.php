@@ -35,7 +35,7 @@ $ref = strtoupper(one_line((string) ($input['ref'] ?? ''), 40));
 $token = strtolower(one_line((string) ($input['t'] ?? ''), 64));
 
 $secret = (string) (($c['link_secret'] ?? '') ?: $c['admin_key']);
-$expected = $secret !== '' && valid_ref($ref) ? substr(hash_hmac('sha256', $ref, $secret), 0, 20) : '';
+$expected = $secret !== '' && valid_ref($ref) && strncmp($ref, 'AUDIT-', 6) === 0 ? substr(hash_hmac('sha256', $ref, $secret), 0, 20) : '';
 if ($expected === '' || !hash_equals($expected, $token)) {
     json_out(['ok' => false, 'error' => "This link isn't valid. Please use the link in your booking confirmation email, or email {$c['notify_email']}."], 403);
 }

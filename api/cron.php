@@ -12,8 +12,14 @@
  *  5. Self-check leads get one practical tip on day 3 and an offer (free call or audit) on day 8,
  *     unless they have already paid; nothing is sent once a lead is 14 days old.
  *  6. Every Monday you get a one-page summary of the week.
+ *  7. Service plans (api/plans-lib.php): notice turned into an end date, monthly invoices raised in
+ *     Xero once each (or a "raise invoice" email to the team if Xero isn't connected), the plan
+ *     ended and the handover checklist sent on its end date, one payment reminder 14 days after an
+ *     invoice is due and a team warning 14 days after that (never an automatic pause), and one
+ *     nudge if the setup questionnaire is still empty after 3 days.
  */
 require __DIR__ . '/_lib.php';
+require_once __DIR__ . '/plans-lib.php';
 
 $cli = PHP_SAPI === 'cli';
 $c = nwc_config();
@@ -140,6 +146,15 @@ $step('digest', function () use ($c, &$report) {
             $report['digest'] = true;
         }
     }
+});
+
+$step('plans', function () use (&$report) {
+    $plans = plan_cron();
+    foreach ($plans['plan_errors'] as $e) {
+        $report['errors'][] = "plans: $e";
+    }
+    unset($plans['plan_errors']);
+    $report += $plans;
 });
 
 nwc_state_set(['cron_last' => gmdate('c'), 'cron_report' => $report]);
