@@ -27,3 +27,9 @@
 .sc__gap strong { display: block; margin-bottom: 4px; }
 .sc__gap span { color: var(--muted); font-size: .95rem; }
 @media (min-width: 720px) { .sc__q { grid-template-columns: 1fr auto; align-items: center; } .sc__opts label { width: 96px; } .sc__result { padding: 40px; } }
+.sc__lang { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.sc__lang a { min-width: 44px; padding: 8px 10px; text-align: center; font-size: .85rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; text-decoration: none; }
+.sc__lang a:hover { color: var(--text); border-color: var(--accent); }
+.sc__lang a[aria-current] { color: #07090f; background: var(--grad); border-color: transparent; }
+.sc__lang a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sc__form[hidden] { display: none; }

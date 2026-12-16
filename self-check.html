@@ -61,9 +61,16 @@
     <section class="page-hero page-hero--compact">
       <div class="hero__glow" aria-hidden="true"></div>
       <div class="wrap page-hero__inner">
-        <p class="eyebrow"><span class="dot"></span> Free · 3 minutes</p>
-        <h1>Systems <span class="grad">self-check</span></h1>
-        <p class="lead">Ten yes-or-no questions. You get your score straight away, and the fixes that would save your business the most time and money.</p>
+        <p class="eyebrow"><span class="dot"></span> <span data-i18n="eyebrow">Free · 3 minutes</span></p>
+        <h1 data-i18n-html="h1_html">Systems <span class="grad">self-check</span></h1>
+        <p class="lead" data-i18n="lead">Ten yes-or-no questions. You get your score straight away, and the fixes that would save your business the most time and money.</p>
+        <nav class="sc__lang" id="sc-lang" aria-label="Language">
+          <a href="?lang=en" hreflang="en" lang="en" title="English" aria-current="true">EN</a>
+          <a href="?lang=de" hreflang="de" lang="de" title="Deutsch">DE</a>
+          <a href="?lang=fr" hreflang="fr" lang="fr" title="Français">FR</a>
+          <a href="?lang=es" hreflang="es" lang="es" title="Español">ES</a>
+          <a href="?lang=it" hreflang="it" lang="it" title="Italiano">IT</a>
+        </nav>
       </div>
     </section>
 
@@ -73,42 +80,42 @@
         <form class="sc__quiz" id="sc-quiz" novalidate>
           <ol class="sc__list" id="sc-list"></ol>
           <p class="sc__progress" id="sc-progress" aria-live="polite">0 of 10 answered</p>
-          <button type="submit" class="btn btn--block">See my score <span aria-hidden="true">→</span></button>
+          <button type="submit" class="btn btn--block"><span data-i18n="see_score">See my score</span> <span aria-hidden="true">→</span></button>
         </form>
 
         <div class="sc__result" id="sc-result" hidden tabindex="-1">
-          <p class="eyebrow">Your score</p>
+          <p class="eyebrow" data-i18n="your_score">Your score</p>
           <p class="sc__score"><strong id="sc-score">0</strong><span>/ 10</span></p>
           <h2 class="sc__band" id="sc-band"></h2>
           <p class="sc__next" id="sc-next"></p>
 
           <form class="form sc__form" id="sc-form" action="api/self-check.php" method="post" novalidate>
             <div class="form__hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
-            <h3>Get your full results by email</h3>
-            <p class="sc__muted">The fix for each gap you found, the printable checklist, and a link to book a free 20-minute call with Brían.</p>
+            <h3 data-i18n="form_title">Get your full results by email</h3>
+            <p class="sc__muted" data-i18n="form_intro">The fix for each gap you found, the printable checklist, and a link to book a free 20-minute call with Brían.</p>
             <div class="form__row">
-              <label>Name<input name="name" required autocomplete="name"></label>
-              <label>Work email<input name="email" type="email" required autocomplete="email"></label>
+              <label><span data-i18n="name">Name</span><input name="name" required autocomplete="name"></label>
+              <label><span data-i18n="email">Work email</span><input name="email" type="email" required autocomplete="email"></label>
             </div>
             <div class="form__row">
-              <label>Business<input name="business" required autocomplete="organization"></label>
-              <label>Country<input name="country" required autocomplete="country-name" list="sc-countries"></label>
+              <label><span data-i18n="business">Business</span><input name="business" required autocomplete="organization"></label>
+              <label><span data-i18n="country">Country</span><input name="country" required autocomplete="country-name" list="sc-countries"></label>
             </div>
-            <datalist id="sc-countries"><option>Ireland</option><option>Malta</option><option>United Kingdom</option><option>United States</option><option>Germany</option><option>France</option><option>Spain</option><option>Italy</option><option>Netherlands</option><option>Australia</option><option>Canada</option></datalist>
-            <label><span>Phone <span class="form__optional">(optional, if you'd like a call)</span></span><input name="phone" type="tel" autocomplete="tel"></label>
+            <datalist id="sc-countries"><option>Afghanistan</option><option>Albania</option><option>Algeria</option><option>Andorra</option><option>Angola</option><option>Antigua and Barbuda</option><option>Argentina</option><option>Armenia</option><option>Australia</option><option>Austria</option><option>Azerbaijan</option><option>Bahamas</option><option>Bahrain</option><option>Bangladesh</option><option>Barbados</option><option>Belarus</option><option>Belgium</option><option>Belize</option><option>Benin</option><option>Bhutan</option><option>Bolivia</option><option>Bosnia and Herzegovina</option><option>Botswana</option><option>Brazil</option><option>Brunei</option><option>Bulgaria</option><option>Burkina Faso</option><option>Burundi</option><option>Cabo Verde</option><option>Cambodia</option><option>Cameroon</option><option>Canada</option><option>Central African Republic</option><option>Chad</option><option>Chile</option><option>China</option><option>Colombia</option><option>Comoros</option><option>Congo</option><option>Costa Rica</option><option>Côte d&#39;Ivoire</option><option>Croatia</option><option>Cuba</option><option>Cyprus</option><option>Czechia</option><option>Democratic Republic of the Congo</option><option>Denmark</option><option>Djibouti</option><option>Dominica</option><option>Dominican Republic</option><option>Ecuador</option><option>Egypt</option><option>El Salvador</option><option>Equatorial Guinea</option><option>Eritrea</option><option>Estonia</option><option>Eswatini</option><option>Ethiopia</option><option>Fiji</option><option>Finland</option><option>France</option><option>Gabon</option><option>Gambia</option><option>Georgia</option><option>Germany</option><option>Ghana</option><option>Gibraltar</option><option>Greece</option><option>Grenada</option><option>Guatemala</option><option>Guernsey</option><option>Guinea</option><option>Guinea-Bissau</option><option>Guyana</option><option>Haiti</option><option>Honduras</option><option>Hong Kong</option><option>Hungary</option><option>Iceland</option><option>India</option><option>Indonesia</option><option>Iran</option><option>Iraq</option><option>Ireland</option><option>Isle of Man</option><option>Israel</option><option>Italy</option><option>Jamaica</option><option>Japan</option><option>Jersey</option><option>Jordan</option><option>Kazakhstan</option><option>Kenya</option><option>Kiribati</option><option>Kosovo</option><option>Kuwait</option><option>Kyrgyzstan</option><option>Laos</option><option>Latvia</option><option>Lebanon</option><option>Lesotho</option><option>Liberia</option><option>Libya</option><option>Liechtenstein</option><option>Lithuania</option><option>Luxembourg</option><option>Macao</option><option>Madagascar</option><option>Malawi</option><option>Malaysia</option><option>Maldives</option><option>Mali</option><option>Malta</option><option>Marshall Islands</option><option>Mauritania</option><option>Mauritius</option><option>Mexico</option><option>Micronesia</option><option>Moldova</option><option>Monaco</option><option>Mongolia</option><option>Montenegro</option><option>Morocco</option><option>Mozambique</option><option>Myanmar</option><option>Namibia</option><option>Nauru</option><option>Nepal</option><option>Netherlands</option><option>New Zealand</option><option>Nicaragua</option><option>Niger</option><option>Nigeria</option><option>North Korea</option><option>North Macedonia</option><option>Norway</option><option>Oman</option><option>Pakistan</option><option>Palau</option><option>Palestine</option><option>Panama</option><option>Papua New Guinea</option><option>Paraguay</option><option>Peru</option><option>Philippines</option><option>Poland</option><option>Portugal</option><option>Puerto Rico</option><option>Qatar</option><option>Romania</option><option>Russia</option><option>Rwanda</option><option>Saint Kitts and Nevis</option><option>Saint Lucia</option><option>Saint Vincent and the Grenadines</option><option>Samoa</option><option>San Marino</option><option>São Tomé and Príncipe</option><option>Saudi Arabia</option><option>Senegal</option><option>Serbia</option><option>Seychelles</option><option>Sierra Leone</option><option>Singapore</option><option>Slovakia</option><option>Slovenia</option><option>Solomon Islands</option><option>Somalia</option><option>South Africa</option><option>South Korea</option><option>South Sudan</option><option>Spain</option><option>Sri Lanka</option><option>Sudan</option><option>Suriname</option><option>Sweden</option><option>Switzerland</option><option>Syria</option><option>Taiwan</option><option>Tajikistan</option><option>Tanzania</option><option>Thailand</option><option>Timor-Leste</option><option>Togo</option><option>Tonga</option><option>Trinidad and Tobago</option><option>Tunisia</option><option>Türkiye</option><option>Turkmenistan</option><option>Tuvalu</option><option>Uganda</option><option>Ukraine</option><option>United Arab Emirates</option><option>United Kingdom</option><option>United States</option><option>Uruguay</option><option>Uzbekistan</option><option>Vanuatu</option><option>Vatican City</option><option>Venezuela</option><option>Vietnam</option><option>Yemen</option><option>Zambia</option><option>Zimbabwe</option></datalist>
+            <label><span><span data-i18n="phone">Phone</span> <span class="form__optional" data-i18n="phone_note">(optional, if you'd like a call)</span></span><input name="phone" type="tel" autocomplete="tel"></label>
             <label class="form__check"><input type="checkbox" name="consent" value="1" required>
-              <span>Email me my results. Northwest Complete may follow up about them; I can opt out at any time. See our <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span>
+              <span data-i18n-html="consent_html">Email me my results. Northwest Complete may follow up about them; I can opt out at any time. See our <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span>
             </label>
-            <button type="submit" class="btn btn--block">Email my results <span aria-hidden="true">→</span></button>
+            <button type="submit" class="btn btn--block"><span data-i18n="send">Email my results</span> <span aria-hidden="true">→</span></button>
             <p class="form__status" role="status" aria-live="polite"></p>
           </form>
 
           <div class="sc__done" id="sc-done" hidden>
-            <h3>Sent. Check your inbox.</h3>
-            <p class="sc__muted">Your results and checklist are on their way. Want to talk now?</p>
+            <h3 data-i18n="done_title">Sent. Check your inbox.</h3>
+            <p class="sc__muted" data-i18n="done_text">Your results and checklist are on their way. Want to talk now?</p>
             <div class="sc__ctas">
-              <a class="btn" href="book-audit.html?utm_source=selfcheck&amp;utm_medium=web&amp;utm_campaign=selfcheck">Book the €1,000 systems audit <span aria-hidden="true">→</span></a>
-              <a class="btn btn--ghost" href="assets/systems-self-check.pdf" download>Download the checklist</a>
+              <a class="btn" href="book-audit.html?utm_source=selfcheck&amp;utm_medium=web&amp;utm_campaign=selfcheck"><span data-i18n="cta_audit">Book the €1,000 systems audit</span> <span aria-hidden="true">→</span></a>
+              <a class="btn btn--ghost" href="assets/systems-self-check.pdf" download data-i18n="cta_checklist">Download the checklist</a>
             </div>
           </div>
 

@@ -1,0 +1,115 @@
+{
+ "ui": {
+  "lang_name": "Italiano",
+  "lang_label": "Lingua",
+  "page_title": "Autovalutazione gratuita dei sistemi | Northwest Complete",
+  "description": "Un'autovalutazione gratuita in 10 domande. Tre minuti, punteggio immediato e gli interventi che contano di più per la sua attività.",
+  "eyebrow": "Gratis · 3 minuti",
+  "h1_html": "Autovalutazione <span class=\"grad\">dei sistemi</span>",
+  "lead": "Dieci domande a cui rispondere sì o no. Riceve subito il punteggio e gli interventi che farebbero risparmiare più tempo e denaro alla sua attività.",
+  "yes": "Sì",
+  "no": "No",
+  "progress": "{n} risposte su {total}",
+  "missing": "Risponda alla domanda {q} (ne mancano {left}).",
+  "see_score": "Vedi il mio punteggio",
+  "your_score": "Il suo punteggio",
+  "form_title": "Riceva i risultati completi via email",
+  "form_intro": "La soluzione per ogni lacuna trovata, la checklist da stampare (in inglese) e un link per prenotare una chiamata gratuita di 20 minuti con Brían.",
+  "name": "Nome",
+  "email": "Email di lavoro",
+  "business": "Azienda",
+  "country": "Paese",
+  "phone": "Telefono",
+  "phone_note": "(facoltativo, se desidera essere richiamato)",
+  "consent_html": "Inviatemi i risultati via email. Northwest Complete può ricontattarmi in merito; posso disiscrivermi in qualsiasi momento. Consulti la nostra <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\">informativa sulla privacy</a> (in inglese).",
+  "send": "Invia i miei risultati",
+  "fill_fields": "Compili i campi evidenziati.",
+  "sending": "Invio in corso…",
+  "error": "Qualcosa è andato storto. Riprovi o scriva a hello@northwestcomplete.com.",
+  "load_error": "Non è stato possibile caricare l'autovalutazione. Ricarichi la pagina o scriva a hello@northwestcomplete.com.",
+  "done_title": "Inviato. Controlli la posta in arrivo.",
+  "done_text": "I risultati e la checklist sono in arrivo. Vuole parlarne subito?",
+  "cta_audit": "Prenota l'audit dei sistemi da 1.000 €",
+  "cta_checklist": "Scarica la checklist (in inglese)",
+  "where_start": "Da dove iniziare",
+  "more": "Più altri {n} nei risultati via email.",
+  "email_subject": "La sua autovalutazione dei sistemi: {score}/10",
+  "email_greeting": "Buongiorno {name},",
+  "email_score": "grazie per aver completato l'autovalutazione dei sistemi. Il suo punteggio: {score} su 10.",
+  "email_where": "Da dove iniziare, in ordine:",
+  "email_checklist": "La checklist da stampare (in inglese): {url}",
+  "email_call_link": "Prenoti una chiamata gratuita di 20 minuti con me: {url}",
+  "email_call_reply": "Vuole una chiamata gratuita di 20 minuti? Risponda a questa email indicando un paio di orari comodi per lei.",
+  "email_audit": "Quando vorrà il quadro completo, l'audit dei sistemi da 1.000 € le offre un piano con priorità chiare a prezzo fisso: {url}",
+  "email_stop": "(Se preferisce non ricevere più nostre comunicazioni, risponda con la parola STOP.)"
+ },
+ "questions": [
+  {
+   "q": "Ogni vendita, prenotazione e pagamento viene registrato una sola volta, senza che nessuno debba ridigitarlo in un secondo sistema?",
+   "area": "Doppio inserimento",
+   "fix": "Colleghi il sistema di prenotazione o le casse alla contabilità, così ogni vendita viene registrata una sola volta (per esempio Mews, Shopify o il suo POS con Xero)."
+  },
+  {
+   "q": "Riesce a vedere vendite, prenotazioni e liquidità di oggi senza chiedere a nessuno o aprire un foglio di calcolo?",
+   "area": "Visibilità",
+   "fix": "Crei una dashboard in tempo reale che raccolga vendite, prenotazioni e liquidità dai sistemi che usa già."
+  },
+  {
+   "q": "La chiusura mensile richiede meno di una giornata lavorativa?",
+   "area": "Chiusura mensile",
+   "fix": "Automatizzi i movimenti bancari, la riconciliazione dei pagamenti e le fatture nel software di contabilità. Nella maggior parte dei casi la chiusura passa da giorni a ore."
+  },
+  {
+   "q": "L'attività potrebbe funzionare normalmente per due settimane se la persona che conosce i sistemi fosse assente?",
+   "area": "Dipendenza da una persona",
+   "fix": "Documenti come funziona ogni sistema e dia l'accesso da amministratore ad almeno due persone."
+  },
+  {
+   "q": "Ha un elenco di tutti gli abbonamenti software che paga e di chi usa ciascuno?",
+   "area": "Abbonamenti",
+   "fix": "Elenchi ogni abbonamento con responsabile e costo. La maggior parte delle aziende ne trova almeno uno pagato due volte."
+  },
+  {
+   "q": "Ogni account (email, Microsoft 365, banca, sistema di prenotazione) usa la verifica in due passaggi?",
+   "area": "Sicurezza degli accessi",
+   "fix": "Attivi oggi stesso la verifica in due passaggi per email, Microsoft 365 e banca. Servono circa 10 minuti per account e blocca la maggior parte dei furti di account."
+  },
+  {
+   "q": "I suoi dati vengono salvati automaticamente e qualcuno ha provato un ripristino negli ultimi 6 mesi?",
+   "area": "Backup",
+   "fix": "Automatizzi i backup e provi un ripristino questo mese. Un backup mai provato è solo un'ipotesi."
+  },
+  {
+   "q": "Quando qualcuno lascia l'azienda, tutti i suoi accessi vengono rimossi l'ultimo giorno?",
+   "area": "Uscite del personale",
+   "fix": "Usi una checklist per le uscite e un accesso unico (SSO), così tutti gli accessi si rimuovono in un solo passaggio."
+  },
+  {
+   "q": "Ogni richiesta viene registrata in un unico posto e riceve risposta entro 24 ore?",
+   "area": "Richieste",
+   "fix": "Porti ogni richiesta in un unico CRM, con conferma di ricezione automatica e un promemoria per ricontattare."
+  },
+  {
+   "q": "Casse, negozio online o sistema di prenotazione e magazzino si aggiornano a vicenda in automatico?",
+   "area": "Magazzino e vendite",
+   "fix": "Colleghi casse, negozio online e magazzino perché le giacenze si aggiornino da sole e i riordini vengano segnalati."
+  }
+ ],
+ "bands": [
+  {
+   "min": 9,
+   "title": "I suoi sistemi sono in buona forma.",
+   "next": "Per restare così: controlli gli abbonamenti e provi il backup ogni 6 mesi."
+  },
+  {
+   "min": 6,
+   "title": "Alcune falle le costano ore ogni settimana.",
+   "next": "Una chiamata gratuita di 20 minuti con Brían di solito trova la più grande."
+  },
+  {
+   "min": 0,
+   "title": "I suoi sistemi le costano tempo e denaro ogni giorno.",
+   "next": "Prenoti una chiamata gratuita di 20 minuti, poi un audit dei sistemi da 1.000 € per un piano completo a prezzo fisso."
+  }
+ ]
+}

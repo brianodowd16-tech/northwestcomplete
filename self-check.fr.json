@@ -1,0 +1,115 @@
+{
+ "ui": {
+  "lang_name": "Français",
+  "lang_label": "Langue",
+  "page_title": "Autodiagnostic gratuit de vos systèmes | Northwest Complete",
+  "description": "Un autodiagnostic gratuit en 10 questions. Trois minutes, un score immédiat et les corrections qui comptent le plus pour votre entreprise.",
+  "eyebrow": "Gratuit · 3 minutes",
+  "h1_html": "Autodiagnostic <span class=\"grad\">des systèmes</span>",
+  "lead": "Dix questions, oui ou non. Vous obtenez votre score tout de suite, avec les corrections qui feraient gagner le plus de temps et d'argent à votre entreprise.",
+  "yes": "Oui",
+  "no": "Non",
+  "progress": "Réponses : {n} sur {total}",
+  "missing": "Veuillez répondre à la question {q} (encore {left}).",
+  "see_score": "Voir mon score",
+  "your_score": "Votre score",
+  "form_title": "Recevez vos résultats complets par e-mail",
+  "form_intro": "La correction pour chaque point faible trouvé, la liste de contrôle à imprimer (en anglais) et un lien pour réserver un appel gratuit de 20 minutes avec Brían.",
+  "name": "Nom",
+  "email": "E-mail professionnel",
+  "business": "Entreprise",
+  "country": "Pays",
+  "phone": "Téléphone",
+  "phone_note": "(facultatif, si vous souhaitez un appel)",
+  "consent_html": "Envoyez-moi mes résultats par e-mail. Northwest Complete peut me recontacter à leur sujet ; je peux me désinscrire à tout moment. Voir notre <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\">politique de confidentialité</a> (en anglais).",
+  "send": "Recevoir mes résultats",
+  "fill_fields": "Veuillez remplir les champs signalés.",
+  "sending": "Envoi en cours…",
+  "error": "Une erreur s'est produite. Veuillez réessayer ou écrire à hello@northwestcomplete.com.",
+  "load_error": "L'autodiagnostic n'a pas pu se charger. Veuillez actualiser la page ou écrire à hello@northwestcomplete.com.",
+  "done_title": "C'est envoyé. Consultez votre boîte de réception.",
+  "done_text": "Vos résultats et la liste de contrôle sont en route. Envie d'en parler maintenant ?",
+  "cta_audit": "Réserver l'audit des systèmes à 1 000 €",
+  "cta_checklist": "Télécharger la liste de contrôle (en anglais)",
+  "where_start": "Par où commencer",
+  "more": "Et {n} de plus dans vos résultats envoyés par e-mail.",
+  "email_subject": "Votre autodiagnostic des systèmes : {score}/10",
+  "email_greeting": "Bonjour {name},",
+  "email_score": "Merci d'avoir fait l'autodiagnostic de vos systèmes. Votre score : {score} sur 10.",
+  "email_where": "Par où commencer, dans l'ordre :",
+  "email_checklist": "Votre liste de contrôle à imprimer (en anglais) : {url}",
+  "email_call_link": "Réservez un appel gratuit de 20 minutes avec moi : {url}",
+  "email_call_reply": "Envie d'un appel gratuit de 20 minutes ? Répondez simplement à cet e-mail en indiquant quelques créneaux qui vous conviennent.",
+  "email_audit": "Pour une vue d'ensemble, l'audit des systèmes à 1 000 € vous donne un plan priorisé à prix fixe : {url}",
+  "email_stop": "(Si vous ne souhaitez plus recevoir de messages de notre part, répondez simplement avec le mot STOP.)"
+ },
+ "questions": [
+  {
+   "q": "Chaque vente, réservation et paiement est-il enregistré une seule fois, sans que personne ne le ressaisisse dans un autre système ?",
+   "area": "Double saisie",
+   "fix": "Connectez votre système de réservation ou vos caisses à votre comptabilité pour que chaque vente soit enregistrée une seule fois (par exemple Mews, Shopify ou votre caisse vers Xero)."
+  },
+  {
+   "q": "Pouvez-vous voir les ventes, les réservations et la trésorerie du jour sans demander à quelqu'un ni ouvrir un tableur ?",
+   "area": "Visibilité",
+   "fix": "Créez un tableau de bord en direct qui rassemble ventes, réservations et trésorerie à partir des systèmes que vous utilisez déjà."
+  },
+  {
+   "q": "La clôture mensuelle prend-elle moins d'une journée de travail ?",
+   "area": "Clôture mensuelle",
+   "fix": "Automatisez les flux bancaires, le rapprochement des paiements et les factures dans votre logiciel comptable. La plupart des clôtures passent de plusieurs jours à quelques heures."
+  },
+  {
+   "q": "L'entreprise pourrait-elle fonctionner normalement pendant deux semaines si la personne qui connaît les systèmes était absente ?",
+   "area": "Dépendance à une personne",
+   "fix": "Documentez le fonctionnement de chaque système et donnez un accès administrateur à au moins deux personnes."
+  },
+  {
+   "q": "Avez-vous la liste de tous les abonnements logiciels que vous payez, et de qui utilise chacun d'eux ?",
+   "area": "Abonnements",
+   "fix": "Listez chaque abonnement, son responsable et son coût. La plupart des entreprises en trouvent au moins un qu'elles paient en double."
+  },
+  {
+   "q": "Chaque compte (e-mail, Microsoft 365, banque, système de réservation) utilise-t-il la validation en deux étapes ?",
+   "area": "Sécurité des connexions",
+   "fix": "Activez dès aujourd'hui la validation en deux étapes pour l'e-mail, Microsoft 365 et la banque. Cela prend environ 10 minutes par compte et bloque la plupart des piratages de compte."
+  },
+  {
+   "q": "Vos données sont-elles sauvegardées automatiquement, et quelqu'un a-t-il testé une restauration au cours des 6 derniers mois ?",
+   "area": "Sauvegarde",
+   "fix": "Automatisez vos sauvegardes et testez une restauration ce mois-ci. Une sauvegarde non testée n'est qu'une supposition."
+  },
+  {
+   "q": "Quand quelqu'un quitte l'entreprise, tous ses accès sont-ils supprimés le jour de son départ ?",
+   "area": "Départs",
+   "fix": "Utilisez une liste de contrôle des départs et l'authentification unique (SSO) pour supprimer tous les accès en une seule étape."
+  },
+  {
+   "q": "Chaque demande est-elle enregistrée au même endroit et traitée sous 24 heures ?",
+   "area": "Demandes",
+   "fix": "Centralisez chaque demande dans un CRM, avec un accusé de réception automatique et un rappel de relance."
+  },
+  {
+   "q": "Vos caisses, votre boutique en ligne ou système de réservation et vos stocks se mettent-ils à jour automatiquement entre eux ?",
+   "area": "Stocks et ventes",
+   "fix": "Connectez caisses, boutique en ligne et stocks pour que les niveaux se mettent à jour seuls et que les réapprovisionnements soient signalés."
+  }
+ ],
+ "bands": [
+  {
+   "min": 9,
+   "title": "Vos systèmes sont en bonne forme.",
+   "next": "Pour que cela dure : vérifiez vos abonnements et testez votre sauvegarde tous les 6 mois."
+  },
+  {
+   "min": 6,
+   "title": "Quelques fuites vous coûtent des heures chaque semaine.",
+   "next": "Un appel gratuit de 20 minutes avec Brían permet généralement de trouver la plus importante."
+  },
+  {
+   "min": 0,
+   "title": "Vos systèmes vous coûtent du temps et de l'argent chaque jour.",
+   "next": "Réservez un appel gratuit de 20 minutes, puis un audit des systèmes à 1 000 € pour un plan complet à prix fixe."
+  }
+ ]
+}

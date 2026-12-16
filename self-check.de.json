@@ -1,0 +1,115 @@
+{
+ "ui": {
+  "lang_name": "Deutsch",
+  "lang_label": "Sprache",
+  "page_title": "Kostenloser System-Selbstcheck | Northwest Complete",
+  "description": "Ein kostenloser System-Selbstcheck mit 10 Fragen. Drei Minuten, sofortiges Ergebnis und die Verbesserungen, die für Ihr Unternehmen am meisten bringen.",
+  "eyebrow": "Kostenlos · 3 Minuten",
+  "h1_html": "System-<span class=\"grad\">Selbstcheck</span>",
+  "lead": "Zehn Ja-oder-Nein-Fragen. Sie sehen Ihr Ergebnis sofort, dazu die Verbesserungen, die Ihrem Unternehmen am meisten Zeit und Geld sparen.",
+  "yes": "Ja",
+  "no": "Nein",
+  "progress": "{n} von {total} beantwortet",
+  "missing": "Bitte beantworten Sie Frage {q} (noch {left} offen).",
+  "see_score": "Mein Ergebnis anzeigen",
+  "your_score": "Ihr Ergebnis",
+  "form_title": "Ihre vollständigen Ergebnisse per E-Mail",
+  "form_intro": "Die Lösung für jede gefundene Lücke, die Checkliste zum Ausdrucken (auf Englisch) und ein Link für ein kostenloses 20-minütiges Gespräch mit Brían.",
+  "name": "Name",
+  "email": "Geschäftliche E-Mail",
+  "business": "Unternehmen",
+  "country": "Land",
+  "phone": "Telefon",
+  "phone_note": "(optional, falls Sie einen Anruf wünschen)",
+  "consent_html": "Senden Sie mir meine Ergebnisse per E-Mail. Northwest Complete darf mich dazu kontaktieren; ich kann mich jederzeit abmelden. Siehe unsere <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\">Datenschutzerklärung</a> (auf Englisch).",
+  "send": "Ergebnisse per E-Mail senden",
+  "fill_fields": "Bitte füllen Sie die markierten Felder aus.",
+  "sending": "Wird gesendet…",
+  "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut oder schreiben Sie an hello@northwestcomplete.com.",
+  "load_error": "Der Selbstcheck konnte nicht geladen werden. Bitte laden Sie die Seite neu oder schreiben Sie an hello@northwestcomplete.com.",
+  "done_title": "Gesendet. Schauen Sie in Ihr Postfach.",
+  "done_text": "Ihre Ergebnisse und die Checkliste sind unterwegs. Möchten Sie gleich sprechen?",
+  "cta_audit": "Systemaudit für 1.000 € buchen",
+  "cta_checklist": "Checkliste herunterladen (Englisch)",
+  "where_start": "Hier fangen Sie am besten an",
+  "more": "Dazu {n} weitere in Ihren Ergebnissen per E-Mail.",
+  "email_subject": "Ihr System-Selbstcheck: {score}/10",
+  "email_greeting": "Hallo {name},",
+  "email_score": "danke, dass Sie den System-Selbstcheck gemacht haben. Ihr Ergebnis: {score} von 10.",
+  "email_where": "Hier fangen Sie am besten an, in dieser Reihenfolge:",
+  "email_checklist": "Ihre Checkliste zum Ausdrucken (auf Englisch): {url}",
+  "email_call_link": "Buchen Sie ein kostenloses 20-minütiges Gespräch mit mir: {url}",
+  "email_call_reply": "Möchten Sie ein kostenloses 20-minütiges Gespräch? Antworten Sie einfach auf diese E-Mail und nennen Sie ein paar Termine, die Ihnen passen.",
+  "email_audit": "Wenn Sie das vollständige Bild möchten, erhalten Sie mit dem Systemaudit für 1.000 € einen priorisierten Plan zum Festpreis: {url}",
+  "email_stop": "(Wenn Sie nichts mehr von uns hören möchten, antworten Sie einfach mit dem Wort STOP.)"
+ },
+ "questions": [
+  {
+   "q": "Wird jeder Verkauf, jede Buchung und jede Zahlung genau einmal erfasst, ohne dass jemand sie in ein zweites System abtippt?",
+   "area": "Doppelte Eingabe",
+   "fix": "Verbinden Sie Ihr Buchungssystem oder Ihre Kassen mit Ihrer Buchhaltung, damit jeder Verkauf nur einmal erfasst wird (zum Beispiel Mews, Shopify oder Ihr Kassensystem mit Xero)."
+  },
+  {
+   "q": "Sehen Sie die heutigen Umsätze, Buchungen und Ihren Kassenstand, ohne jemanden zu fragen oder eine Tabelle zu öffnen?",
+   "area": "Überblick",
+   "fix": "Richten Sie ein Live-Dashboard ein, das Umsätze, Buchungen und Kassenstand aus Ihren bestehenden Systemen zusammenführt."
+  },
+  {
+   "q": "Dauert der Monatsabschluss weniger als einen Arbeitstag?",
+   "area": "Monatsabschluss",
+   "fix": "Automatisieren Sie Bankabgleich, Zahlungszuordnung und Rechnungen in Ihrer Buchhaltungssoftware. Die meisten Monatsabschlüsse schrumpfen so von Tagen auf Stunden."
+  },
+  {
+   "q": "Könnte Ihr Betrieb zwei Wochen normal weiterlaufen, wenn die Person, die die Systeme kennt, nicht da wäre?",
+   "area": "Abhängigkeit von einer Person",
+   "fix": "Dokumentieren Sie, wie jedes System funktioniert, und geben Sie mindestens zwei Personen Administratorzugang."
+  },
+  {
+   "q": "Haben Sie eine Liste aller Software-Abos, die Sie bezahlen, und wer sie jeweils nutzt?",
+   "area": "Abonnements",
+   "fix": "Listen Sie jedes Abo mit verantwortlicher Person und Kosten auf. Die meisten Unternehmen finden mindestens eines, das sie doppelt bezahlen."
+  },
+  {
+   "q": "Nutzt jedes Konto (E-Mail, Microsoft 365, Online-Banking, Buchungssystem) die Zwei-Faktor-Anmeldung?",
+   "area": "Anmeldesicherheit",
+   "fix": "Aktivieren Sie noch heute die Zwei-Faktor-Anmeldung für E-Mail, Microsoft 365 und Online-Banking. Das dauert etwa 10 Minuten pro Konto und verhindert die meisten Kontoübernahmen."
+  },
+  {
+   "q": "Werden Ihre Daten automatisch gesichert, und hat jemand in den letzten 6 Monaten eine Wiederherstellung getestet?",
+   "area": "Datensicherung",
+   "fix": "Automatisieren Sie Ihre Datensicherung und testen Sie diesen Monat eine Wiederherstellung. Eine ungetestete Sicherung ist nur eine Vermutung."
+  },
+  {
+   "q": "Werden beim Ausscheiden einer Person alle ihre Zugänge am letzten Arbeitstag entfernt?",
+   "area": "Ausscheidende Mitarbeitende",
+   "fix": "Nutzen Sie eine Checkliste für ausscheidende Mitarbeitende und Single Sign-on, damit alle Zugänge in einem Schritt entfernt werden."
+  },
+  {
+   "q": "Wird jede Anfrage an einem Ort erfasst und innerhalb von 24 Stunden beantwortet?",
+   "area": "Anfragen",
+   "fix": "Leiten Sie jede Anfrage in ein CRM, mit automatischer Eingangsbestätigung und einer Erinnerung zum Nachfassen."
+  },
+  {
+   "q": "Gleichen sich Ihre Kassen, Ihr Onlineshop oder Buchungssystem und Ihr Lagerbestand automatisch ab?",
+   "area": "Lager und Verkauf",
+   "fix": "Verbinden Sie Kassen, Onlineshop und Lager, damit sich Bestände selbst aktualisieren und Nachbestellungen angestoßen werden."
+  }
+ ],
+ "bands": [
+  {
+   "min": 9,
+   "title": "Ihre Systeme sind gut aufgestellt.",
+   "next": "Damit das so bleibt: Prüfen Sie alle 6 Monate Ihre Abos und testen Sie Ihre Datensicherung."
+  },
+  {
+   "min": 6,
+   "title": "Ein paar Lecks kosten Sie jede Woche Stunden.",
+   "next": "Ein kostenloses 20-minütiges Gespräch mit Brían findet meist das größte davon."
+  },
+  {
+   "min": 0,
+   "title": "Ihre Systeme kosten Sie jeden Tag Zeit und Geld.",
+   "next": "Buchen Sie ein kostenloses 20-minütiges Gespräch und danach ein Systemaudit für 1.000 € mit einem vollständigen Plan zum Festpreis."
+  }
+ ]
+}
