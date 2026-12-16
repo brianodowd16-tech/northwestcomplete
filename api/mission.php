@@ -29,14 +29,18 @@ $offset = (int) $c['founding_taken_offset'];
 
 $orders = list_store('orders');
 $leads = list_store('leads');
-$paid = array_values(array_filter($orders, fn ($o) => ($o['status'] ?? '') === 'paid' && (string) ($o['paid_at'] ?? '') >= $start));
+$isPlanOrder = fn (array $o) => ($o['type'] ?? '') === 'plan';
+$paidAll = array_values(array_filter($orders, fn ($o) => ($o['status'] ?? '') === 'paid' && (string) ($o['paid_at'] ?? '') >= $start));
+// Audits only: plan orders (type 'plan') are counted in the plan figures below, not as audits.
+$paid = array_values(array_filter($paidAll, fn ($o) => !$isPlanOrder($o)));
+$paidPlanOrders = array_values(array_filter($paidAll, $isPlanOrder));
 $day = fn (array $o) => substr((string) ($o['paid_at'] ?? ''), 0, 10);
 $byYearEnd = count(array_filter($paid, fn ($o) => $day($o) <= $yearEnd)) + $offset;
 $byDeadline = count(array_filter($paid, fn ($o) => $day($o) <= $deadline)) + $offset;
 $daysTo = fn (string $d) => max(0, (int) floor((strtotime($d . ' 23:59:59 UTC') - $now) / 86400) + 1);
 $checks = array_values(array_filter($leads, fn ($l) => ($l['type'] ?? '') === 'self-check'));
 $since = fn (int $days) => gmdate('c', $now - $days * 86400);
-$paidEmails = array_flip(array_map(fn ($o) => strtolower((string) $o['email']), $paid));
+$paidEmails = array_flip(array_map(fn ($o) => strtolower((string) ($o['email'] ?? '')), $paidAll));
 
 $m = [
     'updated' => gmdate('c', $now),
@@ -65,7 +69,7 @@ $m['call_now'] = array_slice(array_values(array_map(fn ($l) => [
 
 // Where buyers come from: paid audits and self-checks by source since the start.
 $src = [];
-foreach ($paid as $o) {
+foreach ($paidAll as $o) {
     $s = clean_source((string) ($o['source'] ?? 'direct'));
     $src[$s]['paid'] = ($src[$s]['paid'] ?? 0) + 1;
 }
