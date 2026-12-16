@@ -1,0 +1,15 @@
+{
+ "approved": "2026-12-16",
+ "currency": "EUR",
+ "term_months": 12,
+ "pay_in_full_discount": 0.10,
+ "audit_credit": 1000,
+ "quote_valid_days": 14,
+ "tiers": [
+  {"id": "core", "name": "Core", "setup": 1000, "monthly": 490, "min_gaps": 0, "gets": "Microsoft 365, security and backup set up and run, subscription clean-up, support"},
+  {"id": "growth", "name": "Growth", "setup": 2500, "monthly": 1250, "min_gaps": 3, "gets": "Core, plus one system connection (bookings or tills into Xero) and a live dashboard"},
+  {"id": "platinum", "name": "Platinum", "setup": 5000, "monthly": 1750, "min_gaps": 5, "gets": "Growth, plus CRM, payroll automation, up to 3 system connections and a monthly review"},
+  {"id": "platinum-plus", "name": "Platinum Plus", "setup": 10000, "monthly": 4200, "min_gaps": 8, "gets": "Platinum, plus custom software or ERP, door access and cameras, multiple sites and a dedicated team"}
+ ],
+ "placement": "Tier = highest tier whose min_gaps <= gaps found. 20+ staff: at least Platinum. 50+ staff or 2+ sites: Platinum Plus."
+}
