@@ -3,3 +3,6 @@ node_modules
 .turbo
 .env
 *.tsbuildinfo
+
+# check screenshots from the preview refresh
+/drum-*.png
